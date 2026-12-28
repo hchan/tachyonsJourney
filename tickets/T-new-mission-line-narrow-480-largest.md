@@ -1,0 +1,30 @@
+---
+id: T-new
+title: The mission line wraps to four lines at 480x270 with largest text
+kind: bug
+status: draft
+chapter: all
+parent: T-1933
+priority: low
+size: S
+model: sonnet
+depends: [T-2081]
+files: [src/game/minigames/MiniGameScene.ts, src/game/minigames/MiniGameScene.test.ts]
+---
+
+## Goal
+
+At 480x270 with the largest text, the mission line has 88px of padding on each side, so it wraps to four lines and ends
+at about 192 CSS px. That leaves little room below it. In the string game (T-2081) the text box then sits beside the
+Skip button and, during the two tugs, is only about 129px wide: it shows two or three words at a time and scrolls.
+
+## Acceptance
+
+- [ ] A failing-first test: at this size the mission line takes fewer lines and stays clear of the Hint and Menu
+      buttons.
+- [ ] Layouts at the other tested sizes do not change.
+- [ ] The string game is checked at this size: its block has more room for words.
+
+## Notes / DO NOT
+
+- `MiniGameScene.ts` is shared by every mini-game: run all of `src/game` and look at the other games too.

@@ -2782,3 +2782,134 @@ describe('StringGame friend sizes', () => {
     }
   });
 });
+
+describe('StringGame at 480x270 with the largest text (T-2081)', () => {
+  const px = (css: string | undefined, fallback: number): number =>
+    css ? Number.parseFloat(css) : fallback;
+
+  /**
+   * A game with a fake layout, measured in the build before the change (CSS px): the mission line
+   * wraps to four lines and ends at 192, the Privacy link is at 389,218 and the block's text is
+   * 402 high. The block's height and place follow its styles. `at` is the window.
+   */
+  function tiny() {
+    const at = { width: 480, height: 270, missionEnd: 192, linkLeft: 389 };
+    const hh = createSceneHarness(StringGame, { init });
+    h = hh;
+    const pics = pictures(hh);
+    const linkRect = () => ({ left: at.linkLeft, top: at.height - 52, height: 44 });
+    Object.assign(document, {
+      getElementById: (id: string) =>
+        id === 'privacy-link' ? { getBoundingClientRect: linkRect } : null,
+    });
+    hh.create();
+    const doc = (globalThis as unknown as { document: FakeDocument }).document;
+    const find = (attr: string): FakeNode =>
+      doc.body.all().find((n) => n.attrs[attr] !== undefined) as FakeNode;
+    const root = find('data-string-ui');
+    const box = find('data-string-text');
+    const skip = skipButton() as FakeNode;
+    const overlay = root.parent as FakeNode;
+    const row = (): boolean => root.style['display'] === 'flex';
+    const boxHeight = (): number => {
+      const cap = /max-height:(\d+)px/.exec(box.style['cssText'] ?? '');
+      return cap ? Math.min(402, Number(cap[1])) : 402;
+    };
+    const rootHeight = (): number =>
+      px(root.style['paddingTop'], 4) +
+      px(root.style['paddingBottom'], 4) +
+      (row()
+        ? Math.max(boxHeight(), skip.hidden ? 0 : 44)
+        : boxHeight() + (skip.hidden ? 0 : 50));
+    const bottom = (): number => px(root.style['bottom'], 8);
+    const top = (): number => at.height - bottom() - rootHeight();
+    const right = (): number => at.width - px(root.style['right'], 0);
+    const get = (read: () => number) => ({ configurable: true, get: read });
+    Object.defineProperties(overlay, {
+      clientWidth: get(() => at.width),
+      clientHeight: get(() => at.height),
+    });
+    Object.defineProperties(box, {
+      offsetHeight: get(boxHeight),
+      scrollHeight: get(() => 402),
+      offsetWidth: get(() => 0),
+      clientWidth: get(() => 0),
+    });
+    Object.defineProperties(root, {
+      offsetHeight: get(rootHeight),
+      offsetWidth: get(() => right() - px(root.style['left'], 0)),
+      offsetTop: get(top),
+    });
+    Object.defineProperties(skip, { offsetHeight: get(() => (skip.hidden ? 0 : 44)) });
+    Object.assign(root, {
+      getBoundingClientRect: () => ({
+        left: 0,
+        right: right(),
+        top: top(),
+        bottom: at.height - bottom(),
+      }),
+    });
+    const mission = find('data-mission');
+    Object.defineProperties(mission, {
+      offsetTop: get(() => at.missionEnd - 120),
+      offsetHeight: get(() => 120),
+    });
+    const resize = (): void => {
+      (hh.scene.game as unknown as { scale: FakeEmitter }).scale.emit('resize');
+    };
+    resize();
+    return { hh, at, root, box, skip, pics, resize, top, right, bottom, boxHeight };
+  }
+
+  /** The friends on the string and Tachyon, between the mission line and the block. */
+  function expectVisible(s: ReturnType<typeof tiny>): void {
+    const cssPx = s.at.height / 720;
+    const missionEnd = s.at.missionEnd / cssPx;
+    const blockTop = s.top() / cssPx;
+    // The mission line can be read: the block starts below it.
+    expect(blockTop).toBeGreaterThan(missionEnd);
+    const him = s.pics.tachyon();
+    const r = 30 * him.scale;
+    expect(r).toBeGreaterThanOrEqual(20);
+    expect(him.y - r).toBeGreaterThanOrEqual(missionEnd);
+    expect(him.y + r).toBeLessThanOrEqual(blockTop);
+    for (const f of s.pics.friends()) {
+      expect(f.y - 27 * f.scale).toBeGreaterThanOrEqual(missionEnd);
+      expect(f.y + 27 * f.scale).toBeLessThanOrEqual(blockTop);
+    }
+  }
+
+  it('keeps the string, the friends and Tachyon between the mission line and the block', () => {
+    const s = tiny();
+    expectVisible(s);
+    // Skip sits beside the text, not under it, and both stay left of the Privacy link.
+    expect(s.skip.hidden).toBe(false);
+    expect(s.root.style['display']).toBe('flex');
+    expect(s.right()).toBeLessThanOrEqual(389);
+    expect(s.boxHeight()).toBeGreaterThanOrEqual(44);
+    expect(s.box.style['cssText']).toContain('overflow-y:auto');
+    expect(s.box.attrs['tabindex']).toBe('0');
+    skipOpening(s.hh);
+    s.resize();
+    expectVisible(s);
+    expect(s.right()).toBeLessThanOrEqual(389);
+    expect(s.boxHeight()).toBeGreaterThanOrEqual(44);
+  });
+
+  it('lays the block out as before once the window has room', () => {
+    const s = tiny();
+    Object.assign(s.at, { width: 640, height: 360, missionEnd: 132, linkLeft: 549 });
+    s.resize();
+    expect(s.right()).toBe(640);
+    expect(s.bottom()).toBe(8);
+    expect(s.root.style['display']).toBe('');
+    expect(s.root.style['paddingTop']).toBe('4px');
+    expect(s.root.style['paddingBottom']).toBe('4px');
+    expect(s.root.style['left']).toBe('0px');
+    expect(s.skip.style['margin']).toBe('6px auto 0');
+    expect(s.box.style['cssText']).toContain('max-height');
+    expect(s.box.style['cssText']).not.toContain('flex:1');
+    // As measured in the build before the change.
+    expect(s.top()).toBe(163);
+  });
+});
