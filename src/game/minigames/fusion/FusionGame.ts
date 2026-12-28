@@ -210,8 +210,10 @@ export class FusionGame extends MiniGameScene {
   private revealing = false;
   /** The first miss in each attempt is free: hint and re-aim, no panel. Reset on retry. */
   private freeMissUsed = false;
-  /** High contrast keeps the plain black stage: no star, no bloom. Read once per build. */
+  /** High contrast keeps the plain black stage: no star, no bloom. Follows the setting live. */
   private highContrast = false;
+  /** The star and the bloom, which high contrast goes without. */
+  private backdrop: StillArt[] = [];
   private pictures: Pictures | null = null;
   /** The running bloom, at most one. */
   private glow: Phaser.GameObjects.Image | null = null;
@@ -238,6 +240,7 @@ export class FusionGame extends MiniGameScene {
     this.glow = null;
     this.blooming = false;
     this.stills = [];
+    this.backdrop = [];
   }
 
   preload(): void {
@@ -257,11 +260,10 @@ export class FusionGame extends MiniGameScene {
       );
     this.actors = { harry: make('harry', HARRY_START), helen: make('helen', HELEN_START) };
 
-    // html[data-high-contrast="true"], read once here.
+    // html[data-high-contrast="true"]; later changes arrive in onHighContrastChange.
     this.highContrast =
       typeof document !== 'undefined' &&
       document.documentElement?.getAttribute('data-high-contrast') === 'true';
-    if (this.highContrast) this.outlines = this.add.graphics().setDepth(5);
     this.paintStage();
 
     this.buildDom();
@@ -289,6 +291,7 @@ export class FusionGame extends MiniGameScene {
       this.actors = null;
       this.endBloom();
       for (const art of this.stills.splice(0)) art.destroy();
+      for (const art of this.backdrop.splice(0)) art.destroy();
       this.pictures = null;
       this.glow = null;
       this.msg = null;
@@ -309,14 +312,36 @@ export class FusionGame extends MiniGameScene {
     return art.image.setDepth(depth);
   }
 
+  /**
+   * What differs with high contrast, made to match `highContrast`: the atoms' outlines, or the star
+   * and the bloom. A running bloom ends here.
+   */
+  private paintLook(): void {
+    this.endBloom();
+    this.glow = null;
+    for (const art of this.backdrop.splice(0)) art.destroy();
+    this.outlines?.destroy();
+    this.outlines = null;
+    if (this.highContrast) {
+      this.outlines = this.add.graphics().setDepth(5);
+      this.drawOutlines(); // now: a paused scene gets no update()
+      return;
+    }
+    const star = stillArt(this, 'fusion-star', STAR_BOX, paintStar);
+    const bloom = stillArt(this, 'fusion-bloom', BLOOM_BOX, paintBloom);
+    this.backdrop = [star, bloom];
+    star.image.setDepth(-7);
+    this.glow = bloom.image.setDepth(-2).setPosition(CENTRE.x, CENTRE.y).setVisible(false);
+  }
+
+  protected override onHighContrastChange(on: boolean): void {
+    this.highContrast = on;
+    this.paintLook();
+  }
+
   /** The star behind everything, and the cast over the actors' plain balls. */
   private paintStage(): void {
-    if (!this.highContrast) {
-      this.still('star', -7, STAR_BOX, paintStar);
-      this.glow = this.still('bloom', -2, BLOOM_BOX, paintBloom)
-        .setPosition(CENTRE.x, CENTRE.y)
-        .setVisible(false);
-    }
+    this.paintLook();
     // Orbs sit between the far and near halves of the electrons' orbits (depth -1 and 1).
     const orb = (name: string, look: CastLook): Phaser.GameObjects.Image =>
       this.still(name, 0.75, ORB_BOX, (g) => paintOrb(g, 0, 0, look));

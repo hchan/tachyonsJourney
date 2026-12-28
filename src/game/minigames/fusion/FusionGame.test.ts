@@ -818,3 +818,213 @@ describe('FusionGame start places', () => {
     expect(helen.start).toEqual({ x: 1280 - harry.start.x, y: harry.start.y });
   });
 });
+
+describe('FusionGame high contrast switched mid-game', () => {
+  type Call = { m: string; a: unknown[] };
+  interface Thing {
+    readonly kind: 'graphics' | 'image';
+    /** An image's texture key. */
+    readonly key?: string;
+    readonly calls: Call[];
+    readonly self: unknown;
+  }
+  let things: Thing[] = [];
+  let textures = new Set<string>();
+  /** What was painted into each texture. */
+  let painted = new Map<string, Call[]>();
+
+  function record(kind: Thing['kind'], key?: string): unknown {
+    const calls: Call[] = [];
+    const self: unknown = new Proxy(() => self, {
+      get: (_t, m) =>
+        m === 'then'
+          ? undefined
+          : (...a: unknown[]) => {
+              calls.push({ m: String(m), a });
+              if (m === 'generateTexture') {
+                textures.add(String(a[0]));
+                painted.set(String(a[0]), [...calls]);
+              }
+              return self;
+            },
+    });
+    things.push({ kind, ...(key === undefined ? {} : { key }), calls, self });
+    return self;
+  }
+
+  function startIn(highContrast: boolean): void {
+    things = [];
+    textures = new Set();
+    painted = new Map();
+    actorsMade.length = 0;
+    h = createSceneHarness(FusionGame, { init });
+    (document as unknown as { documentElement: unknown }).documentElement = {
+      getAttribute: (k: string) => (k === 'data-high-contrast' && highContrast ? 'true' : null),
+    };
+    const scene = h.scene as unknown as { add: Record<string, unknown>; textures: unknown };
+    scene.add.graphics = () => record('graphics');
+    scene.add.image = (_x: number, _y: number, key: string) => record('image', key);
+    scene.textures = {
+      exists: (k: string) => textures.has(k),
+      remove: (k: string) => textures.delete(k),
+    };
+    setNow(0);
+    h.create();
+  }
+
+  const change = (on: boolean): void =>
+    (
+      h.scene as unknown as { onHighContrastChange(v: boolean): void }
+    ).onHighContrastChange.call(h.scene, on);
+
+  const alive = (): Thing[] =>
+    // Painters are thrown away at once; sparks are the same in both looks.
+    things.filter(
+      (t) => !t.calls.some((c) => c.m === 'destroy') && (t.kind !== 'image' || /^still:/.test(t.key!)),
+    );
+  const lastOf = (t: Thing, m: string): unknown[] | undefined =>
+    t.calls.filter((c) => c.m === m).at(-1)?.a;
+
+  /** What is on screen, back to front. */
+  function drawing(): string[] {
+    return alive()
+      .map((t) => {
+        const depth = (lastOf(t, 'setDepth')?.[0] as number | undefined) ?? 0;
+        const hidden = lastOf(t, 'setVisible')?.[0] === false;
+        const what =
+          t.kind === 'graphics'
+            ? {
+                lines: t.calls
+                  .slice(t.calls.map((c) => c.m).lastIndexOf('clear') + 1)
+                  .filter((c) => c.m !== 'setDepth'),
+              }
+            : {
+                key: t.key,
+                paint: painted.get(t.key!),
+                at: hidden ? null : lastOf(t, 'setPosition'),
+              };
+        return { depth, hidden, ...what };
+      })
+      .sort((a, b) => a.depth - b.depth)
+      .map((o) => JSON.stringify(o));
+  }
+
+  const scene = (): { state: unknown; endBloom(): void } =>
+    h.scene as unknown as { state: unknown; endBloom(): void };
+
+  /** Puts the two atoms apart, as in flight. */
+  function place(): void {
+    Object.assign(actorsMade[0]!, { position: { x: 300, y: 260 } });
+    Object.assign(actorsMade[1]!, { position: { x: 900, y: 280 } });
+  }
+
+  const STEPS: Record<string, () => void> = {
+    'before the first input': () => {},
+    'with Harry in flight': () => actorsMade[0]!.tap(),
+    'mid-bloom after the first join': () => attempt(500),
+    'with the Try again panel open in round 2': () => {
+      attempt(500);
+      miss();
+    },
+    'with the hint open': () => h.click(h.panelButton('Hint')),
+    'after the win': () => {
+      attempt(500);
+      attempt(500);
+    },
+  };
+
+  /** A game started in that look, taken to the same progress, any bloom over. */
+  function fresh(highContrast: boolean, steps: () => void): string[] {
+    startIn(highContrast);
+    steps();
+    place();
+    h.update(16);
+    scene().endBloom();
+    const out = drawing();
+    h.shutdown();
+    h.restore();
+    return out;
+  }
+
+  const active = (): unknown =>
+    (document as unknown as { activeElement?: unknown }).activeElement;
+
+  describe.each(Object.entries(STEPS))('%s', (_name, steps) => {
+    it.each([false, true])(
+      'starting with high contrast %s: each switch looks like a fresh game and keeps progress',
+      (first) => {
+        const normal = fresh(false, steps);
+        const contrast = fresh(true, steps);
+        const want = (on: boolean): string[] => (on ? contrast : normal);
+        expect(contrast).not.toEqual(normal);
+
+        startIn(first);
+        steps();
+        place();
+        h.update(16);
+        const state = structuredClone(scene().state);
+        const dom = h.domSnapshot();
+        const focus = active();
+        const timers = h.timers.length;
+        for (const on of [!first, first]) {
+          change(on); // the Menu has paused the scene: no update() follows
+          expect(drawing()).toEqual(want(on));
+          expect(scene().state).toEqual(state);
+          expect(h.domSnapshot()).toBe(dom);
+          expect(active()).toBe(focus);
+          expect(h.timers).toHaveLength(timers);
+        }
+      },
+    );
+  });
+
+  it('a switch ends a running bloom, and the next fusion blooms on the new picture', () => {
+    startIn(false);
+    const bloomImage = (): unknown => alive().find((t) => t.key?.endsWith('fusion-bloom'))?.self;
+    attempt(500);
+    const old = bloomImage();
+    change(true);
+    expect(h.killedTweenTargets).toContain(old);
+    expect(h.tweens.filter((t) => (t.config as { targets: unknown }).targets === old)).toEqual([
+      expect.objectContaining({ removed: true }),
+    ]);
+    change(false);
+    const next = bloomImage();
+    expect(next).not.toBe(old);
+    attempt(500);
+    expect(h.tweens.filter((t) => (t.config as { targets: unknown }).targets === next)).toEqual([
+      expect.objectContaining({ removed: false }),
+    ]);
+  });
+
+  it.each([false, true])(
+    'repeated switching from high contrast %s leaves nothing extra, and shutdown removes all',
+    (first) => {
+      startIn(first);
+      attempt(500);
+      attempt(500);
+      scene().endBloom();
+      const count = (): unknown[] => [
+        alive().length,
+        [...textures].sort(),
+        h.liveDomNodes(),
+        h.sceneListeners(),
+        h.windowListeners(),
+      ];
+      const before = count();
+      for (let i = 0; i < 4; i += 1) {
+        change(!first);
+        change(first);
+      }
+      expect(count()).toEqual(before);
+      change(!first);
+      change(!first);
+      expect(alive().filter((t) => t.kind === 'graphics')).toHaveLength(first ? 0 : 1);
+      h.shutdown();
+      expect(alive()).toEqual([]);
+      expect([...textures]).toEqual([]);
+      expect(h.sceneListeners()).toBe(0);
+      expect(h.liveDomNodes()).toBe(0);
+    },
+  );
+});
