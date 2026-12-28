@@ -25,6 +25,7 @@ const {
 const { FLASH_COLOUR, FLASH_PEAK_ALPHA, SCREAM_AT_MS, isSaturatedRed } =
   await import('../../../core/bigbangBeats');
 const { SPRITESHEETS } = await import('../../assets');
+const { computeUiScale } = await import('../../../core/uiScale');
 
 describe('BigBangScene end fade', () => {
   it('fades for at least 300 ms, longer when motion is allowed', () => {
@@ -914,6 +915,107 @@ describe('BigBangScene young universe (T-2043)', () => {
     expect(t.caption().style.backgroundImage).toMatch(/^radial-gradient\(10em [\d.]+% at 50% 50%/);
     t.shutdown();
     vi.unstubAllGlobals();
+  });
+
+  /** The value in px of a CSS length or min/max/calc expression, as the browser works it out. */
+  function cssPx(css: string, units: Record<string, number>): number {
+    const tokens = css
+      .replace(/var\(--ui-scale,\s*1\)/g, 'scale')
+      .replace(/var\(--stage-h,\s*100vh\)/g, 'stageH')
+      .replace(/var\(--stage-w,\s*100vw\)/g, 'stageW')
+      .match(/min|max|calc|scale|stageH|stageW|[\d.]+(?:px|rem|em|%)?|[-+*/(),]/g)!;
+    let at = 0;
+    const factor = (): number => {
+      const token = tokens[at++]!;
+      if (token === 'scale' || token === 'stageH' || token === 'stageW') return units[token]!;
+      if (token === 'min' || token === 'max' || token === 'calc' || token === '(') {
+        if (token !== '(') at++; // the opening bracket
+        const args = [sum()];
+        while (tokens[at++] === ',') args.push(sum());
+        return token === 'min' || token === 'max' ? Math[token](...args) : args[0]!;
+      }
+      const unit = /px|rem|em|%/.exec(token)?.[0] ?? 'px';
+      return Number.parseFloat(token) * (units[unit] ?? 1);
+    };
+    const product = (): number => {
+      let value = factor();
+      while (tokens[at] === '*' || tokens[at] === '/')
+        value = tokens[at++] === '*' ? value * factor() : value / factor();
+      return value;
+    };
+    const sum = (): number => {
+      let value = product();
+      while (tokens[at] === '+' || tokens[at] === '-')
+        value = tokens[at++] === '+' ? value + product() : value - product();
+      return value;
+    };
+    return sum();
+  }
+
+  it('keeps the whole caption clear of Privacy, Skip and Menu in small windows (T-2058)', () => {
+    const t = build();
+    const style = t.caption().style;
+    t.shutdown();
+    vi.unstubAllGlobals();
+
+    // Widths in em of the caption's font, and the buttons in px, as measured in headless Chrome.
+    const WHOLE = 7.15;
+    const FIRST = 4.1; // "THE BIG"
+    const SECOND = 2.82; // "BANG"
+    const PLAIN = 7.48; // the whole caption in the plain font
+    const layout = (w: number, h: number, rem: number) => {
+      const scale = computeUiScale(w);
+      const font = cssPx(style.fontSize!, { scale, stageW: w, stageH: h, rem });
+      const side = /^0\.7em (.+)$/.exec(style.padding!)![1]!;
+      const room = w - 2 * cssPx(side, { scale, rem, em: font, '%': w / 100 });
+      // "THE BIG" must fit on one line, or the caption would take three.
+      expect(room).toBeGreaterThanOrEqual(FIRST * font);
+      const widths = room >= WHOLE * font ? [WHOLE] : [FIRST, SECOND];
+      const lines = widths.map((em, i) => {
+        const bottom = 0.88 * h - (widths.length - 1 - i) * font;
+        // The letters' box is a little taller than the line: 0.07em above and below.
+        const half = (em * font) / 2;
+        const box = { left: w / 2 - half, right: w / 2 + half };
+        return { ...box, top: bottom - 1.07 * font, bottom: bottom + 0.07 * font };
+      });
+      return { font, room, lines };
+    };
+    const clear = (w: number, h: number, rem: number): void => {
+      const big = rem > 16;
+      const privacy = { left: w - (big ? 91 : 61), top: h - 52 };
+      const topButtons = big ? { skip: 86, menu: w - 92, bottom: 82 } : { skip: 57, menu: w - 54, bottom: 56 };
+      for (const line of layout(w, h, rem).lines) {
+        expect(line.right <= privacy.left || line.bottom <= privacy.top).toBe(true);
+        const between = line.left >= topButtons.skip && line.right <= topButtons.menu;
+        expect(between || line.top >= topButtons.bottom).toBe(true);
+      }
+    };
+
+    // Largest text.
+    for (const [w, h] of [[320, 180], [480, 270], [560, 315], [600, 338], [640, 360], [1280, 720]] as const)
+      clear(w, h, 32);
+    // Where a full-size line would run under Privacy it shrinks and stays on one line, so it
+    // reaches no further up over Tachyon. Both fonts fit.
+    for (const [w, h] of [[480, 270], [560, 315], [600, 338], [640, 360]] as const) {
+      const { font, room, lines } = layout(w, h, 32);
+      expect(lines).toHaveLength(1);
+      expect(room).toBeGreaterThanOrEqual(PLAIN * font);
+      expect(font).toBeGreaterThanOrEqual(36);
+    }
+    // A width that already held one full-size line must not start to wrap.
+    expect(layout(440, 248, 32).lines).toHaveLength(1);
+    // Still readable where it had to wrap and shrink.
+    expect(layout(320, 180, 32).font).toBeCloseTo(36);
+    expect(layout(320, 180, 32).lines).toHaveLength(2);
+    // As large as before. 400x225 is the picture in a 400x720 window.
+    expect(layout(400, 225, 32).font).toBe(60);
+    expect(layout(427, 240, 32).font).toBe(60);
+    expect(layout(1280, 720, 32)).toMatchObject({ font: 80, lines: { length: 1 } });
+    // Normal text: the same size, on one line.
+    for (const [w, h, font] of [[400, 225, 30], [427, 240, 30], [1280, 720, 40]] as const)
+      expect(layout(w, h, 16)).toMatchObject({ font, lines: { length: 1 } });
+    clear(427, 240, 16);
+    clear(320, 180, 16);
   });
 
   it('writes the caption shade only when it changes, also after a restart', () => {

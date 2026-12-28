@@ -2,7 +2,7 @@
 id: T-2058
 title: The Big Bang caption stays clear of the Privacy link, Skip and Menu in very small windows
 kind: bug
-status: ready
+status: done
 chapter: ch01
 parent: T-1933
 priority: low

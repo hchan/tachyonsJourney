@@ -1727,3 +1727,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The reduced-motion check now treats particles that stop() leaves drifting as still running, so a setpiece must destroy, kill, pause or freeze its emitters when reduced motion is turned on. (T-2071)
 - The Hint and Keep going buttons no longer cover the Paused menu in small windows, and clicking Hint while a menu is open no longer stops Tab and Escape from working. (T-2073)
 - Holding Enter to close the Menu no longer presses the button behind it, and after Exit to title it no longer takes you straight back into the chapter. (T-2074)
+- In small or zoomed windows the Big Bang caption is no longer covered by the Privacy link, Skip or Menu. (T-2058)
