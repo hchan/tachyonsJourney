@@ -2377,6 +2377,12 @@ describe('StringGame friend sizes', () => {
     ['640x360, largest text, no room to rise', { height: 360, missionEnd: 132, blockTop: 205 }],
   ];
 
+  /** The text block, of which the game styles the padding. */
+  function textBlock(): FakeNode {
+    const doc = (globalThis as unknown as { document: FakeDocument }).document;
+    return doc.body.all().find((n) => n.attrs['data-string-ui'] !== undefined) as FakeNode;
+  }
+
   /** Gives the overlay, the mission line and the text block their places, then lays out again. */
   function layOut(hh: NonNullable<typeof h>, at: Screen): void {
     const doc = (globalThis as unknown as { document: FakeDocument }).document;
@@ -2386,7 +2392,16 @@ describe('StringGame friend sizes', () => {
     const width = (at.height * 16) / 9;
     Object.assign(overlay, { clientWidth: width, clientHeight: at.height });
     Object.assign(mission, { offsetTop: at.missionEnd - 20, offsetHeight: 20 });
-    Object.assign(root, { offsetTop: at.blockTop, offsetWidth: width * 0.9 });
+    // The block stands 8 px off the bottom: less top padding than its 4 px starts it lower.
+    const top = (): number => at.blockTop + 4 - Number.parseFloat(root.style['paddingTop'] ?? '4');
+    Object.defineProperties(root, {
+      offsetTop: { configurable: true, get: top },
+      offsetHeight: { configurable: true, get: () => at.height - 8 - top() },
+    });
+    const box = root.all().find((n) => n.attrs['data-string-text'] !== undefined) as FakeNode;
+    const text = at.height - 16 - at.blockTop;
+    Object.assign(box, { offsetHeight: text, scrollHeight: text });
+    Object.assign(root, { offsetWidth: width * 0.9 });
     (hh.scene.game as unknown as { scale: FakeEmitter }).scale.emit('resize');
   }
 
@@ -2622,6 +2637,8 @@ describe('StringGame friend sizes', () => {
   function still(screen: Screen) {
     const game = built(false, screen, true);
     skipOpening(h!);
+    // In a browser the Skip button going is a resize of what is watched.
+    (h!.scene.game as unknown as { scale: FakeEmitter }).scale.emit('resize');
     h!.update(50);
     const s = h!.scene as unknown as {
       state: { offset: number; progress: number };
@@ -2634,7 +2651,7 @@ describe('StringGame friend sizes', () => {
     };
     /** In game px: one CSS px, the block's top, and the string itself (the last friend's). */
     const css = screen.height / 720;
-    const floor = screen.blockTop / css;
+    const floor = (textBlock() as unknown as { offsetTop: number }).offsetTop / css;
     const string = game.friends().at(-1)!.y;
     return { game, s, keys, wait, css, floor, string };
   }
@@ -2727,13 +2744,38 @@ describe('StringGame friend sizes', () => {
       // Still a move that can be seen.
       expect((rest - y) * css, how).toBeGreaterThanOrEqual(5 - 1e-9);
       expect(y - reach, how).toBeGreaterThanOrEqual(-1e-9);
-      // 480x270 has no room under the line for a move both ways: he moves the least he may.
-      if (name === '480x270') expect((rest - y) * css, how).toBeCloseTo(5);
-      else expect(y - reach, how).toBeGreaterThanOrEqual(screen.missionEnd / css - 1e-9);
+      // His radius is rounded to a thousandth of a game px.
+      expect(y - reach, how).toBeGreaterThanOrEqual(screen.missionEnd / css - 0.001);
       // Where the line is not in the way he goes as far as before.
       if (name === '1280x720') expect(string - y, how).toBeCloseTo(220);
       leave();
     }
+  });
+
+  it.each(REAL)(
+    'starts the text backing lower only where he would else cover the mission words (%s) (T-2096)',
+    (name, screen) => {
+      // Not while the tugs are on: he cannot be steered then.
+      built(false, screen);
+      expect(textBlock().style['paddingTop']).toBeUndefined();
+      leave();
+      const { game } = still(screen);
+      const trimmed = name === '480x270' ? '0px' : undefined;
+      expect(textBlock().style['paddingTop']).toBe(trimmed);
+      // A second pass gives the same layout: the padding taken off does not come back.
+      const rest = game.tachyon().y;
+      (h!.scene.game as unknown as { scale: FakeEmitter }).scale.emit('resize');
+      h!.update(50);
+      expect(textBlock().style['paddingTop']).toBe(trimmed);
+      expect(game.tachyon().y).toBe(rest);
+    },
+  );
+
+  it('gives the text backing its padding back in a window with room (T-2096)', () => {
+    still({ height: 270, missionEnd: 51, blockTop: 68 });
+    expect(textBlock().style['paddingTop']).toBe('0px');
+    layOut(h!, { height: 360, missionEnd: 51, blockTop: 186 });
+    expect(textBlock().style['paddingTop']).toBe('4px');
   });
 
   it.each(REAL)('does not steer for a pointer held on the string (%s)', (_, screen) => {

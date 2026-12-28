@@ -1766,3 +1766,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - In the two Goldilocks Zone games in a very small window (480x270) with the largest text, the instructions can now be read one line at a time, scrolling with the keyboard or mouse wheel. (T-2109)
 - In the string game, the sound caption no longer lies over the progress line. (T-2105)
 - In small windows you can now read all of the force game's words with Page Down and Page Up, and one notch of the mouse wheel no longer jumps past lines. (T-2110)
+- In a very small window (480x270, normal text), steering Tachyon all the way up in the string game no longer covers the mission words. (T-2096)

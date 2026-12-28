@@ -2,7 +2,7 @@
 id: T-2096
 title: Tachyon steered fully up touches the mission line at 480x270 with normal text
 kind: bug
-status: ready
+status: done
 chapter: ch12
 parent: T-1933
 priority: low
