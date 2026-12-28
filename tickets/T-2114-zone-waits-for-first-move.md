@@ -9,7 +9,7 @@ priority: high
 size: S
 model: sonnet
 depends: []
-files: [src/core/zone.ts, src/core/zone.test.ts, src/game/minigames/zone/ZoneBandGame.ts, src/game/minigames/zone/ZoneBandGame.test.ts]
+files: [src/core/zone.ts, src/core/zone.test.ts, src/game/minigames/zone/ZoneBandGame.ts, src/game/minigames/zone/ZoneBandGame.test.ts, src/game/minigames/winSparkle.contract.test.ts, src/game/minigames/keyboardWin.contract.test.ts]
 ---
 
 ## Goal
@@ -26,6 +26,8 @@ Each attempt should hold still until the child first steers. Then it plays exact
       towards the hold (so waiting cannot win either). A failing test comes first.
 - [ ] The first non-zero steer (key, on-screen button, pointer, touch) starts it. After that, position, drift, time in
       the band, grace and both rounds are as before.
+- [ ] A press too short for any frame to see, and a bare `click` on a steer button (voice or switch control), also start
+      it, so a miss and then "Skip for now" can still be reached. A test pins both.
 - [ ] The second hold of an attempt starts at once, as now. Try again and Try it easier wait again.
 - [ ] `push` mode (chapter 4) is unchanged.
 - [ ] A restart of the scene waits again; no listener is added.
@@ -36,3 +38,5 @@ Each attempt should hold still until the child first steers. Then it plays exact
 - Keep the rule in `src/core/zone.ts` (pure), not in the scene.
 - No new or changed wording, and no change to the speeds, band, grace or hold times.
 - `tools/qa/suites/playthrough.ts` holds ArrowLeft as its first action, so it needs no change.
+- The two contract tests only change `> 0.5` to `>= 0.5` in their chapter 5 scripts, so that they steer a planet that is
+  waiting in the middle. Nothing in them is loosened.
