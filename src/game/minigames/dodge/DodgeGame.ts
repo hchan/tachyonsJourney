@@ -34,6 +34,7 @@ import { MiniGameScene } from '../MiniGameScene';
 import { winSparkle } from '../winSparkle';
 import { introLine } from '../introLine';
 import { CAST_GLYPHS, drawCastGlyph } from '../castGlyph';
+import { stillArt, type StillArt, type StillBox, type StillPaint } from '../stillArt';
 
 export const DODGE_SCENE_KEY = 'minigame-dodge';
 
@@ -58,6 +59,18 @@ const FAR_STAR_R = 30;
 /** Bumps around a hazard's edge, and the points drawn along each. */
 const LUMPS = 9;
 const LUMP_STEPS = 5;
+/** How much larger than their circles the characters are drawn (not in high contrast). */
+const PLAYER_ART = 1.15; // close to the hit circle, so no near miss looks like a hit
+const TERA_ART = 1.6; // Tera is never hit: only the range ring counts
+/** The progress bar: along the bottom, under the words, as the sound caption has the top. */
+export const BAR_Y = 711;
+/** The panel behind the words. See-through, so nothing flying under it is lost. */
+const PANEL = 'rgba(11,14,42,0.6)';
+const PANEL_HC = 'rgba(0,0,0,0.65)';
+/** The panel stands this far above its usual place, clear of the progress bar. */
+const PANEL_LIFT = '8px';
+const PANEL_PAD = '6px 10px 0';
+const PANEL_MAX = 'calc(100% - 10px)';
 
 /** A right or ctrl press opens a menu, which can swallow the release: it never steers. */
 const opensMenu = (button: number | undefined, ctrlKey: boolean | undefined): boolean =>
@@ -99,17 +112,24 @@ function fillShape(
   g.fillPoints(points as Phaser.Math.Vector2[], true);
 }
 
-/** ch11: an asteroid, a lumpy rock lit from the upper left, with a few craters. */
+/** ch11: a rounded asteroid, lit warm from the upper left with a cool rim, and a few craters. */
 function drawRock(g: Phaser.GameObjects.Graphics, h: Hazard): void {
   const pick = shapeRng(h);
   const outline = lumps(pick, h.r);
   const { x, y, r } = h;
-  g.fillStyle(0x5f5872, 1);
+  // The rim shows where the body, a little smaller and higher, does not cover it.
+  g.fillStyle(0x84a8de, 1);
   fillShape(g, outline, x, y);
-  g.fillStyle(0x837b95, 1);
+  g.fillStyle(0x5f5872, 1);
+  fillShape(g, outline, x - r * 0.04, y - r * 0.045, 0.94);
+  g.fillStyle(0x7d7590, 1);
   fillShape(g, outline, x - r * 0.1, y - r * 0.11, 0.8);
-  g.fillStyle(0xa29ab3, 1);
-  fillShape(g, outline, x - r * 0.24, y - r * 0.27, 0.46);
+  g.fillStyle(0x968da2, 1);
+  fillShape(g, outline, x - r * 0.17, y - r * 0.19, 0.62);
+  g.fillStyle(0xada2ab, 1);
+  fillShape(g, outline, x - r * 0.24, y - r * 0.27, 0.42);
+  g.fillStyle(0xd3c6bd, 1);
+  g.fillCircle(x - r * 0.4, y - r * 0.44, r * 0.11);
   // One crater in each of three thirds, so they never pile up.
   const turn = pick() * Math.PI * 2;
   for (let i = 0; i < 3; i += 1) {
@@ -126,24 +146,41 @@ function drawRock(g: Phaser.GameObjects.Graphics, h: Hazard): void {
   }
 }
 
-/** ch01: a hot clump with a soft warm glow (no glow in high contrast). No flashing. */
+/** ch01: a soft hot clump with a glowing heart (no glow in high contrast). No flashing. */
 function drawClump(g: Phaser.GameObjects.Graphics, h: Hazard, hc: boolean): void {
   const outline = lumps(shapeRng(h), h.r);
   const { x, y, r } = h;
   if (!hc) {
-    g.fillStyle(0xff9a2e, 0.13);
-    g.fillCircle(x, y, r * 1.6);
-    g.fillStyle(0xffac33, 0.22);
-    g.fillCircle(x, y, r * 1.3);
+    // Six faint discs, so the glow fades out without reading as rings.
+    for (let i = 0; i < 6; i++) {
+      g.fillStyle(0xffa02f, 0.03 + i * 0.015);
+      g.fillCircle(x, y, r * (1.62 - i * 0.11));
+    }
   }
-  g.fillStyle(0xe8781c, 1);
+  // A dusky rose rim on the side away from the light.
+  g.fillStyle(0xc25a72, 1);
   fillShape(g, outline, x, y);
+  g.fillStyle(0xe8781c, 1);
+  fillShape(g, outline, x - r * 0.035, y - r * 0.04, 0.94);
+  g.fillStyle(0xf88f22, 1);
+  fillShape(g, outline, x - r * 0.06, y - r * 0.07, 0.83);
   g.fillStyle(0xffa62b, 1);
-  fillShape(g, outline, x - r * 0.07, y - r * 0.08, 0.78);
+  fillShape(g, outline, x - r * 0.08, y - r * 0.09, 0.71);
+  g.fillStyle(0xffbd3c, 1);
+  fillShape(g, outline, x - r * 0.1, y - r * 0.11, 0.57);
+  // The heart: rings of light, brightest in the middle.
+  const cx = x - r * 0.12;
+  const cy = y - r * 0.14;
   g.fillStyle(0xffd257, 1);
-  fillShape(g, outline, x - r * 0.12, y - r * 0.14, 0.52);
+  g.fillCircle(cx, cy, r * 0.42);
+  if (!hc) {
+    g.fillStyle(0xffeb99, 0.6);
+    g.fillCircle(cx, cy, r * 0.34);
+  }
   g.fillStyle(0xfff3b8, 1);
-  g.fillCircle(x - r * 0.18, y - r * 0.2, r * 0.22);
+  g.fillCircle(cx, cy, r * 0.22);
+  g.fillStyle(0xfffdf0, 1);
+  g.fillCircle(cx - r * 0.04, cy - r * 0.05, r * 0.11);
 }
 
 /** ch11: the distant star, a glowing ball with four short rounded twinkle points and no face. */
@@ -169,6 +206,122 @@ function drawFarStar(g: Phaser.GameObjects.Graphics, at: Vec, r: number, hc: boo
   g.fillCircle(at.x - r * 0.28, at.y - r * 0.32, r * 0.28);
 }
 
+/** Draws `paint` larger by k about `at`. */
+function larger(g: Phaser.GameObjects.Graphics, at: Vec, k: number, paint: () => void): void {
+  if (k === 1) return paint();
+  g.save();
+  g.translateCanvas(at.x * (1 - k), at.y * (1 - k));
+  g.scaleCanvas(k, k);
+  paint();
+  g.restore();
+}
+
+/** A soft round light: rings that add up to about `alpha` in the middle and fade to nothing. */
+function softLight(
+  g: Phaser.GameObjects.Graphics,
+  at: Vec,
+  inner: number,
+  outer: number,
+  color: number,
+  alpha: number,
+): void {
+  const rings = 14;
+  g.fillStyle(color, 1 - (1 - alpha) ** (1 / rings));
+  for (let i = 0; i < rings; i += 1) {
+    g.fillCircle(at.x, at.y, outer - ((outer - inner) * i) / rings);
+  }
+}
+
+/** A still twinkle: four thin points and a dot. */
+function twinkle(g: Phaser.GameObjects.Graphics, x: number, y: number, r: number): void {
+  g.fillStyle(0xdfe8ff, 0.55);
+  g.fillTriangle(x - r, y, x, y - r * 0.14, x, y + r * 0.14);
+  g.fillTriangle(x + r, y, x, y - r * 0.14, x, y + r * 0.14);
+  g.fillTriangle(x, y - r, x - r * 0.14, y, x + r * 0.14, y);
+  g.fillTriangle(x, y + r, x - r * 0.14, y, x + r * 0.14, y);
+  g.fillCircle(x, y, r * 0.2);
+}
+
+interface Scenery {
+  name: string;
+  box: StillBox;
+  paint: StillPaint;
+}
+
+/** Two corners of haze each, not the whole screen, which would cost many frames. */
+const HAZE: Record<'range' | 'star', Scenery[]> = {
+  // ch01: the young universe, still warm all over.
+  range: [
+    {
+      name: 'hazeLow',
+      box: { x: 0, y: 340, width: 500, height: 380 },
+      paint: (g) => {
+        softLight(g, { x: 120, y: 650 }, 20, 300, 0xff8a3d, 0.22);
+        softLight(g, { x: 300, y: 710 }, 10, 200, 0xd9608c, 0.17);
+      },
+    },
+    {
+      name: 'hazeHigh',
+      box: { x: 850, y: 0, width: 430, height: 400 },
+      paint: (g) => {
+        softLight(g, { x: 1170, y: 130 }, 20, 265, 0xffa04d, 0.17);
+        softLight(g, { x: 1020, y: 60 }, 10, 170, 0xc86bb0, 0.13);
+      },
+    },
+  ],
+  // ch11: far, cool clouds and a few still twinkles.
+  star: [
+    {
+      name: 'hazeLow',
+      box: { x: 0, y: 340, width: 500, height: 380 },
+      paint: (g) => {
+        softLight(g, { x: 130, y: 640 }, 20, 290, 0x4f74d8, 0.2);
+        softLight(g, { x: 320, y: 700 }, 10, 180, 0x8a63c8, 0.14);
+        twinkle(g, 90, 450, 11);
+        twinkle(g, 420, 560, 7);
+      },
+    },
+    {
+      name: 'hazeHigh',
+      box: { x: 850, y: 0, width: 430, height: 400 },
+      paint: (g) => {
+        softLight(g, { x: 1180, y: 110 }, 20, 250, 0x7a62cc, 0.17);
+        softLight(g, { x: 1030, y: 40 }, 10, 160, 0x4f8fd0, 0.12);
+        twinkle(g, 940, 140, 9);
+        twinkle(g, 1190, 270, 13);
+      },
+    },
+  ],
+};
+
+/** A soft halo about (0, 0), under a character. */
+function halo(name: string, inner: number, outer: number, color: number, alpha: number): Scenery {
+  return {
+    name,
+    box: { x: -outer, y: -outer, width: outer * 2, height: outer * 2 },
+    paint: (g) => softLight(g, { x: 0, y: 0 }, inner, outer, color, alpha),
+  };
+}
+
+/** ch11: the goal's beacon, long thin rays and a ring about a warm light. */
+const BEACON: Scenery = {
+  name: 'leaderHalo',
+  box: { x: -160, y: -160, width: 320, height: 320 },
+  paint: (g) => {
+    softLight(g, { x: 0, y: 0 }, 30, 135, 0xffd866, 0.3);
+    g.fillStyle(0xfff0b0, 0.3);
+    for (let i = 0; i < 8; i += 1) {
+      const a = (i * Math.PI) / 4;
+      const long = i % 2 === 0 ? 156 : 104;
+      const cos = Math.cos(a);
+      const sin = Math.sin(a);
+      g.fillTriangle(cos * long, sin * long, -sin * 5, cos * 5, sin * 5, -cos * 5);
+    }
+    g.lineStyle(2, 0xffe9a0, 0.4);
+    g.strokeCircle(0, 0, 80);
+  },
+};
+
 /**
  * Dodge family: ch01 'ch01.game' (keep Girl Tachyon in range) and ch11 'ch11.game'
  * (dodge the receding star's pull). Drag/touch or arrow keys steer. Hits only slow progress.
@@ -193,6 +346,10 @@ export class DodgeGame extends MiniGameScene {
   private leader: Vec = { x: 0, y: 0 };
   private near = false;
   private gfx: Phaser.GameObjects.Graphics | null = null;
+  /** The baked pictures under everything that moves. None shows in high contrast. */
+  private scenery: StillArt[] = [];
+  private playerHalo: StillArt | null = null;
+  private leaderHalo: StillArt | null = null;
   /** The focusable game group that holds the words. */
   private root: HTMLElement | null = null;
   /** True while the words have their own scrolling box under the mission line. */
@@ -217,12 +374,32 @@ export class DodgeGame extends MiniGameScene {
     this.highContrast =
       typeof document !== 'undefined' &&
       document.documentElement?.getAttribute('data-high-contrast') === 'true';
+    // Before the live graphics, so the pictures lie under it.
+    this.buildScenery();
     this.gfx = this.add.graphics();
     this.boxed = false;
     this.buildDom();
+    this.dress();
     this.bindInput();
     this.resetAttempt();
     this.watchSize();
+  }
+
+  private buildScenery(): void {
+    const variant = variantFor(this.miniInit.spec.id);
+    const bake = (s: Scenery): StillArt => stillArt(this, s.name, s.box, s.paint);
+    const haze = HAZE[variant].map(bake);
+    this.leaderHalo = bake(
+      variant === 'star' ? BEACON : halo('leaderHalo', 20, 58, 0xff9ad5, 0.4),
+    );
+    this.playerHalo = bake(halo('playerHalo', 18, 46, 0xf4f32d, 0.45));
+    this.scenery = [...haze, this.leaderHalo, this.playerHalo];
+  }
+
+  /** What high contrast changes outside the live graphics: no pictures, and a darker panel. */
+  private dress(): void {
+    for (const art of this.scenery) art.image.setVisible(!this.highContrast);
+    if (this.root) this.root.style.background = this.highContrast ? PANEL_HC : PANEL;
   }
 
   protected resetAttempt(): void {
@@ -272,6 +449,7 @@ export class DodgeGame extends MiniGameScene {
   /** The menu pauses the scene, so repaint now: dt 0 leaves the stars where they are. */
   protected override onHighContrastChange(on: boolean): void {
     this.highContrast = on;
+    this.dress();
     this.draw(0);
   }
 
@@ -357,9 +535,14 @@ export class DodgeGame extends MiniGameScene {
     g.lineStyle(hc ? Math.max(ringW, HC_OUTLINE_W) : ringW, near ? 0x66ffcc : 0xffcc66, hc ? 1 : 0.6);
     if (!star) g.strokeCircle(leader.x, leader.y, RANGE_RADIUS);
     const leaderR = star ? FAR_STAR_R : 16;
+    this.leaderHalo?.image.setPosition(leader.x, leader.y);
     // ch01: the friend to keep near is Tera.
     if (star) drawFarStar(g, leader, leaderR, hc);
-    else drawCastGlyph(g, leader.x, leader.y, leaderR, CAST_GLYPHS.tera);
+    else {
+      larger(g, leader, hc ? 1 : TERA_ART, () =>
+        drawCastGlyph(g, leader.x, leader.y, leaderR, CAST_GLYPHS.tera),
+      );
+    }
     if (hc) {
       g.lineStyle(HC_OUTLINE_W, 0xffffff, 1);
       g.strokeCircle(leader.x, leader.y, leaderR);
@@ -375,7 +558,10 @@ export class DodgeGame extends MiniGameScene {
     // The player is Tachyon. The white halo below is the slowed cue; in ch11 it fades too.
     const faded = star && this.state.slowLeftMs > 0 && !hc;
     const alpha = faded ? 0.5 : 1;
-    drawCastGlyph(g, this.player.x, this.player.y, PLAYER_RADIUS, CAST_GLYPHS.tachyon, alpha);
+    this.playerHalo?.image.setPosition(this.player.x, this.player.y).setAlpha(alpha);
+    larger(g, this.player, hc ? 1 : PLAYER_ART, () =>
+      drawCastGlyph(g, this.player.x, this.player.y, PLAYER_RADIUS, CAST_GLYPHS.tachyon, alpha),
+    );
     if (hc) {
       g.lineStyle(HC_OUTLINE_W, 0xffffff, 1);
       g.strokeCircle(this.player.x, this.player.y, PLAYER_RADIUS);
@@ -385,11 +571,11 @@ export class DodgeGame extends MiniGameScene {
       g.lineStyle(HALO_W, 0xffffff, 1);
       g.strokeCircle(this.player.x, this.player.y, PLAYER_RADIUS + HALO_GAP);
     }
-    // Progress bar along the top.
+    // Progress bar along the bottom.
     g.fillStyle(0xffffff, 0.2);
-    g.fillRect(240, 16, 800, 8);
+    g.fillRect(240, BAR_Y, 800, 8);
     g.fillStyle(0x66ffcc, 1);
-    g.fillRect(240, 16, 800 * progressFraction(this.state, this.cfg), 8);
+    g.fillRect(240, BAR_Y, 800 * progressFraction(this.state, this.cfg), 8);
   }
 
   private bindInput(): void {
@@ -442,6 +628,9 @@ export class DodgeGame extends MiniGameScene {
       for (const [ev, fn] of handlers) kb?.off(ev, fn);
       this.gfx?.destroy();
       this.gfx = null;
+      // stillArt removes the pictures itself on shutdown.
+      this.scenery = [];
+      this.playerHalo = this.leaderHalo = null;
       this.root = null;
       this.msg = null;
       this.progressEl = null;
@@ -490,7 +679,7 @@ export class DodgeGame extends MiniGameScene {
     const root = document.createElement('div');
     root.setAttribute('data-dodge-ui', '');
     root.style.cssText =
-      `position:absolute;left:0;right:0;bottom:12px;text-align:center;color:#fff;font:${uiFont(1.25)} sans-serif;pointer-events:none;`;
+      `position:absolute;left:0;right:0;bottom:12px;width:fit-content;max-width:${PANEL_MAX};margin:0 auto ${PANEL_LIFT};padding:${PANEL_PAD};box-sizing:border-box;border-radius:16px;text-align:center;color:#fff;font:${uiFont(1.25)} sans-serif;pointer-events:none;`;
     const progress = document.createElement('p');
     progress.setAttribute('data-dodge-progress', '');
     progress.style.cssText = 'margin:0 auto 4px;max-width:640px;font-weight:bold;';
@@ -537,10 +726,15 @@ export class DodgeGame extends MiniGameScene {
     if (!root) return;
     if (!this.boxed) {
       // Before measuring: a narrower message is a taller block.
+      this.spacePanel(true);
       this.keepOffLink(root);
       const mission = root.parentElement?.querySelectorAll<HTMLElement>('[data-mission]')[0];
       if (!mission) return;
       const top = mission.offsetTop + mission.offsetHeight;
+      if (!(root.offsetTop < top)) return;
+      // The panel gives up its own room before the words are made to scroll.
+      this.spacePanel(false);
+      this.keepOffLink(root);
       if (!(root.offsetTop < top)) return;
       this.layOut({ top, bottom: this.privacyClearance(root) });
     }
@@ -567,6 +761,16 @@ export class DodgeGame extends MiniGameScene {
     // On screen only: the line to act on, then the progress, then the fact to scroll down to.
     msg.style.order = room ? '-2' : '';
     progressEl.style.order = room ? '-1' : '';
+  }
+
+  /** The panel's padding, side gap and lift off the progress bar, or none of them. */
+  private spacePanel(on: boolean): void {
+    if (!this.root) return;
+    Object.assign(this.root.style, {
+      padding: on ? PANEL_PAD : '0',
+      maxWidth: on ? PANEL_MAX : '100%',
+      marginBottom: on ? PANEL_LIFT : '0',
+    });
   }
 
   private setMessageWidth(px: number): void {

@@ -13,7 +13,7 @@ vi.mock('../castGlyph', async (importOriginal) => ({
 }));
 
 const { createSceneHarness } = await import('../testing/sceneHarness');
-const { DodgeGame } = await import('./DodgeGame');
+const { BAR_Y, DodgeGame } = await import('./DodgeGame');
 const { winSparkle } = await import('../winSparkle');
 const { CAST_GLYPHS, drawCastGlyph } = await import('../castGlyph');
 
@@ -193,7 +193,7 @@ describe('DodgeGame colour-only cues (docs/ACCESSIBILITY.md Gap 4)', () => {
     const rec = recorder();
     (h.scene as unknown as P).gfx = rec.gfx;
     const barWidth = (): number =>
-      (rec.calls.filter((c) => c.m === 'fillRect' && c.a[0] === 240 && c.a[1] === 16).at(-1)
+      (rec.calls.filter((c) => c.m === 'fillRect' && c.a[0] === 240 && c.a[1] === BAR_Y).at(-1)
         ?.a[2] as number) ?? 0;
     h.update(16);
     const first = barWidth();
@@ -1141,6 +1141,29 @@ describe.each(['ch01.game', 'ch11.game'])(
       expect(msg.style.maxWidth).toBe('640px');
     });
 
+    it('gives up the panel room before it makes the words scroll (T-2048)', () => {
+      const { root } = start(280);
+      // Padding and lift push the block 14px up, into the mission line.
+      Object.defineProperty(root, 'offsetTop', {
+        configurable: true,
+        get: () => (root.style.padding === '0' ? 168 : 154),
+      });
+      report();
+      expect(root.style).toMatchObject({ padding: '0', maxWidth: '100%', marginBottom: '0' });
+      expect(root.style.top || '').toBe('');
+      expect(root.style.overflowY || '').toBe('');
+    });
+
+    it('takes the panel room back when the words fit again (T-2048)', () => {
+      const { root } = start(134);
+      report();
+      expect(root.style).toMatchObject({ padding: '0', marginBottom: '0' });
+      measure(280);
+      play().game.scale.emit('resize');
+      flush();
+      expect(root.style).toMatchObject({ padding: '6px 10px 0', marginBottom: '8px' });
+    });
+
     it('goes back to the top of the box for each new line', () => {
       const { root } = start(134);
       report();
@@ -1298,3 +1321,104 @@ describe.each(['ch01.game', 'ch11.game'])(
     });
   },
 );
+
+describe('DodgeGame art (T-2048)', () => {
+  type Call = { m: string; a: unknown[] };
+  type D = { gfx: unknown; onHighContrastChange(on: boolean): void; root: FakeNode };
+  type Art = { visible: boolean; at: number[] };
+
+  /** Starts `id` with every baked picture and every call on the live graphics recorded. */
+  function start(id: string, hc = false) {
+    h = createSceneHarness(DodgeGame, { init: { ...init, spec: { ...spec, id } } });
+    (document as unknown as { documentElement: unknown }).documentElement = {
+      getAttribute: (k: string) => (k === 'data-high-contrast' && hc ? 'true' : null),
+    };
+    const images: Art[] = [];
+    (h.scene as unknown as { add: { image(): unknown } }).add.image = () => {
+      const art: Art = { visible: true, at: [] };
+      images.push(art);
+      const image = {
+        setDisplayOrigin: () => image,
+        setAlpha: () => image,
+        setPosition: (x: number, y: number) => ((art.at = [x, y]), image),
+        setVisible: (on: boolean) => ((art.visible = on), image),
+        destroy: () => undefined,
+      };
+      return image;
+    };
+    h.create();
+    const calls: Call[] = [];
+    const proxy: unknown = new Proxy(() => proxy, {
+      get: (_t, m) =>
+        m === 'then'
+          ? undefined
+          : (...a: unknown[]) => {
+              calls.push({ m: String(m), a });
+              return proxy;
+            },
+    });
+    const s = h.scene as unknown as D & { player: { x: number; y: number } };
+    s.gfx = proxy;
+    vi.mocked(drawCastGlyph).mockClear();
+    return { s, calls, images };
+  }
+
+  it.each(['ch01.game', 'ch11.game'])(
+    '%s draws the progress bar low down, away from the sound caption',
+    (id) => {
+      const { calls } = start(id);
+      h.update(16);
+      const bars = calls.filter((c) => c.m === 'fillRect' && c.a[2] === 800);
+      expect(bars.length).toBeGreaterThan(0);
+      for (const bar of bars) expect(bar.a[1] as number).toBeGreaterThan(700);
+      h.shutdown();
+    },
+  );
+
+  it('puts the words on a see-through panel only as wide as they are', () => {
+    const { s } = start('ch01.game');
+    const style = s.root.style as unknown as Record<string, string>;
+    expect(style.cssText).toContain('width:fit-content');
+    const see = /^rgba\(\d+,\d+,\d+,0\.[1-7]\d*\)$/;
+    expect(style.background).toMatch(see);
+    s.onHighContrastChange(true);
+    expect(style.background).toMatch(see);
+    expect(style.background).toContain('rgba(0,0,0,');
+    h.shutdown();
+  });
+
+  it('draws Tachyon a little larger than the hit circle, and at true size in high contrast', () => {
+    const scales = (hc: boolean): number[] => {
+      const { calls } = start('ch11.game', hc);
+      h.update(16);
+      expect(vi.mocked(drawCastGlyph).mock.calls[0]?.[3]).toBe(PLAYER_RADIUS);
+      h.shutdown();
+      h.restore();
+      return calls.filter((c) => c.m === 'scaleCanvas').map((c) => c.a[0] as number);
+    };
+    const usual = scales(false);
+    expect(usual).toHaveLength(1);
+    expect(usual[0]).toBeGreaterThan(1);
+    expect(usual[0]).toBeLessThanOrEqual(1.2);
+    expect(scales(true)).toHaveLength(0);
+  });
+
+  it.each(['ch01.game', 'ch11.game'])(
+    '%s bakes its still scenery once, moves the halo with Tachyon and hides it in high contrast',
+    (id) => {
+      const { s, images } = start(id);
+      const count = images.length;
+      expect(count).toBeGreaterThan(1);
+      h.update(16);
+      h.update(16);
+      expect(images).toHaveLength(count);
+      expect(images.some((i) => i.at[0] === s.player.x && i.at[1] === s.player.y)).toBe(true);
+      expect(images.every((i) => i.visible)).toBe(true);
+      s.onHighContrastChange(true);
+      expect(images.some((i) => i.visible)).toBe(false);
+      s.onHighContrastChange(false);
+      expect(images.every((i) => i.visible)).toBe(true);
+      h.shutdown();
+    },
+  );
+});
