@@ -32,5 +32,7 @@ export default defineConfig({
   test: {
     environment: 'node',
     include: ['src/**/*.test.ts'],
+    // The long memory tests pass the default 5 s on a busy computer. A test that hangs still fails, only later.
+    testTimeout: 30_000,
   },
 });

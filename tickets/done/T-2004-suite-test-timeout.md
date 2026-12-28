@@ -2,7 +2,7 @@
 id: T-2004
 title: Give the whole test suite a 30 second limit per test
 kind: test
-status: ready
+status: done
 chapter: all
 priority: high
 size: S
