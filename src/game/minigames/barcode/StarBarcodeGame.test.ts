@@ -475,6 +475,93 @@ describe('StarBarcodeGame', () => {
       expect(px(left, w, ht, scale)).toBeCloseTo(w / 8);
   });
 
+  /**
+   * Where the star's label, its unit and the round line sit, in px. A top's % is of the height, a
+   * left's of the width; `shift` is the unit label's translateX in % of its own width.
+   */
+  const starText = (w: number, ht: number, scale: number) => {
+    const value = (n: FakeNode, prop: string, of: number, em = 0): number => {
+      const v = new RegExp(`(?:^|;)${prop}:([^;]+);`).exec(cssOf(n))?.[1] ?? '0px';
+      return px(
+        v
+          .replace(/([\d.]+)%/g, (_, p: string) => `${(Number(p) / 100) * of}px`)
+          .replace(/([\d.]+)em/g, (_, p: string) => `${Number(p) * em}px`),
+        w,
+        ht,
+        scale,
+      );
+    };
+    const round = byAttr('data-barcode-round');
+    const size = px(fontOf(round), w, ht, scale);
+    const unit = byText('nanometres (nm)');
+    const shift = (/translateX\((.*)\);/.exec(cssOf(unit))?.[1] ?? '0px').replace(/%/g, 'px');
+    return {
+      // The line's own top (the lower of its two bounds is the star's) and what is added to it.
+      roundTop:
+        Math.min(8 * 16 * scale * Math.max(0.75, w / 1280), ht / 4 - 1.25 * size) +
+        value(round, 'margin-top', ht, size),
+      roundLeft: value(round, 'left', w),
+      nameTop: value(byText('The mystery star'), 'top', ht),
+      nameSize: px(fontOf(byText('The mystery star')), w, ht, scale),
+      unitTop: value(unit, 'top', ht),
+      unitLeft: value(unit, 'left', w),
+      shift: px(shift, w, ht, scale),
+      lastShift: px(
+        (/translateX\((.*)\);/.exec(cssOf(byText('700')))?.[1] ?? '0px').replace(/%/g, 'px'),
+        w,
+        ht,
+        scale,
+      ),
+    };
+  };
+
+  it.each([
+    [480, 270],
+    [560, 315],
+    [600, 338],
+  ])('moves the star text clear of buttons and caption at %ix%i, largest text', (w, ht) => {
+    start();
+    const at = starText(w, ht, 2);
+    const [, captionBottom] = captionEdges(w, ht, 2);
+    // Hint, Keep going and Menu there: .5rem down, 2.75rem tall, and a focus ring 5px out.
+    const buttons = px('calc(.5rem + 2.75rem * var(--ui-scale,1))', w, ht, 2) + 5;
+    const under = Math.max(captionBottom, buttons);
+    const d = w / 1280;
+    // The round line is right of the star's frame and rows, under Menu.
+    expect(at.roundLeft).toBeGreaterThanOrEqual(1126 * d - 0.01);
+    expect(at.roundTop).toBeGreaterThanOrEqual(under);
+    // The label and then the unit, both ending left of the star, above the first strip name.
+    expect(at.nameTop).toBeGreaterThanOrEqual(under);
+    expect(at.unitTop).toBeGreaterThanOrEqual(at.nameTop + 1.1 * at.nameSize);
+    expect(at.unitTop + 1.1 * at.nameSize).toBeLessThanOrEqual(280 * d);
+    expect(at.unitLeft).toBeCloseTo(150 * d, 1);
+    expect(at.shift).toBe(-100);
+    // 700 ends at its tick, so it does not run into the round line.
+    expect(at.lastShift).toBe(-100);
+  });
+
+  it.each([
+    [480, 270, 1],
+    [640, 360, 2],
+    [960, 540, 1],
+    [960, 540, 2],
+    [1280, 720, 1],
+    [1280, 720, 2],
+  ])('leaves the star text where it was at %ix%i, text x%i', (w, ht, scale) => {
+    start();
+    const at = starText(w, ht, scale);
+    const size = px(fontOf(byAttr('data-barcode-round')), w, ht, scale);
+    expect(at.roundLeft).toBe(0);
+    expect(at.roundTop).toBeCloseTo(
+      Math.min(8 * 16 * scale * Math.max(0.75, w / 1280), ht / 4 - 1.25 * size),
+    );
+    expect(at.nameTop).toBeCloseTo((198 / 720) * ht, 0);
+    expect(at.unitTop).toBeCloseTo((152 / 720) * ht, 0);
+    expect(at.unitLeft).toBeCloseTo(Math.max(w / 8, 4 * 16 * scale));
+    expect(at.shift).toBe(0);
+    expect(at.lastShift).toBe(-50);
+  });
+
   const statusAt = (offsetHeight: number, clientHeight: number): void => {
     Object.assign(byAttr('data-barcode-status'), { offsetTop: 66, offsetHeight });
     Object.assign(byAttr('data-barcode-text'), { clientHeight, scrollTop: 0 });
