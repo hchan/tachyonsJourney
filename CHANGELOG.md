@@ -1710,3 +1710,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Story scenes now show only who and what is really there: friends who are gone have left the stage, and Harry and Helen press together in a warm glow when they fuse. (T-2046)
 - The just-right zone in chapters 5 and 7 is now a soft curved band round the star, warm on the near side and icy on the far side, with a bigger Earth, clearer steam and snowflakes, and Tachyon doing the pushing in chapter 7. (T-2047)
 - Chapter 12's choice screen now has a calm starry sky with soft rings of light, and each choice has a small picture of what it means. (T-2050)
+- After the Big Bang the screen now glows like a hot young universe that spreads out and cools until Tachyon appears, instead of staying black. (T-2043)

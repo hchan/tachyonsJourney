@@ -2,7 +2,7 @@
 id: T-2043
 title: The Big Bang keeps glowing until Tachyon appears
 kind: feature
-status: ready
+status: done
 chapter: ch01
 parent: T-1933
 priority: high
