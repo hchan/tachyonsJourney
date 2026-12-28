@@ -26,6 +26,9 @@ In the Big Bang scene the screaming Tachyon shows as yellow and black pieces, no
 - [ ] Frame count in `bigbangBeats` matches the sheet; a test compares the frame size and count with the PNG's size.
 - [ ] The caption's dark shade no longer dims Tachyon (draw it behind him, or fade it before he arrives), and the caption
       still has at least 4.5:1 contrast wherever he passes behind it, in normal and reduced motion.
+- [ ] Changing faces is flash-safe: `SCREAM_FRAME_MS` (100 ms, so 10 changes a second) is slowed so that no large area
+      flips between light and dark more than 3 times a second, with a test. Reduced motion holds one face.
+- [ ] Before and after pictures at 1280x720, 640x360 and 1280x720 at device scale 2, opened and judged by the builder.
 
 ## Notes / DO NOT
 

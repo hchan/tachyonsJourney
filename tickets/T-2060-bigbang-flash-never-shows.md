@@ -8,7 +8,7 @@ parent: T-1933
 priority: normal
 size: S
 model: sonnet
-depends: []
+depends: [T-2061]
 files: [src/game/scenes/setpieces/BigBangScene.ts, src/game/scenes/setpieces/BigBangScene.test.ts, src/game/scenes/setpieces/BigBangScene.flashRate.test.ts]
 ---
 
@@ -27,6 +27,9 @@ Remove the dead rectangle and its flash handling, and point the flash rate tests
 - [ ] The rectangle and its dead handling are gone, and the flash rate tests watch the glow: they fail if the glow
       brightens more than once or faster than now.
 - [ ] Still at most one brightening, and no large saturated red.
+- [ ] The flash tests cover the first 500 ms (now skipped), the clumps, the sparks, reduced motion and Tachyon's arrival.
+- [ ] Turning reduced motion on mid-scene fades the sparks out instead of removing them at once.
+- [ ] The caption may wrap, and its shade follows, in windows under about 430 px wide with the largest text.
 
 ## Notes / DO NOT
 
