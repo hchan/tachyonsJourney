@@ -2,7 +2,7 @@
 id: T-2045
 title: QA saves for later chapters count the earlier chapters as done
 kind: bug
-status: ready
+status: done
 chapter: none
 parent: T-1933
 priority: normal

@@ -334,19 +334,6 @@ export async function saveShot(
 }
 
 const SAVE_KEY = 'tachyons-journey.save';
-const ALL_BEFORE_CH12 = [
-  'ch01-she-said-yes',
-  'ch02-lost-and-alone',
-  'ch03-birth-of-gamma-ray',
-  'ch04-escape-into-the-vacuum',
-  'ch05-goldilocks-zone',
-  'ch06-circle-of-life',
-  'ch07-a-planet-called-earth',
-  'ch08-dinosaurs-to-mammals',
-  'ch10-the-runaway-galaxies',
-  'ch11-war-within-the-universe',
-];
-
 /** Seeds a save at the step with settings.textSize 'max'. */
 export function seedMax(chapterId: string, step: number): string {
   return `(() => { ${seedExpression(chapterId, step)};
@@ -354,7 +341,6 @@ export function seedMax(chapterId: string, step: number): string {
     s.settings = { ...s.settings, textSize: 'max' };
     // Chapter select unlocks once an ending has been found.
     if (s.chapterId === 'ch12-you-found-me') { s.version = 2; s.endingsFound = ['big-freeze']; }
-    if (s.chapterId === 'ch12-you-found-me') s.completedChapters = ${JSON.stringify(ALL_BEFORE_CH12)};
     localStorage.setItem(${JSON.stringify(SAVE_KEY)}, JSON.stringify(s)); })()`;
 }
 
