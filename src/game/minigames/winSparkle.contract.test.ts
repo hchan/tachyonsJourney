@@ -71,7 +71,7 @@ const DRIVERS: Readonly<Record<string, (h: H) => void>> = {
   [SceneKey.Zone](h) {
     const s = sc(h);
     for (let i = 0; i < 800 && h.results.length === 0; i++) {
-      s.steer = s.zone.position > 0.5 ? -0.2 : 0;
+      s.steer = s.zone.position >= 0.5 ? -0.2 : 0;
       h.update(50);
     }
   },

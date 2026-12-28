@@ -5,6 +5,7 @@ import {
   inBand,
   newZone,
   shoot,
+  startHold,
   stepHold,
   stepPush,
   zoneConfig,
@@ -14,6 +15,8 @@ import {
 
 describe('zone hold', () => {
   const cfg = zoneConfig('hold');
+  /** A fresh attempt after a first, 1 ms steer: until then nothing moves. */
+  const underWay = (round = 1) => stepHold(newZone(cfg, round), 1, -0.1);
   it('starts in the band', () => {
     expect(inBand(cfg, newZone(cfg).position)).toBe(true);
   });
@@ -24,7 +27,7 @@ describe('zone hold', () => {
     return s;
   };
   it('first hold leads to a second round, win comes after the second hold', () => {
-    const mid = holdUntil(newZone(cfg), 1);
+    const mid = holdUntil(underWay(), 1);
     expect(mid.status).toBe('playing');
     expect(mid.round).toBe(2);
     expect(mid.inBandMs).toBe(0);
@@ -41,7 +44,7 @@ describe('zone hold', () => {
     expect(driftFor(g, 2)).toBeLessThanOrEqual(driftFor(cfg, 2));
   });
   it('a miss in round 2 fails and a fresh attempt can keep round 2', () => {
-    let s = newZone(cfg, 2);
+    let s = underWay(2);
     for (let i = 0; i < 200 && s.status === 'playing'; i++) s = stepHold(s, 100, 0);
     expect(s.status).toBe('failed');
     expect(newZone(cfg, 2).round).toBe(2);
@@ -53,7 +56,7 @@ describe('zone hold', () => {
       for (let i = 0; i < steps; i++) s = stepHold(s, 100, 0);
       return s;
     };
-    let s = out(newZone(cfg));
+    let s = out(underWay());
     expect(s.outMs).toBe(cfg.graceMs - 100);
     expect(s.status).toBe('playing');
     s = stepHold({ ...s, position: 0.5 }, 100, 0);
@@ -67,7 +70,7 @@ describe('zone hold', () => {
     expect(newZone(zoneConfig('push'), 2).round).toBe(1);
   });
   it('drift alone eventually fails, never a dead end', () => {
-    let s = newZone(cfg);
+    let s = underWay();
     for (let i = 0; i < 200 && s.status === 'playing'; i++) s = stepHold(s, 100, 0);
     expect(s.status).toBe('failed');
     expect(newZone(cfg).status).toBe('playing');
@@ -95,6 +98,65 @@ describe('zone hold', () => {
     expect(zoneHint({ ...s, position: 0.1 })).toMatch(/hot/);
     expect(zoneHint({ ...s, position: 0.9 })).toMatch(/cold/);
     expect(zoneHint(s)).toMatch(/right/);
+  });
+});
+
+describe('zone hold waits for the first steer (T-2114)', () => {
+  const cfg = zoneConfig('hold');
+  const idle = (s: ReturnType<typeof newZone>, ms: number) => {
+    for (let t = 0; t < ms; t += 100) s = stepHold(s, 100, 0);
+    return s;
+  };
+
+  it('an untouched attempt stays where it is for 60 s: no drift, miss, win or time counted', () => {
+    for (const difficulty of ['normal', 'gentle'] as const) {
+      const start = newZone(zoneConfig('hold', difficulty));
+      expect(idle(start, 60_000)).toEqual(start);
+    }
+    // A steer the rules read as nothing does not start it either.
+    const start = newZone(cfg);
+    expect(stepHold(start, 100, NaN)).toEqual(start);
+    expect(stepHold(start, 100, -0)).toEqual(start);
+  });
+
+  it.each([-1, 1])('starts on the first steer (%i), and then drifts with no key held', (way) => {
+    const first = stepHold(idle(newZone(cfg), 5000), 100, way);
+    expect(first.position).toBeCloseTo(0.5 + (cfg.driftPerSec + way * cfg.steerPerSec) * 0.1, 9);
+    expect(first.inBandMs).toBe(100);
+    const after = stepHold(first, 100, 0);
+    expect(after.position).toBeCloseTo(first.position + cfg.driftPerSec * 0.1, 9);
+    expect(after.inBandMs).toBe(200);
+    expect(idle(after, 60_000).status).toBe('failed');
+  });
+
+  it('does not wait once time has been counted (the textmax QA win sets it)', () => {
+    const almost = { ...newZone(cfg, 2), inBandMs: 1e9 };
+    expect(stepHold(almost, 100, 0).status).toBe('won');
+  });
+
+  it('startHold starts it without moving it, and changes nothing else', () => {
+    const start = newZone(cfg);
+    const started = startHold(start);
+    expect(started).toEqual({ ...start, waiting: false });
+    expect(idle(started, 60_000).status).toBe('failed');
+    expect(startHold(started)).toBe(started);
+    const push = newZone(zoneConfig('push'));
+    expect(startHold(push)).toBe(push);
+  });
+
+  it('a fresh attempt at round 2 waits too', () => {
+    const start = newZone(cfg, 2);
+    expect(idle(start, 60_000)).toEqual(start);
+  });
+
+  it('the second hold of an attempt starts at once', () => {
+    let s = stepHold(newZone(cfg), 100, -0.2);
+    for (let i = 0; i < 400 && s.round === 1; i++)
+      s = stepHold(s, 100, s.position > 0.5 ? -0.2 : 0);
+    expect(s.round).toBe(2);
+    const next = stepHold(s, 100, 0);
+    expect(next.position).toBeCloseTo(s.position + driftFor(cfg, 2) * 0.1, 9);
+    expect(next.inBandMs).toBe(100);
   });
 });
 
@@ -169,9 +231,10 @@ describe('zone water wording (draft for owner)', () => {
 
 describe('zone non-finite input', () => {
   it('hold: NaN steer counts as no steer, position stays finite', () => {
-    const s = stepHold(newZone(zoneConfig('hold')), 16, NaN);
+    const going = stepHold(newZone(zoneConfig('hold')), 16, -1);
+    const s = stepHold(going, 16, NaN);
     expect(Number.isFinite(s.position)).toBe(true);
-    const still = stepHold(newZone(zoneConfig('hold')), 16, 0);
+    const still = stepHold(going, 16, 0);
     expect(s.position).toBe(still.position);
   });
 

@@ -60,6 +60,13 @@ const edgeArcs = (calls: { m: string; a: unknown[] }[]): { x: number; y: number 
 function prepare(h: H): void {
   expect(h.scene).toBeDefined();
 }
+/** A fresh hold attempt waits for a steer (T-2114): one frame of it starts the drift. */
+function startSteering(h: H): void {
+  const s = h.scene as unknown as { steer: number };
+  s.steer = -0.2;
+  h.update(50);
+  s.steer = 0;
+}
 /** Plays a real win. Read the zone, not h.results, so a held win stays held. */
 function playToWin(h: H): void {
   const s = h.scene as unknown as { steer: number; zone: { position: number; status: string } };
@@ -74,6 +81,7 @@ function playToWin(h: H): void {
     h.click(h.panelButton('Shoot'));
     run();
   } else {
+    startSteering(h);
     for (let i = 0; i < 800 && s.zone.status !== 'won'; i += 1) {
       s.steer = s.zone.position > 0.5 ? -0.2 : 0;
       h.update(50);
@@ -81,8 +89,9 @@ function playToWin(h: H): void {
   }
   expect(s.zone.status).toBe('won');
 }
-/** Holding nothing lets the planet drift out of the band until the attempt fails. */
+/** One steer, then holding nothing: the planet drifts out of the band until the attempt fails. */
 function forceMiss(h: H): void {
+  startSteering(h);
   for (let i = 0; i < 5000 && h.panelButton('Try again')?.hidden !== false; i += 1) h.update(50);
 }
 
@@ -647,6 +656,8 @@ describe('ZoneBandGame second hold (ch05)', () => {
   /** Steer against the drift so the planet stays in the band. */
   function holdRound(round: number): void {
     const sc = h.scene as unknown as { steer: number; zone: { position: number; round: number } };
+    // The second hold must start by itself: only the first needs a steer.
+    if (round === 1) startSteering(h);
     for (let i = 0; i < 400 && sc.zone.round === round && h.results.length === 0; i += 1) {
       sc.steer = sc.zone.position > 0.5 ? -0.2 : 0;
       h.update(50);
@@ -672,6 +683,181 @@ describe('ZoneBandGame second hold (ch05)', () => {
   });
 });
 
+describe('ZoneBandGame waits for the first steer (T-2114)', () => {
+  type Inner = {
+    steer: number;
+    zone: { position: number; status: string; inBandMs: number; outMs: number; round: number };
+  };
+  const inner = (): Inner => h.scene as unknown as Inner;
+  const run = (ms: number): void => {
+    for (let t = 0; t < ms; t += 50) h.update(50);
+  };
+  const open = (): void => {
+    h = createSceneHarness(ZoneBandGame, { init: init05 });
+    h.create();
+  };
+  /** Nothing moved, counted or ended. */
+  const expectUntouched = (round = 1): void => {
+    expect(inner().zone).toMatchObject({
+      position: 0.5,
+      inBandMs: 0,
+      outMs: 0,
+      status: 'playing',
+      round,
+    });
+    expect(h.panelButton('Try again')?.hidden ?? true).toBe(true);
+    expect(h.results).toEqual([]);
+    expect(h.cues).toEqual([]);
+  };
+  const expectDrifting = (): void => {
+    const at = inner().zone.position;
+    run(500);
+    expect(inner().zone.position).toBeGreaterThan(at);
+  };
+
+  it('holds the planet for 60 s with no steering', () => {
+    open();
+    run(60_000);
+    expectUntouched();
+  });
+
+  const press = (label: string, type: string, event: object): void => {
+    for (const fn of h.panelButton(label)?.listeners[type] ?? []) fn(event as never);
+  };
+  it.each<[string, () => void, () => void]>([
+    [
+      'the left arrow',
+      // The window keydown alone holds the arrow down; press() ends with its keyup.
+      () => (h.scene as unknown as { onKeyDown(e: object): void }).onKeyDown(key('ArrowLeft')),
+      () => h.press('ArrowLeft'),
+    ],
+    [
+      'a pointer or touch on a button',
+      () => press('Toward star', 'pointerdown', { pointerId: 3, pointerType: 'touch', button: 0 }),
+      () => press('Toward star', 'pointerup', { pointerId: 3 }),
+    ],
+    [
+      'Enter on a button',
+      () => press('Away from star', 'keydown', key('Enter')),
+      () => press('Away from star', 'keyup', key('Enter')),
+    ],
+  ])('starts on %s, then drifts on after it is let go', (_name, down, up) => {
+    open();
+    run(5000);
+    down();
+    run(200);
+    expect(inner().zone.position).not.toBe(0.5);
+    up();
+    expect(inner().steer).toBe(0);
+    expectDrifting();
+  });
+
+  it.each(['Try again', 'Try it easier'])('waits again after %s', (label) => {
+    open();
+    forceMiss(h);
+    h.click(h.panelButton(label));
+    const fresh = { ...inner().zone };
+    run(60_000);
+    expect(inner().zone).toEqual(fresh);
+    expect(inner().zone).toMatchObject({ inBandMs: 0, status: 'playing' });
+    startSteering(h);
+    expectDrifting();
+  });
+
+  it.each<[string, () => void]>([
+    ['an arrow key', () => h.press('ArrowRight')],
+    [
+      'a pointer or touch',
+      () => {
+        press('Away from star', 'pointerdown', { pointerId: 3, pointerType: 'touch', button: 0 });
+        press('Away from star', 'pointerup', { pointerId: 3 });
+      },
+    ],
+    [
+      'Enter on a button',
+      () => {
+        press('Away from star', 'keydown', key('Enter'));
+        press('Away from star', 'keyup', key('Enter'));
+      },
+    ],
+  ])('starts on %s let go before any frame sees it', (_name, tap) => {
+    open();
+    run(5000);
+    tap();
+    expect(inner().steer).toBe(0);
+    expectUntouched();
+    expectDrifting();
+  });
+
+  it.each(['Toward star', 'Away from star'])(
+    'starts on a bare click on %s, so that Skip can still be reached',
+    (label) => {
+      open();
+      for (let miss = 1; miss <= 2; miss += 1) {
+        run(10_000);
+        expect(inner().zone).toMatchObject({ position: 0.5, inBandMs: 0, status: 'playing' });
+        h.click(h.panelButton(label));
+        // The click alone moves nothing: from there only the drift does.
+        expect(inner().zone.position).toBe(0.5);
+        expect(inner().steer).toBe(0);
+        run(10_000);
+        expect(inner().zone.status).toBe('failed');
+        if (miss === 1) h.click(h.panelButton('Try again'));
+      }
+      expect(h.panelButton('Skip for now')?.hidden).toBe(false);
+    },
+  );
+
+  it('does not start on a let-go with no press, or when the game lets go of a held key', () => {
+    open();
+    // The Enter that pressed Try again is let go on a steer button, and a mouse passes over one.
+    press('Toward star', 'keyup', key('Enter'));
+    press('Toward star', 'pointerup', { pointerId: 3 });
+    press('Away from star', 'pointerleave', { pointerId: 3 });
+    // A key still down when the window loses focus was not let go by the child.
+    (h.scene as unknown as { onKeyDown(e: object): void }).onKeyDown(key('ArrowLeft'));
+    (h.scene as unknown as { releaseHeldInput(): void }).releaseHeldInput();
+    run(60_000);
+    expectUntouched();
+  });
+
+  it('does not start on a press or a click while the hint is open, nor on its Close', () => {
+    open();
+    h.click(h.panelButton('Hint'));
+    h.press('ArrowRight');
+    h.click(h.panelButton('Away from star'));
+    h.click(h.panelButton('Close'));
+    run(60_000);
+    expectUntouched();
+  });
+
+  it('starts the second hold at once', () => {
+    open();
+    startSteering(h);
+    for (let i = 0; i < 400 && inner().zone.round === 1; i += 1) {
+      inner().steer = inner().zone.position > 0.5 ? -0.2 : 0;
+      h.update(50);
+    }
+    expect(inner().zone.round).toBe(2);
+    inner().steer = 0;
+    expectDrifting();
+  });
+
+  it('waits again after a restart, with no more window listeners', () => {
+    open();
+    const listeners = h.windowListeners();
+    for (let round = 0; round < 2; round += 1) {
+      startSteering(h);
+      expectDrifting();
+      h.shutdown();
+      h.create();
+      expect(h.windowListeners()).toBe(listeners);
+      run(10_000);
+      expectUntouched();
+    }
+  });
+});
+
 describe('ZoneBandGame held keys and win sparkle', () => {
   it('fires once for a held Space (repeat events ignored)', () => {
     const push = { ...init, spec: { ...spec, id: 'ch07.game' } } as MiniGameInit;
@@ -694,6 +880,7 @@ describe('ZoneBandGame held keys and win sparkle', () => {
       });
       h.create();
       const sc = h.scene as unknown as { steer: number; zone: { position: number; round: number } };
+      startSteering(h);
       for (let i = 0; i < 800 && h.results.length === 0; i += 1) {
         sc.steer = sc.zone.position > 0.5 ? -0.2 : 0;
         h.update(50);
@@ -898,6 +1085,7 @@ describe('ZoneBandGame while the hint is open', () => {
 
   it.each(['Close', 'Escape', 'Hint'])('holds the planet until %s ends the hint', (how) => {
     start(init05);
+    startSteering(h);
     h.click(h.panelButton('Hint'));
     const before = { ...inner().zone };
     run(200);
@@ -1709,6 +1897,7 @@ describe('ZoneBandGame rests after a win (T-1857)', () => {
   it('hold: keys and buttons no longer steer', () => {
     h = createSceneHarness(ZoneBandGame, { init, holdWin: true });
     h.create();
+    startSteering(h);
     for (let i = 0; i < 800 && inner().zone.status !== 'won'; i += 1) {
       inner().steer = inner().zone.position > 0.5 ? -0.2 : 0;
       h.update(50);
@@ -2173,6 +2362,7 @@ describe('ZoneBandGame follows high contrast mid-game (T-1997)', () => {
   };
   /** Holding nothing, or shooting far too hard, until the shared panel is up. */
   const miss = (): void => {
+    startSteering(h);
     for (let i = 0; i < 15; i += 1) h.click(h.panelButton('Stronger'));
     for (let i = 0; i < 5000 && h.panelButton('Try again')?.hidden !== false; i += 1) {
       if (i % 100 === 0) h.click(h.panelButton('Shoot'));

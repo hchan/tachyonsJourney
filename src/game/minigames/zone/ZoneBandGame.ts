@@ -11,6 +11,7 @@ import {
   inBand,
   newZone,
   shoot,
+  startHold,
   stepHold,
   stepPush,
   zoneConfig,
@@ -455,7 +456,7 @@ export class ZoneBandGame extends MiniGameScene {
           this.startSteer(v, true);
         });
         const lift = (): void => {
-          if (this.pointerSteer) this.steer = 0;
+          if (this.pointerSteer) this.letGo();
         };
         b.addEventListener('pointercancel', lift);
         b.addEventListener('pointerup', lift);
@@ -468,7 +469,7 @@ export class ZoneBandGame extends MiniGameScene {
           if (!e.repeat) this.startSteer(v, false);
         });
         b.addEventListener('keyup', (e: KeyboardEvent) => {
-          if (e.key === 'Enter' || e.key === ' ') this.steer = 0;
+          if (e.key === 'Enter' || e.key === ' ') this.letGo();
         });
         // A mouse press moves focus to its button, blurring the other: only key steering ends here.
         b.addEventListener('blur', () => {
@@ -477,12 +478,12 @@ export class ZoneBandGame extends MiniGameScene {
         return b;
       };
       bar.append(
-        hold(-1)(mk(ZONE_LINES.towardStar, 'ArrowLeft Enter Space', () => undefined)),
-        hold(1)(mk(ZONE_LINES.awayFromStar, 'ArrowRight Enter Space', () => undefined)),
+        hold(-1)(mk(ZONE_LINES.towardStar, 'ArrowLeft Enter Space', () => this.startAttempt())),
+        hold(1)(mk(ZONE_LINES.awayFromStar, 'ArrowRight Enter Space', () => this.startAttempt())),
       );
       // A button gone from the page gets no pointerup: the window still does.
       const released = (e: PointerEvent): void => {
-        if (this.pointerSteer && e.pointerId === this.steerPointer) this.steer = 0;
+        if (this.pointerSteer && e.pointerId === this.steerPointer) this.letGo();
       };
       window.addEventListener('pointerup', released);
       window.addEventListener('pointercancel', released);
@@ -524,7 +525,7 @@ export class ZoneBandGame extends MiniGameScene {
     if (kb) {
       const down = (e: KeyboardEvent): void => this.onKeyDown(e);
       const up = (e: KeyboardEvent): void => {
-        if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') this.steer = 0;
+        if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') this.letGo();
       };
       window.addEventListener('keydown', down);
       window.addEventListener('keyup', up);
@@ -840,6 +841,18 @@ export class ZoneBandGame extends MiniGameScene {
     if (this.isFinished) return;
     this.steer = v;
     this.pointerSteer = byPointer;
+  }
+
+  /** The child let go. A press that no frame has seen still starts the attempt. */
+  private letGo(): void {
+    if (this.steer !== 0) this.startAttempt();
+    this.steer = 0;
+  }
+
+  /** Starts a waiting attempt. A bare click (voice or switch control) does only this. */
+  private startAttempt(): void {
+    if (this.isFinished || this.hintOpen) return;
+    this.zone = startHold(this.zone);
   }
 
   private setStrength(n: number): void {
