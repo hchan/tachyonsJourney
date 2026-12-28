@@ -47,6 +47,8 @@ export interface ZoneState {
   readonly shotsLeft: number;
   /** Which hold the child is on, from 1. Retry keeps it. */
   readonly round: number;
+  /** hold: nothing moves or counts until the child first steers or presses a steer button. */
+  readonly waiting: boolean;
   readonly status: 'playing' | 'won' | 'failed';
 }
 
@@ -95,7 +97,7 @@ export function inBand(config: ZoneConfig, position: number): boolean {
   return position >= config.bandMin && position <= config.bandMax;
 }
 
-/** Fresh attempt. Hold starts in the band; push starts near the star, at rest. */
+/** Fresh attempt. Hold starts in the band and waits for a steer; push starts near the star, at rest. */
 export function newZone(config: ZoneConfig, round = 1): ZoneState {
   const start = config.mode === 'hold' ? (config.bandMin + config.bandMax) / 2 : 0.15;
   return {
@@ -106,6 +108,7 @@ export function newZone(config: ZoneConfig, round = 1): ZoneState {
     outMs: 0,
     shotsLeft: config.mode === 'push' ? config.shots : 0,
     round: Math.min(Math.max(1, round), config.rounds),
+    waiting: config.mode === 'hold',
     status: 'playing',
   };
 }
@@ -120,8 +123,14 @@ export function driftFor(config: ZoneConfig, round: number): number {
   return round > 1 ? config.driftPerSec * config.laterDriftMul : config.driftPerSec;
 }
 
+/** Starts a waiting hold without moving it: for a press no frame sees, or a bare click. */
+export function startHold(state: ZoneState): ZoneState {
+  return state.waiting ? { ...state, waiting: false } : state;
+}
+
 /**
  * Hold mode: advance `dtMs`. `steer` in [-1, 1] (negative toward the star).
+ * A fresh attempt does nothing until the first non-zero `steer`, or `startHold`.
  * Each hold needs `holdMs` (later holds `laterHoldMs`) total inside the band; the last wins; fail after `graceMs` in a row outside.
  */
 export function stepHold(state: ZoneState, dtMs: number, steer: number): ZoneState {
@@ -129,6 +138,8 @@ export function stepHold(state: ZoneState, dtMs: number, steer: number): ZoneSta
     return state;
   const c = state.config;
   const s = Math.min(1, Math.max(-1, Number.isFinite(steer) ? steer : 0));
+  // A state with time already counted is under way: the textmax QA suite builds one to win.
+  if (state.waiting && s === 0 && state.inBandMs === 0) return state;
   const dt = dtMs / 1000;
   const position = clamp01(state.position + (driftFor(c, state.round) + s * c.steerPerSec) * dt);
   const inside = inBand(c, position);
@@ -136,11 +147,12 @@ export function stepHold(state: ZoneState, dtMs: number, steer: number): ZoneSta
   const outMs = inside ? 0 : state.outMs + dtMs;
   if (inBandMs >= holdMsFor(c, state.round)) {
     // Not the last hold: start the next one from the middle of the band.
-    if (state.round < c.rounds) return newZone(c, state.round + 1);
-    return { ...state, position, inBandMs, outMs, status: 'won' };
+    // The child is already playing, so that one does not wait.
+    if (state.round < c.rounds) return { ...newZone(c, state.round + 1), waiting: false };
+    return { ...state, position, inBandMs, outMs, waiting: false, status: 'won' };
   }
   const status = outMs >= c.graceMs ? 'failed' : 'playing';
-  return { ...state, position, inBandMs, outMs, status };
+  return { ...state, position, inBandMs, outMs, waiting: false, status };
 }
 
 /**

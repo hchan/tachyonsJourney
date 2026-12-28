@@ -442,7 +442,7 @@ const ROWS: Readonly<Record<string, Row>> = {
           let held = false;
           c.run(30_000, 50, () => {
             // Steer back toward the middle of the band while the planet drifts away.
-            const wantLeft = s.zone.position > 0.5;
+            const wantLeft = s.zone.position >= 0.5;
             if (wantLeft && !held) c.hold('ArrowLeft');
             if (!wantLeft && held) c.release('ArrowLeft');
             held = wantLeft;

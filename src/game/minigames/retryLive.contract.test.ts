@@ -56,7 +56,6 @@ const NO_KEY_PROBE: ReadonlySet<string> = new Set([
   'ch01.spin',
   'ch01.game',
   'ch02.game',
-  'ch05.game',
   'ch11.game',
 ]);
 
