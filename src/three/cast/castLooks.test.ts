@@ -65,6 +65,13 @@ describe('castLooks', () => {
     }
   });
 
+  it('only Molly is a mouse-like animal, with ears and a furry face', () => {
+    expect(CAST_LOOKS.molly.animal).toBe('mouse');
+    for (const id of CAST_IDS) {
+      if (id !== 'molly') expect(CAST_LOOKS[id].animal, id).toBeUndefined();
+    }
+  });
+
   it('bob is a pure function of time and bounded', () => {
     expect(bobOffset(1234, 0, false)).toBe(bobOffset(1234, 0, false));
     for (let t = 0; t < 6000; t += 37) {

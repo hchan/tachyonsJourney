@@ -8,6 +8,8 @@ export interface CastLook {
   readonly blush?: boolean;
   /** Harry's bow tie, Helen's veil. */
   readonly accessory?: 'bowtie' | 'veil';
+  /** Molly's round ears, muzzle, nose and tummy. */
+  readonly animal?: 'mouse';
   /** Molly's acorn, held at the lower right and reaching just past the body. */
   readonly acorn?: boolean;
 }
@@ -25,6 +27,9 @@ const RIM = 0x8cb3ff;
 const BLUSH = 0xff8fa3;
 const VEIL = 0xf5f0ff;
 const WHITE = 0xffffff;
+const CREAM = 0xf7dbad;
+const EAR_PINK = 0xf2b29e;
+const NOSE = 0x2a1620;
 /** Points along each edge of a shade: smooth at radius 60. */
 const STEPS = 24;
 
@@ -146,6 +151,10 @@ function drawFace(
     g.fillEllipse(x - r * 0.6, y + r * 0.13, r * 0.28, r * 0.17);
     g.fillEllipse(x + r * 0.6, y + r * 0.13, r * 0.28, r * 0.17);
   }
+  if (look.animal) {
+    drawMuzzle(g, x, y, r, alpha);
+    return;
+  }
   const lip = Math.max(1, r * 0.085);
   const mouthY = y + r * (one ? 0.12 : 0.05);
   const mouth = r * (one ? 0.32 : 0.28);
@@ -157,6 +166,55 @@ function drawFace(
   // Round ends to the smile.
   for (const a of [from, to]) {
     g.fillCircle(x + mouth * Math.cos(a), mouthY + mouth * Math.sin(a), lip / 2);
+  }
+}
+
+/** An animal's pale muzzle and tummy, small dark nose and little smile. */
+function drawMuzzle(
+  g: Phaser.GameObjects.Graphics,
+  x: number,
+  y: number,
+  r: number,
+  alpha: number,
+): void {
+  g.fillStyle(CREAM, 0.75 * alpha);
+  g.fillEllipse(x, y + r * 0.74, r * 0.9, r * 0.42);
+  g.fillStyle(CREAM, alpha);
+  // Two cheek puffs side by side, as on a mouse.
+  for (const side of [-1, 1]) {
+    g.fillEllipse(x + side * r * 0.14, y + r * 0.32, r * 0.48, r * 0.42);
+  }
+  g.fillStyle(NOSE, alpha);
+  g.fillEllipse(x, y + r * 0.18, r * 0.2, r * 0.15);
+  const lip = Math.max(0.8, r * 0.06);
+  const mouth = r * 0.14;
+  const from = Math.PI * 0.2;
+  const to = Math.PI - from;
+  arcBand(g, x, y + r * 0.27, mouth, from, to, () => lip);
+  for (const a of [from, to]) {
+    g.fillCircle(x + mouth * Math.cos(a), y + r * 0.27 + mouth * Math.sin(a), lip / 2);
+  }
+}
+
+/** Two round ears with pale insides, over the top corners of the body. */
+function drawEars(
+  g: Phaser.GameObjects.Graphics,
+  x: number,
+  y: number,
+  r: number,
+  body: number,
+  alpha: number,
+): void {
+  for (const side of [-1, 1]) {
+    const ex = x + side * r * 0.65;
+    const ey = y - r * 0.65;
+    // A darker edge sets the ear apart from the body of the same fur.
+    g.fillStyle(shade(body), alpha);
+    g.fillCircle(ex, ey, r * 0.445);
+    g.fillStyle(body, alpha);
+    g.fillCircle(ex, ey, r * 0.395);
+    g.fillStyle(EAR_PINK, alpha);
+    g.fillCircle(ex, ey, r * 0.29);
   }
 }
 
@@ -250,6 +308,7 @@ export function drawCastGlyph(
   alpha = 1,
 ): void {
   drawBody(g, x, y, r, look.body, alpha);
+  if (look.animal) drawEars(g, x, y, r, look.body, alpha);
   drawFace(g, x, y, r, look, alpha);
   if (look.accessory === 'bowtie') drawBowtie(g, x, y, r, alpha);
   if (look.accessory === 'veil') drawVeil(g, x, y, r, alpha);

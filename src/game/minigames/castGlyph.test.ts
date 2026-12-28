@@ -21,6 +21,9 @@ const BLUSH = 0xff8fa3;
 const VEIL = 0xf5f0ff;
 const RIM = 0x8cb3ff;
 const INK = 0x10163a;
+const CREAM = 0xf7dbad;
+const EAR_PINK = 0xf2b29e;
+const NOSE = 0x2a1620;
 
 /** Records every drawing call with the fill style in force. */
 function record(look: CastLook, alpha?: number): Shape[] {
@@ -153,6 +156,56 @@ describe('drawCastGlyph', () => {
     expect(acorn(CAST_GLYPHS.garry)).toBe(false);
   });
 
+  it('gives Molly two round ears with pink insides, up at the top corners', () => {
+    const inner = record(CAST_GLYPHS.molly).filter(
+      (s) => s.m === 'fillCircle' && s.fill === EAR_PINK,
+    );
+    expect(inner).toHaveLength(2);
+    const xs = inner.map((s) => s.a[0] as number).sort((a, b) => a - b);
+    expect(xs[0]).toBeLessThan(X - R / 2);
+    expect(xs[1]).toBeGreaterThan(X + R / 2);
+    for (const s of inner) expect(s.a[1] as number).toBeLessThan(Y - R / 2);
+    // The ears stick out of the body, so the silhouette is not a plain ball.
+    const far = record(CAST_GLYPHS.molly)
+      .filter((s) => s.m === 'fillCircle' && (s.a[1] as number) < Y)
+      .map((s) => Math.hypot((s.a[0] as number) - X, (s.a[1] as number) - Y) + (s.a[2] as number));
+    expect(Math.max(...far)).toBeGreaterThan(R * 1.25);
+  });
+
+  it('keeps all of Molly inside the square the games keep for her picture', () => {
+    // String game: a box of r + 2 px for r = 19. Platform game: 4 px past r = 12.
+    for (const p of record(CAST_GLYPHS.molly).flatMap(reach)) {
+      expect(Math.abs(p.x - X)).toBeLessThanOrEqual(R * 1.1);
+      expect(Math.abs(p.y - Y)).toBeLessThanOrEqual(R * 1.1);
+    }
+  });
+
+  it('gives Molly a muzzle and a nose below her eyes, and a pale tummy under them', () => {
+    const calls = record(CAST_GLYPHS.molly);
+    const ellipses = (colour: number): number[] =>
+      calls.filter((s) => s.m === 'fillEllipse' && s.fill === colour).map((s) => s.a[1] as number);
+    const [tummy, muzzle] = ellipses(CREAM).sort((a, b) => b - a);
+    const [nose] = ellipses(NOSE);
+    const [eye] = ellipses(EYE_WHITE);
+    expect(muzzle).toBeGreaterThan(eye!);
+    expect(nose).toBeGreaterThan(eye!);
+    expect(nose).toBeLessThan(muzzle!);
+    expect(tummy).toBeGreaterThan(muzzle!);
+  });
+
+  it.each(CAST_IDS.filter((id) => id !== 'molly'))('gives %s no animal parts', (id) => {
+    expect(CAST_GLYPHS[id].animal).toBeUndefined();
+    const colours = record(CAST_GLYPHS[id]).map((s) => s.fill);
+    for (const colour of [CREAM, EAR_PINK, NOSE]) expect(colours).not.toContain(colour);
+  });
+
+  it('fades every part of Molly too', () => {
+    const alphas = (calls: Shape[]): number[] =>
+      calls.filter((s) => s.m === 'fillStyle').map((s) => (s.a[1] as number) ?? 1);
+    const full = alphas(record(CAST_GLYPHS.molly));
+    alphas(record(CAST_GLYPHS.molly, 0.5)).forEach((a, i) => expect(a).toBeCloseTo(full[i]! / 2));
+  });
+
   it('fades every part by the alpha given', () => {
     const alphas = (calls: Shape[]): number[] =>
       calls
@@ -174,5 +227,6 @@ describe('CAST_GLYPHS', () => {
       expect(CAST_GLYPHS[id].accessory).toBe(accessory);
     }
     expect(CAST_GLYPHS.molly.acorn).toBe(true);
+    expect(CAST_GLYPHS.molly.animal).toBe(CAST_LOOKS.molly.animal);
   });
 });

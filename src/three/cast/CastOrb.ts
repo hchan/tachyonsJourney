@@ -1,7 +1,9 @@
 /**
- * One cast member as a single mesh: shared sphere geometry (ref-counted) and
- * its own ShaderMaterial. The orb owns its material; the geometry is disposed with the
- * last orb that uses it. Motion is a pure function of time (castLooks.ts).
+ * One cast member as a mesh: shared sphere geometry (ref-counted) and its own ShaderMaterial.
+ * An animal (Molly) also has two ears: child meshes of the same sphere, flattened, sharing one
+ * ear material, so they move, grow and light up with the body. The orb owns its materials; the
+ * geometry is disposed with the last orb that uses it. Motion is a pure function of time
+ * (castLooks.ts).
  */
 import type { ThreeModule } from '../ThreeStage';
 import { CAST_LOOKS, bobOffset, blinkOpenness, type CastId } from './castLooks';
@@ -49,10 +51,18 @@ export function sharedCastGeometryRefs(): number {
 export const SPEAK_SCALE = 1.15;
 export const SPEAK_TWEEN_MS = 200;
 
+/** An ear in body radii: where its centre sits (each side), its radius and its half depth. */
+export const EAR_X = 0.7;
+export const EAR_Y = 0.72;
+export const EAR_Z = 0.2;
+export const EAR_RADIUS = 0.48;
+export const EAR_DEPTH = 0.16;
+
 export class CastOrb {
   readonly id: CastId;
   readonly mesh: Mesh;
   private readonly material: Material;
+  private earMaterial: Material | null = null;
   private readonly baseY: number;
   private disposed = false;
   private baseScale = 1;
@@ -74,13 +84,30 @@ export class CastOrb {
       this.mesh = new three.Mesh(geometry, material);
       this.mesh.name = `cast-${id}`;
       this.mesh.position.y = y;
+      if (look.animal) this.addEars(three, geometry, material);
     } catch (error) {
-      // Nothing owns the material or the geometry ref yet: free them before rethrowing.
+      // Nothing owns the materials or the geometry ref yet: free them before rethrowing.
+      this.earMaterial?.dispose();
       material.dispose();
       if (acquired) releaseGeometry();
       throw error;
     }
     this.material = material;
+  }
+
+  /** Two ears sticking out above the body, which hides their lower inner part. */
+  private addEars(three: ThreeModule, geometry: Geometry, body: Material): void {
+    const material = createCastMaterial(three, CAST_LOOKS[this.id], 'ear');
+    this.earMaterial = material;
+    // The very same uniform object, so whatever lights the body lights the ears.
+    material.uniforms['uGlow'] = body.uniforms['uGlow']!;
+    for (const side of [-1, 1]) {
+      const ear = new three.Mesh(geometry, material);
+      ear.name = `cast-${this.id}-ear`;
+      ear.position.set(side * EAR_X, EAR_Y, EAR_Z);
+      ear.scale.set(EAR_RADIUS, EAR_RADIUS, EAR_DEPTH);
+      this.mesh.add(ear);
+    }
   }
 
   get isDisposed(): boolean {
@@ -119,11 +146,12 @@ export class CastOrb {
     this.mesh.scale.setScalar(this.baseScale * grow);
   }
 
-  /** Frees the material and releases the shared geometry. Safe to call twice. */
+  /** Frees the materials and releases the shared geometry. Safe to call twice. */
   dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
     this.mesh.removeFromParent();
+    this.earMaterial?.dispose();
     this.material.dispose();
     releaseGeometry();
   }
