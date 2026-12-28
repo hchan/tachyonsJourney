@@ -561,6 +561,139 @@ describe('RatioMixerGame layout at large text', () => {
     h.shutdown();
     expect(observers[0]!.disconnected).toBe(true);
   });
+
+  /**
+   * A window so short that even the squeezed controls run up over the mission line: the column
+   * starts at 192, the mission ends at 162 and the controls start at 192 - 82 = 110.
+   */
+  function covered(): ReturnType<typeof noRoom> & { frame: N; mission: N } {
+    const parts = noRoom();
+    const frame = parts.root.parentElement!;
+    const mission = frame.children.find((n) => 'data-mission' in n.attrs)!;
+    const hint = frame.children.find((n) => 'data-hint-button' in n.attrs)!;
+    Object.assign(hint, { offsetTop: 16, offsetHeight: 66 });
+    Object.assign(parts.controls, { offsetTop: -82 });
+    observers.at(-1)!.fire();
+    return { ...parts, frame, mission };
+  }
+
+  it('puts the mission in the scrolling block when the controls would cover it', () => {
+    const { root, top, controls, mission, buttons, counts } = covered();
+    const msg = h.scene['msg'] as unknown as N;
+    expect(inside(mission, top)).toBe(true);
+    // Read in order: the mission, then the message.
+    const at = (n: N): number => top.children.findIndex((c) => inside(n, c));
+    expect(at(mission)).toBeLessThan(at(msg));
+    expect(mission.style.cssText).toContain('position:static');
+    // The column starts under the Hint button, clear of its focus ring.
+    expect(root.style['top']).toBe('88px');
+    expect(top.style['marginTop']).toBe('');
+    // Room at the sides for the ring of the scrolling block itself.
+    expect(top.style['marginLeft']).toBe('6px');
+    expect(top.style['marginRight']).toBe('6px');
+    // The counts and buttons stay out of the scrolling block, the buttons at least 44px.
+    expect(inside(counts, controls)).toBe(true);
+    for (const b of buttons) {
+      expect(inside(b, controls)).toBe(true);
+      expect(b.style.cssText).toContain('min-height:44px');
+      expect(b.style.cssText).toContain('font-size:');
+    }
+  });
+
+  it('opens on the mission, then scrolls to each new message', () => {
+    const { top } = covered();
+    const msg = h.scene['msg'] as unknown as N;
+    msg.offsetTop = 120;
+    observers[0]!.fire();
+    expect(top.scrollTop).toBe(0);
+    tapWrong();
+    expect(msg.textContent).toMatch(/Too much dark matter/);
+    expect(top.scrollTop).toBe(120);
+  });
+
+  it('keeps focus on the mission line while it lays out again', () => {
+    const { mission } = covered();
+    const node = mission as unknown as HTMLElement;
+    node.focus();
+    const focus = vi.spyOn(node, 'focus');
+    observers[0]!.fire();
+    expect(focus).toHaveBeenCalled();
+  });
+
+  it('gives the mission its own place back when there is room again', async () => {
+    const { MISSION_CLEAR } = await import('../MiniGameScene');
+    const { root, frame, controls, mission, top } = covered();
+    Object.assign(controls, { offsetTop: 74 });
+    observers[0]!.fire();
+    expect(mission.parentElement).toBe(frame);
+    expect(mission.style.cssText).toContain('position:absolute');
+    expect(mission.style.cssText).not.toContain('position:static');
+    expect(root.style['top']).toBe(MISSION_CLEAR);
+    expect(top.style['marginTop']).toBe('-30px');
+    expect(top.style['marginLeft']).toBe('');
+  });
+
+  it('lets the miss panel take over, and lays out again after Try again', () => {
+    const { frame, mission, controls, top } = covered();
+    wrongMix();
+    expect(controls.hidden).toBe(true);
+    observers[0]!.fire();
+    expect(mission.parentElement).toBe(frame);
+    h.click(h.panelButton('Try again'));
+    expect(inside(mission, top)).toBe(true);
+  });
+
+  it('lays out again on a win, when Keep going takes the place of Hint', () => {
+    const { root } = covered();
+    const mix = (matter: number, energy: number): void => {
+      for (let i = 0; i < matter; i++) h.scene.input.keyboard?.emit('keydown-M');
+      for (let i = 0; i < energy; i++) h.scene.input.keyboard?.emit('keydown-E');
+      h.scene.input.keyboard?.emit('keydown-ENTER');
+    };
+    mix(2, 5);
+    mix(4, 10);
+    // The Hint button is hidden now, so only the mission's own place (48) counts.
+    expect(root.style['top']).toBe('54px');
+  });
+
+  it('lays out one frame after a resize, and drops the frame and listener on shutdown', () => {
+    const frames = new Map<number, () => void>();
+    let next = 0;
+    vi.stubGlobal('requestAnimationFrame', (fn: () => void) => {
+      frames.set(++next, fn);
+      return next;
+    });
+    vi.stubGlobal('cancelAnimationFrame', (id: number) => void frames.delete(id));
+    const { top, notes } = startMeasured();
+    const scale = (
+      h.scene as unknown as {
+        game: { scale: { emit(event: string): void; listenerCount(event: string): number } };
+      }
+    ).game.scale;
+    top.clientHeight = 90;
+    observers[0]!.fire();
+    scale.emit('resize');
+    // Two resizes, one queued frame, and nothing moved yet.
+    expect(frames.size).toBe(1);
+    expect(inside(notes, top)).toBe(false);
+    [...frames.values()][0]!();
+    expect(inside(notes, top)).toBe(true);
+
+    // The stage frame listens too: the count must not grow over two restarts.
+    const listening = scale.listenerCount('resize');
+    for (let i = 0; i < 2; i++) {
+      scale.emit('resize');
+      h.shutdown();
+      expect(scale.listenerCount('resize')).toBe(0);
+      h.create();
+      expect(scale.listenerCount('resize')).toBe(listening);
+    }
+    frames.clear();
+    scale.emit('resize');
+    expect(frames.size).toBe(1);
+    h.shutdown();
+    expect(frames.size).toBe(0);
+  });
 });
 
 describe('RatioMixerGame live reduced motion', () => {
