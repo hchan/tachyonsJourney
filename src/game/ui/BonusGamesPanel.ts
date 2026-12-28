@@ -87,13 +87,18 @@ export function openBonusGamesPanel(
     return b;
   };
 
-  const teardown = (): boolean => {
-    if (closed) return false;
-    closed = true;
+  // Takes the panel off the page without telling anyone.
+  const remove = (): void => {
     doc.removeEventListener('keydown', onKey);
     for (const c of cleanups) c();
     cleanups.length = 0;
     root.remove();
+  };
+
+  const teardown = (): boolean => {
+    if (closed) return false;
+    closed = true;
+    remove();
     return true;
   };
 
@@ -158,7 +163,13 @@ export function openBonusGamesPanel(
   }
 
   doc.addEventListener('keydown', onKey);
-  host.appendChild(root);
-  (content as Focusable).focus();
+  // A throw here leaves the caller no handle to close with, so the panel goes before the error does.
+  try {
+    host.appendChild(root);
+    (content as Focusable).focus();
+  } catch (error) {
+    remove();
+    throw error;
+  }
   return { root, close };
 }
