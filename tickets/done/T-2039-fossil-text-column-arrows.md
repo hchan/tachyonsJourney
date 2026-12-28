@@ -2,7 +2,7 @@
 id: T-2039
 title: Arrow keys scroll the fossil text column when it has the focus
 kind: bug
-status: ready
+status: done
 chapter: ch08
 parent: T-1933
 priority: low

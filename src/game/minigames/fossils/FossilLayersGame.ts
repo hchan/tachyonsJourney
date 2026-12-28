@@ -1441,8 +1441,9 @@ export class FossilLayersGame extends MiniGameScene {
     const handlers: [string, (e?: KeyboardEvent) => void][] = KEYS.map(([name, step]) => [
       `keydown-${name}`,
       (e) => {
-        // On the hint in a scrolling layout, the arrows are the browser's: they scroll it.
-        if (this.compactFor !== null && document.activeElement === this.status) return;
+        // On words that scroll (the text column, or the held hint), the arrows are the browser's.
+        const on = document.activeElement;
+        if (this.compactFor !== null && (on === this.status || on === this.textBox)) return;
         // Arrows move focus here, so the page must not scroll.
         e?.preventDefault?.();
         this.moveFocus(step);

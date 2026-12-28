@@ -1013,6 +1013,51 @@ describe('FossilLayersGame cards in a very short window (T-1907)', () => {
     }
   });
 
+  describe('arrows on the scrolling text column (T-2039)', () => {
+    /** Whether the game took the key from the browser. */
+    const arrow = (name: string): boolean => {
+      let prevented = false;
+      priv().input.keyboard.emit(`keydown-${name}`, {
+        preventDefault: () => (prevented = true),
+      });
+      return prevented;
+    };
+
+    it.each([
+      ['the note joins the words', DECK_BESIDE_NOTE],
+      ['the cards already fit', 96],
+    ])('leaves them to the browser, which scrolls the column, when %s', (_, height) => {
+      room = height;
+      start();
+      for (const after of [() => {}, () => wrong()]) {
+        after();
+        textBox().focus();
+        for (const name of ['UP', 'DOWN', 'LEFT', 'RIGHT']) expect(arrow(name), name).toBe(false);
+        expect(doc().activeElement).toBe(textBox());
+      }
+    });
+
+    it('still moves the focus with them from a card and from a layer', () => {
+      start();
+      expect(arrow('DOWN')).toBe(true);
+      expect(doc().activeElement).toBe(cards()[1]);
+      wrong();
+      layers()[0]!.focus();
+      expect(arrow('DOWN')).toBe(true);
+      expect(doc().activeElement).toBe(layers()[1]);
+    });
+
+    it('takes them back once the window has grown and the column no longer scrolls', () => {
+      start();
+      textBox().focus();
+      missionBottom = 69;
+      columnTop = 200;
+      resized();
+      expect(arrow('DOWN')).toBe(true);
+      expect(doc().activeElement).toBe(cards()[0]);
+    });
+  });
+
   describe('focus ring in the scrolling boxes (T-1916)', () => {
     const rocks = (): FakeNode => ofLabel('Rock layers');
     const focusByKey = (b: FakeNode): void => {
