@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   FAR_PHASE,
+  focusDistance,
   isOnTime,
   GENTLE_MIN_WINDOW_MS,
   hintFor,
@@ -9,6 +10,9 @@ import {
   TAPS_TO_ESCAPE,
   newTiming,
   offsetFromFar,
+  orbitPeriodMs,
+  orbitPosition,
+  ovalEccentricity,
   phaseAt,
   startWindow,
   tap,
@@ -92,5 +96,102 @@ describe('timingRing', () => {
     expect(offsetFromFar(FAR - ORBIT_MS)).toBeCloseTo(0);
     expect(offsetFromFar(-ORBIT_MS + FAR - 100)).toBeCloseTo(-100);
     expect(isOnTime(newTiming(), FAR - 5 * ORBIT_MS)).toBe(true);
+  });
+});
+
+describe('orbitPosition: a real orbit, by Kepler', () => {
+  const shapes = [
+    { rx: 300, ry: 200 },
+    { rx: 300, ry: 150 },
+    { rx: 100, ry: 100 },
+    { rx: 300, ry: 20 },
+  ];
+  const gap = (a: { x: number; y: number }, b: { x: number; y: number }): number =>
+    Math.hypot(a.x - b.x, a.y - b.y);
+
+  it('takes the eccentricity and the focus from the drawn oval', () => {
+    expect(ovalEccentricity(300, 150)).toBeCloseTo(Math.sqrt(0.75), 12);
+    expect(ovalEccentricity(100, 100)).toBe(0);
+    expect(focusDistance(5, 3)).toBeCloseTo(4, 12);
+  });
+
+  it('stays on the oval, starts at the near end and is at the far end half a lap on', () => {
+    for (const { rx, ry } of shapes) {
+      for (let i = 0; i < 100; i++) {
+        const p = orbitPosition(i / 100, rx, ry);
+        expect((p.x / rx) ** 2 + (p.y / ry) ** 2).toBeCloseTo(1, 9);
+      }
+      expect(orbitPosition(0, rx, ry).x).toBeCloseTo(-rx, 9);
+      expect(orbitPosition(FAR_PHASE, rx, ry).x).toBeCloseTo(rx, 9);
+      expect(orbitPosition(FAR_PHASE, rx, ry).y).toBeCloseTo(0, 9);
+    }
+    // Clockwise on screen, as before: over the top first.
+    expect(orbitPosition(0.25, 300, 200).y).toBeLessThan(0);
+  });
+
+  it('sweeps equal areas round the focus in equal times', () => {
+    for (const { rx, ry } of shapes) {
+      const focus = -focusDistance(rx, ry);
+      /** Area swept from the focus over a tenth of a lap, in small triangles. */
+      const swept = (from: number): number => {
+        let area = 0;
+        let last = orbitPosition(from, rx, ry);
+        for (let i = 1; i <= 4000; i++) {
+          const p = orbitPosition(from + i / 40000, rx, ry);
+          area += Math.abs((last.x - focus) * p.y - (p.x - focus) * last.y) / 2;
+          last = p;
+        }
+        return area;
+      };
+      for (let k = 0; k < 10; k++) {
+        expect(swept(k / 10) / (Math.PI * rx * ry)).toBeCloseTo(0.1, 4);
+      }
+    }
+  });
+
+  it('is slowest at the far end and fastest at the near end', () => {
+    for (const { rx, ry } of shapes.filter((s) => s.rx !== s.ry)) {
+      const speeds = Array.from({ length: 200 }, (_, i) =>
+        gap(orbitPosition(i / 200 - 1e-6, rx, ry), orbitPosition(i / 200 + 1e-6, rx, ry)),
+      );
+      expect(Math.min(...speeds)).toBe(speeds[100]);
+      expect(Math.max(...speeds)).toBe(speeds[0]);
+      const e = ovalEccentricity(rx, ry);
+      expect(speeds[0]! / speeds[100]! / ((1 + e) / (1 - e))).toBeCloseTo(1, 1);
+    }
+  });
+
+  it('closes after a lap, either way round', () => {
+    for (const phase of [0, 0.001, 0.3, 0.5, 0.999]) {
+      const here = orbitPosition(phase, 300, 200);
+      for (const laps of [1, -1, 7]) {
+        expect(gap(orbitPosition(phase + laps, 300, 200), here)).toBeLessThan(1e-6);
+      }
+    }
+  });
+
+  it('is finite for any input', () => {
+    const odd = [NaN, Infinity, -Infinity, -1, 0, 1e-12, 0.5, 300, 1e12];
+    for (const phase of odd) {
+      for (const rx of odd) {
+        for (const ry of odd) {
+          const p = orbitPosition(phase, rx, ry);
+          expect([p.x, p.y].every(Number.isFinite)).toBe(true);
+          expect(Number.isFinite(focusDistance(rx, ry))).toBe(true);
+        }
+      }
+    }
+  });
+
+  it('leaves the judging on time: as many ms either side of the far point as before', () => {
+    for (const calm of [false, true]) {
+      const period = orbitPeriodMs(calm);
+      const half = calm ? 630 : 420;
+      const far = period * FAR_PHASE;
+      expect(isOnTime(newTiming(), far - half + 0.01, period)).toBe(true);
+      expect(isOnTime(newTiming(), far + half - 0.01, period)).toBe(true);
+      expect(isOnTime(newTiming(), far - half - 1, period)).toBe(false);
+      expect(isOnTime(newTiming(), far + half + 1, period)).toBe(false);
+    }
   });
 });
