@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { AUDIO, FONTS, IMAGES, SPRITESHEETS } from '../assets';
+import { AUDIO, IMAGES, SPRITESHEETS } from '../assets';
 import { DESIGN_HEIGHT, DESIGN_WIDTH } from '../../core/design';
 import { uiFont } from '../../core/uiScale';
 import { uiRootFor } from '../ui/uiRoot';
@@ -35,23 +35,10 @@ export function trackMissingAssets(load: Phaser.Loader.LoaderPlugin): {
   return { missing, stop: () => load.off(Phaser.Loader.Events.FILE_LOAD_ERROR, onError) };
 }
 
-/** Load the manifest fonts as CSS font faces, so DOM text can use them. */
-export function loadFonts(baseUrl: string = import.meta.env.BASE_URL): Promise<unknown> {
-  return Promise.all(
-    Object.entries(FONTS).map(async ([family, path]) => {
-      const face = new FontFace(family, `url(${baseUrl}${path})`);
-      await face.load();
-      document.fonts.add(face);
-    }),
-  );
-}
-
 export class PreloadScene extends Phaser.Scene {
   private bar?: Phaser.GameObjects.Graphics;
   private progressEl?: HTMLElement;
   private missing: string[] = [];
-  /** Bumped in create, on shutdown and on destroy, so a stale font promise cannot start the next scene. */
-  private runId = 0;
 
   constructor() {
     super(SceneKey.Preload);
@@ -108,21 +95,6 @@ export class PreloadScene extends Phaser.Scene {
 
   create(): void {
     this.registry.set(MISSING_ASSETS_KEY, [...this.missing]);
-    // A failed font must not trap the player on the loading screen: carry on with fallbacks.
-    const runId = ++this.runId;
-    // Systems.destroy emits DESTROY but not SHUTDOWN: a late font load must still be ignored.
-    const onDestroy = (): void => {
-      this.runId++;
-    };
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
-      this.runId++;
-      this.events.off(Phaser.Scenes.Events.DESTROY, onDestroy);
-    });
-    this.events.once(Phaser.Scenes.Events.DESTROY, onDestroy);
-    void loadFonts()
-      .catch(() => undefined)
-      .then(() => {
-        if (runId === this.runId && this.scene.isActive()) this.scene.start(SceneKey.Title);
-      });
+    this.scene.start(SceneKey.Title);
   }
 }

@@ -2,7 +2,7 @@
 id: T-2065
 title: Titles keep the plain serif look and the unused script font goes
 kind: bug
-status: ready
+status: done
 chapter: none
 parent: T-1933
 priority: normal

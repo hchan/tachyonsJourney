@@ -210,7 +210,7 @@ export interface Settings {
   /** 0..1, scales the master gain. */
   readonly volume: number;
   readonly highContrast: boolean;
-  /** Opt-in: swap the Tangerine script font for a plain sans font. */
+  /** Opt-in: swap the serif title font for a plain sans font. */
   readonly plainFont: boolean;
 }
 

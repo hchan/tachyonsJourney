@@ -7,7 +7,7 @@ What the game does with data, for maintainers. The player-facing version is `pub
 ## Facts (as of this page)
 
 - No accounts, no analytics, no trackers, no cookies, no third-party scripts or font URLs.
-- No runtime network calls. The game loads its own files (pages, assets, fonts) from the site that
+- No runtime network calls. The game loads its own files (pages, assets) from the site that
   serves it and sends nothing.
 - Everything is stored only in the browser's `localStorage`, under three keys, all on the device:
   - `tachyons-journey.save` (`SAVE_KEY` in `src/core/save.ts`): progress and settings.

@@ -35,7 +35,6 @@ vi.mock('../ui/uiRoot', () => ({ uiRootFor: () => ({ el: uiRoot }) }));
 beforeEach(() => {
   vi.stubGlobal('document', {
     createElement: (t: string) => new FakeEl(t),
-    fonts: { add: vi.fn() },
   });
 });
 
@@ -44,7 +43,7 @@ afterEach(() => {
 });
 
 const { queueManifest, trackMissingAssets, MISSING_ASSETS_KEY } = await import('./PreloadScene');
-const { IMAGE_KEYS, SPRITESHEET_KEYS } = await import('../assets');
+const { IMAGE_KEYS, SPRITESHEET_KEYS, allAssetPaths } = await import('../assets');
 
 describe('queueManifest', () => {
   it('queues every manifest image, spritesheet and audio key', () => {
@@ -59,6 +58,10 @@ describe('queueManifest', () => {
     queueManifest(load as never);
     expect(queued.sort()).toEqual([...IMAGE_KEYS, ...SPRITESHEET_KEYS].sort());
     expect(load.setPath).toHaveBeenCalledOnce();
+  });
+
+  it('lists no font file in the manifest (T-2065)', () => {
+    expect(allAssetPaths().filter((p) => /\.(ttf|otf|woff2?)$/i.test(p))).toEqual([]);
   });
 });
 
@@ -97,17 +100,9 @@ describe('trackMissingAssets', () => {
     scene.events = { once: vi.fn() };
     scene.registry = { get: () => undefined, set: (k: string, v: unknown) => store.set(k, v) };
     scene.scene = { isActive: () => true, start: (k: string) => started.push(k) };
-    vi.stubGlobal(
-      'FontFace',
-      class {
-        load = () => Promise.reject(new Error('no font'));
-      },
-    );
-
     (scene as unknown as { preload(): void }).preload();
     listeners.loaderror?.({ key: 'someKey' });
     (scene as unknown as { create(): void }).create();
-    await new Promise((r) => setTimeout(r, 0));
     expect(store.get(MISSING_ASSETS_KEY)).toEqual(['someKey']);
     expect(started).toHaveLength(1);
   });
@@ -272,54 +267,30 @@ describe('PreloadScene teardown after a double create', () => {
   });
 });
 
-describe('PreloadScene run token', () => {
-  async function setup() {
+describe('PreloadScene start', () => {
+  async function createScene(startScene?: string) {
     const { PreloadScene } = await import('./PreloadScene');
-    const shutdowns: (() => void)[] = [];
     const started: string[] = [];
-    const resolvers: (() => void)[] = [];
-    vi.stubGlobal(
-      'FontFace',
-      class {
-        load = () => new Promise<void>((r) => resolvers.push(r));
-      },
-    );
-    vi.stubGlobal('document', {
-      createElement: (t: string) => new FakeEl(t),
-      fonts: { add: vi.fn() },
-    });
     const scene = new PreloadScene() as unknown as Record<string, unknown>;
-    scene.events = {
-      once: (e: string, fn: () => void) => void (e === 'shutdown' && shutdowns.push(fn)),
-      off: vi.fn(),
+    scene.events = { once: vi.fn(), off: vi.fn() };
+    scene.registry = {
+      get: (k: string) => (k === 'startScene' ? startScene : undefined),
+      set: vi.fn(),
     };
-    scene.registry = { get: () => undefined, set: vi.fn() };
     scene.scene = { isActive: () => true, start: (k: string) => started.push(k) };
-    const create = (): void => (scene as unknown as { create(): void }).create();
-    const shutdown = (): void => void shutdowns.splice(0).forEach((fn) => fn());
-    const flush = async (): Promise<void> => {
-      resolvers.splice(0).forEach((r) => r());
-      await new Promise((r) => setTimeout(r, 0));
-    };
-    return { create, shutdown, flush, started, resolvers };
+    (scene as unknown as { create(): void }).create();
+    return started;
   }
 
-  it('create, shutdown, create, resolve both promises: starts the next scene once', async () => {
-    const t = await setup();
-    t.create();
-    t.shutdown();
-    t.create();
-    await t.flush();
-    expect(t.started).toHaveLength(1);
-  });
-
-  it('always starts the Title, ignoring a stray startScene registry value', async () => {
+  it('starts the Title in create and requests no font (T-2065)', async () => {
     const { SceneKey } = await import('./keys');
-    const started: string[] = [];
-    const { PreloadScene } = await import('./PreloadScene');
+    const face = vi.fn();
     vi.stubGlobal(
       'FontFace',
       class {
+        constructor(...args: unknown[]) {
+          face(...args);
+        }
         load = () => Promise.resolve();
       },
     );
@@ -327,52 +298,13 @@ describe('PreloadScene run token', () => {
       createElement: (t: string) => new FakeEl(t),
       fonts: { add: vi.fn() },
     });
-    const scene = new PreloadScene() as unknown as Record<string, unknown>;
-    scene.events = { once: vi.fn(), off: vi.fn() };
-    scene.registry = {
-      get: (k: string) => (k === 'startScene' ? 'Other' : undefined),
-      set: vi.fn(),
-    };
-    scene.scene = { isActive: () => true, start: (k: string) => started.push(k) };
-    (scene as unknown as { create(): void }).create();
-    await new Promise((r) => setTimeout(r, 0));
-    expect(started).toEqual([SceneKey.Title]);
+    expect(await createScene()).toEqual([SceneKey.Title]);
+    expect(face).not.toHaveBeenCalled();
   });
 
-  it('a shutdown with no restart starts nothing', async () => {
-    const t = await setup();
-    t.create();
-    t.shutdown();
-    await t.flush();
-    expect(t.started).toHaveLength(0);
-  });
-});
-
-describe('PreloadScene destroy without shutdown', () => {
-  it('a font load finishing after destroy starts nothing and never touches the scene plugin', async () => {
-    const { PreloadScene } = await import('./PreloadScene');
-    const handlers: Record<string, (() => void)[]> = {};
-    const resolvers: (() => void)[] = [];
-    vi.stubGlobal(
-      'FontFace',
-      class {
-        load = () => new Promise<void>((r) => resolvers.push(r));
-      },
-    );
-    const start = vi.fn();
-    const isActive = vi.fn(() => {
-      throw new Error('plugin torn down');
-    });
-    const scene = new PreloadScene() as unknown as Record<string, unknown>;
-    scene.events = { once: (e: string, fn: () => void) => void (handlers[e] ??= []).push(fn) };
-    scene.registry = { get: () => undefined, set: vi.fn() };
-    scene.scene = { isActive, start };
-    (scene as unknown as { create(): void }).create();
-    for (const fn of handlers.destroy ?? []) fn();
-    resolvers.splice(0).forEach((r) => r());
-    await new Promise((r) => setTimeout(r, 0));
-    expect(isActive).not.toHaveBeenCalled();
-    expect(start).not.toHaveBeenCalled();
+  it('always starts the Title, ignoring a stray startScene registry value', async () => {
+    const { SceneKey } = await import('./keys');
+    expect(await createScene('Other')).toEqual([SceneKey.Title]);
   });
 });
 
@@ -400,12 +332,6 @@ describe('PreloadScene restarted twice', () => {
         count: (e: string) => l.get(e)?.size ?? 0,
       };
     };
-    vi.stubGlobal(
-      'FontFace',
-      class {
-        load = () => new Promise<void>(() => undefined);
-      },
-    );
     const load = {
       ...emitter(),
       setPath: vi.fn(),
