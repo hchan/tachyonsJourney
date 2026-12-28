@@ -322,6 +322,8 @@ export class ColourPickGame extends MiniGameScene {
   private won = false;
   /** True while the buttons lie sideways, to fit a strip under the mission line. */
   private sideways = false;
+  /** The upright buttons fit under the mission line only with the cramped padding. */
+  private tight = false;
 
   constructor() {
     super(COLOURPICK_SCENE_KEY);
@@ -457,20 +459,29 @@ export class ColourPickGame extends MiniGameScene {
   }
 
   /**
-   * A mission line so tall that not one upright button fits under it (480x270 at the largest text)
-   * leaves a strip. The buttons then lie sideways, number beside a smaller shape, so the box can
-   * start under the line with whole buttons in it.
+   * A mission line so tall that the upright buttons, in all the rows they wrap to, do not fit under
+   * it (480x270 at the largest text) leaves a strip. The buttons then lie sideways, number beside a
+   * smaller shape, so the box can start under the line with all of them in it.
    */
   private fitButtons(): void {
+    this.tight = false;
     this.turnButtons(false);
-    const { root } = this;
+    const { root, grid } = this;
     const mission = this.findMission();
-    const button = this.grid?.firstElementChild as HTMLElement | null | undefined;
-    if (!root || !mission || !button) return;
+    if (!root || !grid || !mission) return;
+    // Measured without what keepOffLink did last time, so the answer cannot flip between two calls.
+    grid.style.maxWidth = '';
+    grid.style.columnGap = BUTTON_GAP.usual;
     // False in a test double with no layout.
-    const strip =
-      root.clientHeight - mission.offsetTop - mission.offsetHeight < button.offsetHeight;
-    if (strip) this.turnButtons(true);
+    const cut = (): boolean =>
+      root.clientHeight - mission.offsetTop - mission.offsetHeight < grid.offsetHeight;
+    if (!cut()) return;
+    // The cramped padding may be all it takes for them to stay upright.
+    this.tight = true;
+    this.space(CRAMPED);
+    if (!cut()) return;
+    this.tight = false;
+    this.turnButtons(true);
   }
 
   private turnButtons(sideways: boolean): void {
@@ -568,7 +579,9 @@ export class ColourPickGame extends MiniGameScene {
     }
     // Sideways buttons are as small as they go: more padding would push the row onto two.
     if (this.sideways) return;
-    for (const b of Array.from(this.grid?.children ?? []) as HTMLElement[]) b.style.padding = pad;
+    for (const b of Array.from(this.grid?.children ?? []) as HTMLElement[]) {
+      b.style.padding = this.tight ? CRAMPED.pad : pad;
+    }
   }
 
   /**
