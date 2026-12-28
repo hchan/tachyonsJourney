@@ -11,8 +11,17 @@ const { winSparkle } = await import('../winSparkle');
 
 const { createSceneHarness, FakeNode } = await import('../testing/sceneHarness');
 type FakeNode = InstanceType<typeof FakeNode>;
-const { ZoneBandGame, paintBand, paintPlanet, paintStar, paintStarCorona, paintStarHalo } =
-  await import('./ZoneBandGame');
+const {
+  ZoneBandGame,
+  bandBend,
+  paintBand,
+  paintPlanet,
+  paintStar,
+  paintStarCorona,
+  paintStarHalo,
+} = await import('./ZoneBandGame');
+const { CAST_GLYPHS } = await import('../castGlyph');
+const { inBand } = await import('../../../core/zone');
 const { MISSION_CLEAR } = await import('../MiniGameScene');
 const { ZONE_LINES } = await import('../../../story/miniGameLines');
 
@@ -43,6 +52,10 @@ const init05 = {
 } as MiniGameInit;
 
 type H = ReturnType<typeof createSceneHarness<InstanceType<typeof ZoneBandGame>>>;
+
+/** The points of each curved edge line in a recorded drawing. */
+const edgeArcs = (calls: { m: string; a: unknown[] }[]): { x: number; y: number }[][] =>
+  calls.filter((c) => c.m === 'strokePoints').map((c) => c.a[0] as { x: number; y: number }[]);
 function prepare(h: H): void {
   expect(h.scene).toBeDefined();
 }
@@ -527,8 +540,20 @@ describe('ZoneBandGame colour-only cues (docs/ACCESSIBILITY.md Gap 4)', () => {
     s.gfx = rec.gfx;
     h.update(16);
     const { bandMin, bandMax } = s.zone.config;
-    const lines = rec.calls.filter((c) => c.m === 'lineBetween');
-    expect(lines.map((c) => c.a[0])).toEqual([160 + 960 * bandMin, 160 + 960 * bandMax]);
+    const lines = edgeArcs(rec.calls);
+    expect(lines).toHaveLength(2);
+    [160 + 960 * bandMin, 160 + 960 * bandMax].forEach((edge, i) => {
+      const line = lines[i]!;
+      // Exactly on the judged edge where the planet travels, top to bottom of the picture.
+      expect(line.find((p) => p.y === 380)!.x).toBe(edge);
+      expect([line[0]!.y, line.at(-1)!.y]).toEqual([290, 470]);
+      for (const p of line) expect(p.x).toBeCloseTo(edge - bandBend(p.y - 380));
+      // Curved: the ends lie back towards the star.
+      expect(line[0]!.x).toBeLessThan(edge - 15);
+    });
+    expect(rec.calls.some((c) => c.m === 'lineStyle' && c.a[0] === 4 && c.a[1] === 0xffffff)).toBe(
+      true,
+    );
     h.shutdown();
   });
 
@@ -1243,8 +1268,8 @@ describe('ZoneBandGame picture and text room at large text (T-1827)', () => {
     };
     /** Top and bottom of the band's edge lines in the last drawing, in CSS px. */
     const picture = (): { top: number; bottom: number } => {
-      const line = calls.filter((c) => c.m === 'lineBetween' && c.a[0] === c.a[2]).at(-1)?.a;
-      return { top: (line![1]! * screen.h) / 720, bottom: (line![3]! * screen.h) / 720 };
+      const line = edgeArcs(calls).at(-1)!;
+      return { top: (line[0]!.y * screen.h) / 720, bottom: (line.at(-1)!.y * screen.h) / 720 };
     };
     const scale = (h.scene as unknown as { game: { scale: FakeEmitter } }).game.scale;
     return { parts, rect, picture, runFrames, barTop, scale };
@@ -1607,7 +1632,7 @@ function layered(miniInit: MiniGameInit, hc = false): { layers: Call[][]; images
 }
 
 type Call = { m: string; a: unknown[] };
-type Art = 'track' | 'band' | 'glow' | 'star' | 'planet';
+type Art = 'track' | 'band' | 'glow' | 'star' | 'planet' | 'tachyon';
 type Scene = {
   art: Record<Art, { image: unknown }> | null;
   gfx: unknown;
@@ -1626,7 +1651,7 @@ type Scene = {
 function redraw(position: number, clock = 0): Record<Art | 'gfx', Call[]> {
   const s = h.scene as unknown as Scene;
   const out = {} as Record<Art | 'gfx', Call[]>;
-  for (const k of ['track', 'band', 'glow', 'star', 'planet'] as const) {
+  for (const k of Object.keys(s.art!) as Art[]) {
     const rec = recorder();
     out[k] = rec.calls;
     (s.art![k] as { image: unknown }).image = rec.gfx;
@@ -1664,11 +1689,19 @@ describe('ZoneBandGame pictures (T-1944)', () => {
 
   it('draws the band from exactly the low edge to the high edge, soft at top and bottom', () => {
     const rects = filled((g) => paintBand(g, 192), 'fillRect');
-    expect(Math.min(...rects.map((r) => r.a[0]!))).toBe(-96);
-    expect(Math.max(...rects.map((r) => r.a[0]! + r.a[2]!))).toBe(96);
-    for (const r of rects) expect([r.a[0], r.a[2]]).toEqual([-96, 192]);
+    const teal = rects.filter((r) => r.c === 0x2a9d8f);
+    // One full-width row for every two pixels, each shifted along the ring, with no gaps.
+    expect(teal.map((r) => r.a[1])).toEqual(Array.from({ length: 80 }, (_, i) => -80 + 2 * i));
+    for (const r of teal)
+      expect([r.a[0], r.a[2]]).toEqual([Math.round(-96 - bandBend(r.a[1]! + 1)), 192]);
+    // Nothing of the warm or icy sides reaches outside its row.
+    for (const r of rects) {
+      const row = teal.find((t) => t.a[1] === r.a[1])!;
+      expect(r.a[0]!).toBeGreaterThanOrEqual(row.a[0]!);
+      expect(r.a[0]! + r.a[2]!).toBeLessThanOrEqual(row.a[0]! + 192);
+    }
     const at = (y: number): number =>
-      rects.filter((r) => r.a[1]! <= y && y < r.a[1]! + r.a[3]!).reduce((n, r) => n + r.alpha, 0);
+      teal.filter((r) => r.a[1]! <= y && y < r.a[1]! + r.a[3]!).reduce((n, r) => n + r.alpha, 0);
     expect(at(78)).toBeLessThan(at(68));
     expect(at(68)).toBeLessThan(at(0));
   });
@@ -1708,9 +1741,13 @@ describe('ZoneBandGame pictures (T-1944)', () => {
       [160 + 960 * bandMin, 1],
       [160 + 960 * bandMax, -1],
     ] as const) {
-      const mine = tri.filter((t) => Math.abs(t[0]! - edge) < 0.01);
+      // Each tip sits on the end of its curved edge, and the foot on the edge too.
+      const mine = tri.filter((t) => Math.abs(t[0]! - (edge - bandBend(90))) < 0.01);
       expect(mine.length).toBe(2);
-      for (const t of mine) expect((t[2]! - edge) * inward).toBeGreaterThan(0);
+      for (const t of mine) {
+        expect((t[2]! - t[0]!) * inward).toBeCloseTo(14);
+        expect(t[4]!).toBeCloseTo(edge - bandBend(76));
+      }
     }
     for (const t of tri)
       for (const y of [t[1]!, t[3]!, t[5]!]) expect(Math.abs(y - 380)).toBeLessThanOrEqual(90);
@@ -1784,11 +1821,12 @@ describe('ZoneBandGame pictures (T-1944)', () => {
   });
 
   it.each([
-    ['ch05', init05],
-    ['ch07', push],
-  ])('bakes each %s picture into a small box that holds all its paint', (_n, miniInit) => {
+    ['ch05', init05, 5],
+    ['ch07', push, 6],
+  ])('bakes each %s picture into a small box that holds all its paint', (_n, miniInit, baked) => {
     const { layers } = layered(miniInit);
-    expect(layers.length).toBe(6);
+    // The dynamic layer, then one Graphics for each picture.
+    expect(layers.length).toBe(baked + 1);
     for (const bake of layers.slice(1)) {
       const [left, top] = lastOf(bake, 'translateCanvas').map((v) => -v) as [number, number];
       const [, width, height] = lastOf(bake, 'generateTexture') as [number, number, number];
@@ -1821,7 +1859,7 @@ describe('ZoneBandGame pictures (T-1944)', () => {
 
   it('removes every picture once on shutdown', () => {
     const { images } = layered(push);
-    expect(images.length).toBe(5);
+    expect(images.length).toBe(6);
     h.shutdown();
     for (const image of images) expect(image.filter((c) => c.m === 'destroy').length).toBe(1);
   });
@@ -1997,7 +2035,8 @@ describe('ZoneBandGame follows high contrast mid-game (T-1997)', () => {
       h.restore();
       return got;
     });
-    expect(fresh[0]!.images).toHaveLength(5);
+    // Tachyon is one more picture, in ch07 only.
+    expect(fresh[0]!.images).toHaveLength(which === push ? 6 : 5);
     expect(fresh[1]!.images).toHaveLength(0);
 
     for (const startedHigh of [false, true]) {
@@ -2034,6 +2073,34 @@ describe('ZoneBandGame follows high contrast mid-game (T-1997)', () => {
   it.each([
     ['ch05', init05],
     ['ch07', push],
+  ])('%s: two restarts add no picture or texture, and shutdown removes all', (_n, which) => {
+    const live = open(false, which);
+    // Phaser empties the display list itself, so the one dynamic layer is left out here.
+    const counts = (): number[] => [
+      live.images.size,
+      live.textures.size,
+      [...live.layers].filter((l) => l.depth !== -2).length,
+    ];
+    const before = counts();
+    const listeners: number[] = [];
+    for (let i = 0; i < 2; i += 1) {
+      run(3);
+      h.shutdown();
+      expect(live.images.size).toBe(0);
+      expect(live.textures.size).toBe(0);
+      h.create();
+      expect(counts()).toEqual(before);
+      listeners.push(h.sceneListeners());
+    }
+    expect(listeners[1]).toBe(listeners[0]);
+    h.shutdown();
+    expect(live.images.size).toBe(0);
+    expect(live.textures.size).toBe(0);
+  });
+
+  it.each([
+    ['ch05', init05],
+    ['ch07', push],
   ])('%s: adds nothing however often it switches, and shutdown removes all', (_n, which) => {
     const live = open(false, which);
     playToWin(h);
@@ -2056,5 +2123,165 @@ describe('ZoneBandGame follows high contrast mid-game (T-1997)', () => {
     expect(h.liveDomNodes()).toBe(0);
     expect(h.windowListeners()).toBe(0);
     expect(h.sceneListeners()).toBe(0);
+  });
+});
+
+describe('ZoneBandGame curved band, Tachyon and water cues (T-2047)', () => {
+  const push = { ...init05, spec: { ...init05.spec, id: 'ch07.game' } } as MiniGameInit;
+  type Zone = {
+    position: number;
+    velocity: number;
+    config: { bandMin: number; bandMax: number };
+  };
+  type Inner = Scene & { zone: Zone; fire(pull: number): void };
+  const inner = (): Inner => h.scene as unknown as Inner;
+
+  /** Puts the planet at rest at `position`, then redraws with recorders. */
+  function at(position: number, clock = 0): Record<Art | 'gfx', Call[]> {
+    inner().zone = { ...inner().zone, velocity: 0 };
+    return redraw(position, clock);
+  }
+  const tachyon = (position: number, clock = 0): { x: number; y: number; flip: unknown } => {
+    const calls = at(position, clock).tachyon;
+    const [x, y] = lastOf(calls, 'setPosition') as [number, number];
+    return { x, y, flip: calls.filter((c) => c.m === 'setFlipX').at(-1)?.a[0] };
+  };
+
+  it.each([
+    ['ch05', init05],
+    ['ch07', push],
+  ])('%s: the painted edges are the judged edges, also after "Try it easier"', (_n, which) => {
+    const { layers } = layered(which);
+    for (const difficulty of ['normal', 'gentle']) {
+      (inner().miniInit as { difficulty: string }).difficulty = difficulty;
+      inner().resetAttempt();
+      const out = at(0.5);
+      const bake = layers.filter((l) => l.some((c) => c.m === 'fillRect')).at(-1)!;
+      // The rows either side of the planet's path.
+      const rows = bake.filter((c) => c.m === 'fillRect' && Math.abs((c.a[1] as number) + 1) <= 1);
+      const [x] = lastOf(out.band, 'setPosition') as [number];
+      const left = x + Math.min(...rows.map((r) => r.a[0] as number));
+      const right = x + Math.max(...rows.map((r) => (r.a[0] as number) + (r.a[2] as number)));
+      const c = inner().zone.config;
+      expect(left).toBeCloseTo(160 + 960 * c.bandMin, 6);
+      expect(right).toBeCloseTo(160 + 960 * c.bandMax, 6);
+      // And the rules change their mind just there.
+      const judged = (px: number): boolean =>
+        inBand(c as Parameters<typeof inBand>[0], (px - 160) / 960);
+      expect([judged(left - 1), judged(left + 1)]).toEqual([false, true]);
+      expect([judged(right - 1), judged(right + 1)]).toEqual([true, false]);
+    }
+  });
+
+  it('keeps the plain straight edges in high contrast', () => {
+    const { layers } = layered(init05, true);
+    layers[0]!.length = 0;
+    inner().draw();
+    const { bandMin, bandMax } = inner().zone.config;
+    for (const edge of [160 + 960 * bandMin, 160 + 960 * bandMax])
+      expect(
+        layers[0]!.filter((c) => c.m === 'lineBetween' && c.a[0] === edge && c.a[2] === edge),
+      ).toHaveLength(1);
+    expect(layers[0]!.some((c) => c.m === 'strokePoints')).toBe(false);
+  });
+
+  it('puts Tachyon beside Earth on the side he pushes from', () => {
+    layered(push);
+    const behind = tachyon(0.5);
+    // At the start: on the star's side, clear of Earth, and it follows Earth.
+    expect(behind.x).toBeLessThan(640 - 32);
+    expect(behind.flip).toBe(false);
+    expect(tachyon(0.7).x - behind.x).toBeCloseTo(960 * 0.2);
+    // A push towards the star comes from the far side.
+    inner().fire(-0.5);
+    const beyond = tachyon(0.5);
+    expect(beyond.x).toBeGreaterThan(640 + 32);
+    expect(beyond.flip).toBe(true);
+    // A push out into the cold comes from the star's side again.
+    inner().fire(0.5);
+    expect(tachyon(0.5)).toEqual(behind);
+    inner().fire(-0.5);
+    inner().resetAttempt();
+    expect(tachyon(0.5)).toEqual(behind);
+  });
+
+  it('moves Tachyon from the play state and the clock, not from how often it draws', () => {
+    layered(push);
+    const first = tachyon(0.5, 1000);
+    for (let i = 0; i < 20; i += 1) expect(tachyon(0.5, 1000)).toEqual(first);
+    // Rolling fast, he falls a little further back.
+    inner().zone = { ...inner().zone, velocity: 0.4 };
+    const fast = redraw(0.5, 1000).tachyon;
+    expect(lastOf(fast, 'setPosition')[0]).toBeLessThan(first.x);
+    inner().onReducedMotionChange(true);
+    expect(tachyon(0.5, 500).y).toBe(tachyon(0.5, 1500).y);
+  });
+
+  it('has no Tachyon in ch05, painted or plain', () => {
+    for (const hc of [false, true]) {
+      const { layers, images } = layered(init05, hc);
+      if (!hc) expect(images).toHaveLength(5);
+      expect((inner() as unknown as { art: object | null }).art ?? {}).not.toHaveProperty(
+        'tachyon',
+      );
+      inner().draw();
+      const yellow = layers
+        .flat()
+        .filter((c) => c.m === 'fillStyle' && c.a[0] === CAST_GLYPHS.tachyon.body);
+      expect(yellow).toHaveLength(0);
+      h.shutdown();
+    }
+    // In ch07 he is drawn plainly on the dynamic layer in high contrast.
+    const { layers } = layered(push, true);
+    inner().draw();
+    expect(layers[0]!.some((c) => c.m === 'fillStyle' && c.a[0] === CAST_GLYPHS.tachyon.body)).toBe(
+      true,
+    );
+  });
+
+  it.each([
+    ['ch05', init05, 28, 0.2, 'steam'],
+    ['ch05', init05, 28, 0.82, 'ice'],
+    ['ch07', push, 32, 0.45, 'steam'],
+    ['ch07', push, 32, 0.96, 'ice'],
+  ])("%s: cue case %# stays above the planet's face", (_n, which, radius, position, cue) => {
+    layered(which);
+    for (const clock of [0, 400, 800, 1200, 1599]) {
+      const calls = at(position, clock).gfx;
+      expect((inner() as unknown as { edgeCue: string }).edgeCue).toBe(cue);
+      const lows: number[] = [];
+      for (const { m, a } of calls) {
+        const n = a as number[];
+        if (m === 'fillCircle') lows.push(n[1]! + n[2]!);
+        if (m === 'fillPoints') for (const p of a[0] as { y: number }[]) lows.push(p.y);
+        if (m === 'lineBetween') lows.push(Math.max(n[1]!, n[3]!) + 1.2);
+      }
+      expect(lows.length).toBeGreaterThan(8);
+      expect(Math.max(...lows)).toBeLessThanOrEqual(380 - radius);
+      // Inside the height the picture is fitted to.
+      expect(Math.min(...lows)).toBeGreaterThanOrEqual(290);
+    }
+  });
+
+  it('draws curls and six-armed flakes, not blobs and crosses', () => {
+    layered(init05);
+    // Three curls, each a brighter S on a faint wider one, thin at both ends.
+    const hot = at(0.2).gfx;
+    const wisps = hot
+      .filter((c) => c.m === 'fillPoints')
+      .map((c) => c.a[0] as { x: number; y: number }[]);
+    expect(wisps).toHaveLength(6);
+    for (const w of wisps) {
+      const last = w.length / 2 - 1;
+      const across = (i: number): number =>
+        Math.hypot(w.at(-1 - i)!.x - w[i]!.x, w.at(-1 - i)!.y - w[i]!.y);
+      expect(across(0)).toBeLessThan(across(4));
+      expect(across(last)).toBeLessThan(across(4));
+      // Taller than wide: a curl of steam, not a blob.
+      expect(w[0]!.y - w[last]!.y).toBeGreaterThan(2 * across(4));
+    }
+    const cold = at(0.82).gfx;
+    // Three flakes, each six arms with two twigs.
+    expect(cold.filter((c) => c.m === 'lineBetween')).toHaveLength(3 * 6 * 3);
   });
 });
