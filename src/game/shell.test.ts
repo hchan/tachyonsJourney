@@ -51,9 +51,6 @@ class FakeEl {
     this.kids.push(c);
     return c;
   }
-  get children(): FakeEl[] {
-    return this.kids;
-  }
   contains(n: FakeEl): boolean {
     return this.all().includes(n);
   }

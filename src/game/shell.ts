@@ -55,29 +55,6 @@ export interface ShellOptions {
 }
 
 /**
- * Opens a panel. One that throws part way returns no handle to close it with, so its overlay in `host`
- * and its key handlers on `doc` are taken back here before the error goes on.
- */
-function openOrUndo<T>(doc: Document, host: HTMLElement, open: () => T): T {
-  const before = new Set(Array.from(host.children));
-  const added: Parameters<Document['removeEventListener']>[] = [];
-  const add = doc.addEventListener;
-  doc.addEventListener = (...args: Parameters<Document['addEventListener']>): void => {
-    added.push(args);
-    add.apply(doc, args);
-  };
-  try {
-    return open();
-  } catch (error) {
-    for (const args of added) doc.removeEventListener(...args);
-    for (const el of Array.from(host.children)) if (!before.has(el)) el.remove();
-    throw error;
-  } finally {
-    doc.addEventListener = add;
-  }
-}
-
-/**
  * Connects settings, the pause menu and the registry once, outside any scene.
  * It never starts or stops scenes; the Director does.
  */
@@ -129,7 +106,7 @@ export function createShell({ doc, win, game, director, uiRoot }: ShellOptions):
     silent = false;
   };
 
-  // A panel that did not load, or did not open: leave the menu usable.
+  // A panel that did not load, or threw while opening (it removes itself): leave the menu usable.
   const release = (opener: (HTMLElement & { focus(): void }) | null): void => {
     menu.setInert(false);
     if (opener && typeof opener.focus === 'function') opener.focus();
@@ -168,20 +145,18 @@ export function createShell({ doc, win, game, director, uiRoot }: ShellOptions):
           if (destroyed || seq !== settingsSeq) return;
           settingsPending = false;
           try {
-            panel = openOrUndo(doc, host, () =>
-              openSettingsPanel(doc, host, {
-                settings: director.state.settings,
-                osPrefersReduced: readOsReducedMotion(win),
-                onChange: (patch, o) =>
-                  o === undefined ? director.updateSettings(patch) : director.updateSettings(patch, o),
-                onClose: () => {
-                  panel = null;
-                  // Done or Escape in Settings: leave no pause buttons behind.
-                  menu.setInert(false);
-                  if (!silent && !destroyed && menu.isOpen()) menu.close({ resume: true });
-                },
-              }),
-            );
+            panel = openSettingsPanel(doc, host, {
+              settings: director.state.settings,
+              osPrefersReduced: readOsReducedMotion(win),
+              onChange: (patch, o) =>
+                o === undefined ? director.updateSettings(patch) : director.updateSettings(patch, o),
+              onClose: () => {
+                panel = null;
+                // Done or Escape in Settings: leave no pause buttons behind.
+                menu.setInert(false);
+                if (!silent && !destroyed && menu.isOpen()) menu.close({ resume: true });
+              },
+            });
           } catch (error) {
             console.error('Settings could not open', error);
             failed();
@@ -204,16 +179,14 @@ export function createShell({ doc, win, game, director, uiRoot }: ShellOptions):
         ({ openFactBookPanel }) => {
           if (destroyed || seq !== factSeq || factPanel) return;
           try {
-            factPanel = openOrUndo(doc, host, () =>
-              openFactBookPanel(doc, host, {
-                groups: factBook(CHAPTERS, director.state),
-                onClose: () => {
-                  factPanel = null;
-                  menu.setInert(false);
-                  if (!silent && !destroyed && menu.isOpen()) menu.close({ resume: true });
-                },
-              }),
-            );
+            factPanel = openFactBookPanel(doc, host, {
+              groups: factBook(CHAPTERS, director.state),
+              onClose: () => {
+                factPanel = null;
+                menu.setInert(false);
+                if (!silent && !destroyed && menu.isOpen()) menu.close({ resume: true });
+              },
+            });
           } catch (error) {
             console.error('Fact book could not open', error);
             failed();

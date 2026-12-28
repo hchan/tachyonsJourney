@@ -258,15 +258,20 @@ export function openSettingsPanel(
     }
   };
 
+  // Takes the panel off the page without telling anyone.
+  const remove = (): void => {
+    for (const c of cleanups) c();
+    cleanups.length = 0;
+    root.remove();
+  };
+
   const close = (): void => {
     if (closed) return;
     closed = true;
     const active = doc.activeElement;
     const ours = !active || active === doc.body || root.contains(active);
     saveVolume(); // closing mid-drag must not lose the last value
-    for (const c of cleanups) c();
-    cleanups.length = 0;
-    root.remove();
+    remove();
     opts.onClose();
     if (previous?.isConnected && ours) previous.focus?.(); // only if focus is still ours
   };
@@ -307,9 +312,15 @@ export function openSettingsPanel(
     }
   });
 
-  update(opts.settings);
-  host.appendChild(root);
-  (ring()[0] ?? done).focus();
+  // A throw here leaves the caller no handle to close with, so the panel goes before the error does.
+  try {
+    update(opts.settings);
+    host.appendChild(root);
+    (ring()[0] ?? done).focus();
+  } catch (error) {
+    remove();
+    throw error;
+  }
 
   return { root, close, update };
 }
