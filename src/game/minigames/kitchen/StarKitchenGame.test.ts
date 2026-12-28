@@ -1193,6 +1193,19 @@ describe('StarKitchenGame grid as wide as its view', () => {
     expect(close()).toBe(false);
   });
 
+  // At 640x360 with the largest text a 621px grid left 2px each side, and the ring takes 5.
+  it.each([
+    [621, true],
+    [616, true],
+    [615, false],
+  ])('closes up a %ipx grid in a 625px view only when the ring has no room: %s', (grid, closed) => {
+    start();
+    Object.assign(find('data-kitchen-ui'), { clientWidth: 625 });
+    Object.assign(find('data-kitchen-grid'), { offsetWidth: grid });
+    press('ArrowRight');
+    expect(close()).toBe(closed);
+  });
+
   it('keeps 5px at each side then, with the focused ring over the tile beside it', () => {
     const added: FakeNode[] = [];
     h = createSceneHarness(StarKitchenGame, { init: mk() });

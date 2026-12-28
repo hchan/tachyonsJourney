@@ -104,8 +104,8 @@ const CONTRAST_CSS =
  */
 const SIZER_CSS = `[data-kitchen-tile]::after{content:'${LOOK.He3.glyph} ${LOOK.He3.letter}';grid-area:1/1;visibility:hidden;}`;
 /**
- * For a grid that fills its view: columns close enough to leave the focus ring room at both sides,
- * and the focused tile over its neighbour, so the narrower gap cuts none of its ring.
+ * For a grid that all but fills its view: columns close enough to leave the focus ring room at both
+ * sides, and the focused tile over its neighbour, so the narrower gap cuts none of its ring.
  */
 const CLOSE_CSS =
   '[data-kitchen-close="true"]{column-gap:3px !important;margin-inline:5px !important;isolation:isolate}' +
@@ -463,13 +463,13 @@ export class StarKitchenGame extends MiniGameScene {
     for (const c of this.cells) c.style.scrollMarginBottom = `${room}px`;
   }
 
-  /** A grid as wide as the view would have the ring cut off beside its end columns. */
+  /** A grid with less than the ring's room at its sides would have the ring cut off there. */
   private clearSides(): void {
     const { root, grid } = this;
     if (!root || !grid) return;
     // Measured at the usual spacing, or a closed-up grid would open and shut by turns.
     grid.setAttribute('data-kitchen-close', 'false');
-    if (grid.offsetWidth > 0 && grid.offsetWidth >= root.clientWidth) {
+    if (grid.offsetWidth > 0 && grid.offsetWidth > root.clientWidth - 2 * RING) {
       grid.setAttribute('data-kitchen-close', 'true');
     }
   }
