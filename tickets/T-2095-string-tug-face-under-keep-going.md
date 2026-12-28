@@ -22,6 +22,9 @@ Seen in headless Chrome while building T-2093 (CSS px, boxes as left, top, right
 ## Acceptance
 - [ ] a test that fails without the change: at 480x270 largest Text size the left face's box does not meet the Keep going box
 - [ ] after the win, a headless picture at 480x270 (largest) and 320x180 (normal) shows both faces clear of Keep going, Hint, Menu and the story words
+- [ ] tests from the T-2093 review: a live resize 599 to 600 px and back at normal text, and the tug test also with `reachedCount: 3`
+- [ ] at 600 to 640 px wide, normal text, the tugged string is measured in a browser against the mission line; if it crosses the words, it is fixed
 
 ## Notes / DO NOT
 - Do not hide the pair, and do not move or resize Keep going (it belongs to the shared mini-game scene).
+- The 600 to 640 px crossing is a reviewer's arithmetic from reading the code, not something seen. It would be older than T-2093.
