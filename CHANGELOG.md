@@ -1688,3 +1688,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - In a small window with large text, the title screen now shows the game's name and the Continue or New game button together. (T-2022)
 - In small windows with large text, pressing to continue now shows the rest of a long story line before moving to the next one. (T-2025)
 - In a very small window with the largest text, the black hole game's count and messages can now be read by scrolling. (T-2024)
+- In chapter 1, the message after too many bumps now tells you to slide away from the hot clumps, not from asteroids. (T-1949)

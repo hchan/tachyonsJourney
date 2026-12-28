@@ -2,7 +2,7 @@
 id: T-1949
 title: ch01 dodge bump message says asteroids, but its hazards are hot clumps
 kind: bug
-status: ready
+status: done
 chapter: ch01
 parent: none
 priority: normal

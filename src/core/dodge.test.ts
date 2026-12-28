@@ -127,7 +127,8 @@ describe('dodge geometry', () => {
 describe('dodge hints and edges', () => {
   const star = configFor('star', 'normal');
   const rangeMsg = 'She drifted a little too far. Stay inside the glowing ring and try again.';
-  const bumpMsg = 'That was a lot of bumps. Slide away from the asteroids early and try again.';
+  const rangeBumpMsg = 'That was a lot of bumps. Slide away from the hot clumps early and try again.';
+  const starBumpMsg = 'That was a lot of bumps. Slide away from the asteroids early and try again.';
 
   it('hintFor gives the range message once out of range for the grace time', () => {
     const s = { ...newDodge(), outOfRangeMs: cfg.rangeGraceMs, status: 'tired' as const };
@@ -136,12 +137,24 @@ describe('dodge hints and edges', () => {
 
   it('hintFor gives the bump message when bumps tired the attempt', () => {
     const s = { ...newDodge(), hits: cfg.maxHits, status: 'tired' as const };
-    expect(hintFor(s, cfg)).toBe(bumpMsg);
+    expect(hintFor(s, cfg)).toBe(rangeBumpMsg);
+  });
+
+  it('the bump message names the hot clumps in ch01 and the asteroids in ch11', () => {
+    for (const difficulty of ['gentle', 'normal'] as const) {
+      const ch01 = configFor(variantFor('ch01.game'), difficulty);
+      const ch11 = configFor(variantFor('ch11.game'), difficulty);
+      const ch01Msg = hintFor({ ...newDodge(), hits: ch01.maxHits, status: 'tired' }, ch01);
+      const ch11Msg = hintFor({ ...newDodge(), hits: ch11.maxHits, status: 'tired' }, ch11);
+      expect(ch01Msg).not.toMatch(/asteroid/i);
+      expect(ch01Msg).toContain('hot clumps');
+      expect(ch11Msg).toContain('asteroids');
+    }
   });
 
   it('hintFor never gives the range message for the star variant', () => {
     const s = { ...newDodge(), outOfRangeMs: 1e9, hits: star.maxHits, status: 'tired' as const };
-    expect(hintFor(s, star)).toBe(bumpMsg);
+    expect(hintFor(s, star)).toBe(starBumpMsg);
   });
 
   it('reaching maxHits bumps ends the attempt tired', () => {

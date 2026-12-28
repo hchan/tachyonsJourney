@@ -206,5 +206,6 @@ export function hintFor(state: DodgeState, cfg: DodgeConfig): string {
   if (cfg.variant === 'range' && state.outOfRangeMs >= cfg.rangeGraceMs) {
     return 'She drifted a little too far. Stay inside the glowing ring and try again.';
   }
-  return 'That was a lot of bumps. Slide away from the asteroids early and try again.';
+  const hazards = cfg.variant === 'range' ? 'hot clumps' : 'asteroids';
+  return `That was a lot of bumps. Slide away from the ${hazards} early and try again.`;
 }
