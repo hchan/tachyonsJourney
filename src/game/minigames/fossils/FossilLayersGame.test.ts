@@ -1245,6 +1245,7 @@ describe('FossilLayersGame cards in a very short window (T-1907)', () => {
     type Keys = Patched & {
       focus: (this: FakeNode) => void;
       removeAttribute?: (name: string) => void;
+      hasAttribute?: (name: string) => boolean;
     };
     const keys = FakeNode.prototype as unknown as Keys;
     const words = (): FakeNode => nodes().find((n) => n.attrs['data-fossil-status'] !== undefined)!;
@@ -1257,7 +1258,8 @@ describe('FossilLayersGame cards in a very short window (T-1907)', () => {
       const i = layers().indexOf(n);
       if (!beside()) return { top: TOP + hint + 6 + i * 71 - scrollY(), height: 67 };
       const height = n.textContent.includes('mammoth') ? 150 : 95;
-      return { top: TOP + i * 154, height };
+      // Below the top of their box by the room kept for the focus ring.
+      return { top: TOP + 5 + i * 154, height };
     };
     const seen = (n: FakeNode): boolean => {
       const r = n.getBoundingClientRect() as { top: number; height: number };
@@ -1303,6 +1305,9 @@ describe('FossilLayersGame cards in a very short window (T-1907)', () => {
       keys.removeAttribute = function (this: FakeNode, name: string): void {
         delete this.attrs[name];
       };
+      keys.hasAttribute = function (this: FakeNode, name: string): boolean {
+        return name in this.attrs;
+      };
       // As Chrome does: nothing for the focused node, and only a node out of sight is scrolled to.
       keys.focus = function (this: FakeNode): void {
         if (doc().activeElement === this) return;
@@ -1321,6 +1326,7 @@ describe('FossilLayersGame cards in a very short window (T-1907)', () => {
     afterEach(() => {
       keys.focus = realFocus;
       delete keys.removeAttribute;
+      delete keys.hasAttribute;
     });
 
     const topLayer = (): FakeNode => layers()[0]!;
@@ -1345,7 +1351,7 @@ describe('FossilLayersGame cards in a very short window (T-1907)', () => {
       proto.matches = () => false;
       wrong();
       expect(doc().activeElement).toBe(words());
-      expect(words().attrs['tabindex']).toBe('-1');
+      expect(words().attrs['tabindex']).toBe('0');
       expect(scrollY()).toBe(0);
       expect(words().textContent).toContain('Not quite.');
       // Room for the ring inside the scroll's edges, in high contrast too.
@@ -1408,7 +1414,7 @@ describe('FossilLayersGame cards in a very short window (T-1907)', () => {
 
     it.each([
       ['the hint and the layer both fit', () => (view = 400)],
-      ['the layers stick beside the words', () => (layersView = 220)],
+      ['the hint fits and the layers stick beside it', () => ((layersView = 220), (view = 250))],
       ['the words have a scroll of their own', () => (room = bare = 96)],
       ['there is one column', () => ((missionBottom = 69), (columnTop = 200))],
     ])('keeps the focus on the top layer where %s', (_, set) => {
@@ -1418,6 +1424,67 @@ describe('FossilLayersGame cards in a very short window (T-1907)', () => {
       expect(doc().activeElement).toBe(topLayer());
       expect(words().attrs['tabindex']).toBeUndefined();
       expect(arrow('DOWN')).toBe(true);
+    });
+
+    /** What Tab and Shift+Tab walk, in page order: buttons, and anything with a tabindex of 0. */
+    const tabStops = (): FakeNode[] =>
+      nodes().filter((n) => (n.attrs['tabindex'] ?? (n.tag === 'button' ? '0' : '')) === '0');
+
+    it('lets Shift+Tab come back from the top layer to the held hint (T-2033)', () => {
+      start();
+      wrong();
+      h!.press('Enter');
+      const stops = tabStops();
+      expect(stops[stops.indexOf(topLayer()) - 1]).toBe(words());
+    });
+
+    it('shows a held hint from its first line when the keys come back to it (T-2033)', () => {
+      start();
+      wrong();
+      h!.press('Enter');
+      missionBottom += 40; // the scroll has moved on since the hint was read
+      columnTop -= 40;
+      const away = scrollY();
+      expect(away).toBeGreaterThan(0);
+      // A mouse click on the words must not move them from under the pointer.
+      proto.matches = () => false;
+      words().focus();
+      expect(scrollY()).toBe(away);
+      topLayer().focus();
+      proto.matches = () => true;
+      words().focus();
+      expect(scrollY()).toBe(0);
+    });
+
+    it('makes the hint a Tab stop only while it is held in one scroll (T-2033)', () => {
+      start();
+      expect(tabStops()).not.toContain(words());
+      wrong();
+      h!.press('Enter');
+      missionBottom = 69;
+      columnTop = 200;
+      resized();
+      expect(tabStops()).not.toContain(words());
+      missionBottom = 132;
+      columnTop = -196;
+      resized();
+      expect(tabStops()).toContain(words());
+      // Lifting a fossil brings new words.
+      h!.press('Enter');
+      expect(tabStops()).not.toContain(words());
+    });
+
+    it('holds a hint taller than the view, though the layer beside it fits (T-2033)', () => {
+      layersView = 220;
+      start();
+      wrong();
+      expect(beside()).toBe(true);
+      expect(seen(topLayer())).toBe(true);
+      expect(seen(words())).toBe(false);
+      expect(doc().activeElement).toBe(words());
+      expect(arrow('DOWN')).toBe(false);
+      h!.press('Enter');
+      expect(doc().activeElement).toBe(topLayer());
     });
 
     it('leaves a second miss to the Try again panel', () => {

@@ -2,7 +2,7 @@
 id: T-2033
 title: Fossil hint can be read again with the keyboard in tiny windows
 kind: bug
-status: ready
+status: done
 chapter: ch08
 parent: T-1933
 priority: low
