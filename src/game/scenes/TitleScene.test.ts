@@ -2720,3 +2720,103 @@ describe('held Enter on the Title and its dialogs (T-2078)', () => {
     vi.unstubAllGlobals();
   });
 });
+
+describe('a press beside a Title dialog (T-2083)', () => {
+  /** The game box: it takes the attribute and the listener, and can say a dialog is open in it. */
+  class BoxEl extends FakeEl {
+    readonly presses = new Set<(e: unknown) => void>();
+    dialogOpen = false;
+    override addEventListener(n: string, f: () => void): void {
+      if (n === 'pointerdown') this.presses.add(f);
+    }
+    override removeEventListener(n: string, f?: () => void): void {
+      if (n === 'pointerdown' && f) this.presses.delete(f);
+    }
+    removeAttribute(k: string): void {
+      delete this.attrs[k];
+    }
+    querySelector(): object | null {
+      return this.dialogOpen ? {} : null;
+    }
+    /** A press that lands on `target`; true when the box cancelled it, so the focus stays put. */
+    press(target: unknown = this): boolean {
+      let cancelled = false;
+      const e = { target, preventDefault: () => (cancelled = true) };
+      for (const f of this.presses) f(e);
+      return cancelled;
+    }
+  }
+  const shielded = (box: BoxEl): boolean => 'data-dialog-shield' in box.attrs;
+  const control = (box: BoxEl) =>
+    createTitleController({
+      doc: fakeDoc,
+      host: box as unknown as HTMLElement,
+      director: () => undefined,
+      storage: undefined,
+      osPrefersReduced: () => false,
+    });
+
+  it('the box is shielded, and only a press beside an open dialog is cancelled', () => {
+    const box = new BoxEl('div');
+    const ctl = control(box);
+    expect(shielded(box)).toBe(true);
+    expect(box.press()).toBe(false); // no dialog: the Title works as usual
+    box.dialogOpen = true;
+    expect(box.press()).toBe(true);
+    expect(box.press(new FakeEl('button'))).toBe(false); // inside the dialog
+    ctl.dispose();
+  });
+
+  it('dispose leaves nothing on the box', () => {
+    const box = new BoxEl('div');
+    const ctl = control(box);
+    ctl.dispose();
+    box.dialogOpen = true;
+    expect(shielded(box)).toBe(false);
+    expect(box.presses.size).toBe(0);
+    expect(box.press()).toBe(false);
+  });
+
+  it('a scene restarted twice shields the box while it is up and leaves nothing on it', () => {
+    const box = new BoxEl('div');
+    vi.stubGlobal('document', {
+      createElement: (t: string) => (t === 'canvas' ? { getContext: () => null } : new FakeEl(t)),
+      body: new FakeEl('body'),
+    });
+    vi.stubGlobal('window', {
+      matchMedia: () => ({
+        matches: false,
+        addEventListener: () => {},
+        removeEventListener: () => {},
+      }),
+      localStorage: { getItem: () => null },
+    });
+    let shutdown: (() => void) | undefined;
+    const scene = new TitleScene() as unknown as Record<string, unknown> & {
+      init(): void;
+      create(): void;
+    };
+    Object.assign(scene, {
+      game: { canvas: { parentElement: box } },
+      registry: { get: () => undefined, events: new CtxEmitter() },
+      tweens: { addCounter: () => ({ remove: () => {} }) },
+      scale: { width: 100, height: 100 },
+      cameras: { main: { setBackgroundColor: () => {} } },
+      add: { graphics: () => ({ fillStyle() {}, fillCircle() {}, destroy() {} }) },
+      events: {
+        once: (_e: string, f: () => void, c: unknown) => (shutdown = f.bind(c)),
+        off: () => {},
+      },
+    });
+    for (let run = 0; run < 3; run++) {
+      scene.init();
+      scene.create();
+      expect(shielded(box)).toBe(true);
+      expect(box.presses.size).toBe(1);
+      shutdown?.();
+      expect(shielded(box)).toBe(false);
+      expect(box.presses.size).toBe(0);
+    }
+    vi.unstubAllGlobals();
+  });
+});
