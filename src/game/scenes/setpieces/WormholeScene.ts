@@ -68,6 +68,13 @@ const TIGHT_PAD = 1;
 const TIGHT_SIDE = 4;
 /** The size the caption has there with normal text. */
 const TIGHT_FONT_MIN = 12;
+/** A stage shorter than this has too little room for the usual places (T-2097). */
+const SMALL_STAGE_HEIGHT = 270;
+/** The story words' largest and smallest letters there; the player's size still caps them. */
+const STORY_FONT_MAX = 48;
+const STORY_FONT_MIN = 12;
+/** Where the story words usually sit. */
+const STORY_PLACE = { top: '', bottom: '12%', left: '0', right: '0', fontSize: uiFont(2) };
 const LONGEST_CUE_CAPTION = WORMHOLE_CUES.map((c) => c.caption).reduce((a, b) =>
   b.length > a.length ? b : a,
 );
@@ -80,6 +87,8 @@ interface LowLine {
   /** The gap below it. */
   edge: number;
   width: number;
+  /** Set for a box that may take two lines. */
+  wraps?: boolean;
 }
 
 /**
@@ -91,8 +100,25 @@ function lowCaptionCss(line: LowLine, stageWidth: number, taken: number): string
   return (
     '.ui-root > .sound-caption{top:auto !important;right:auto !important;' +
     `bottom:${line.edge}px !important;left:calc(50% - ${shift}px) !important;` +
-    'transform:translateX(-50%) !important;max-width:none !important;white-space:nowrap !important;' +
+    'transform:translateX(-50%) !important;' +
+    (line.wraps
+      ? `max-width:${line.width}px !important;white-space:normal !important;box-sizing:border-box !important;`
+      : 'max-width:none !important;white-space:nowrap !important;') +
     `font-size:${line.font}px !important;padding:${line.pad}px ${line.side}px !important;}`
+  );
+}
+
+/** Whether a line of the words is under the link, by more than the room below its letters. */
+function underLink(words: HTMLElement, link: DOMRect): boolean {
+  if (typeof document.createRange !== 'function') return false;
+  const range = document.createRange();
+  range.selectNodeContents(words);
+  return Array.from(range.getClientRects()).some(
+    (r) =>
+      r.right > link.left &&
+      r.left < link.right &&
+      r.bottom > link.top + r.height / 4 &&
+      r.top < link.bottom,
   );
 }
 
@@ -340,6 +366,10 @@ export class WormholeScene extends Phaser.Scene {
   /** A hidden box that measures the sound caption, and the rule that moves it (T-2055). */
   private captionProbe?: HTMLElement;
   private captionRule?: HTMLElement;
+  /** A second hidden box, as wide as the centred sound caption (T-2097). */
+  private centredProbe?: HTMLElement;
+  /** The sizes the story words were last placed for. */
+  private fitted = '';
   private skipButton?: HTMLButtonElement;
   /** Set by a fresh non-repeat keydown on Skip; a key held from the previous screen never arms it (T-1099). */
   private skipArmed = false;
@@ -538,6 +568,7 @@ export class WormholeScene extends Phaser.Scene {
    * up against the top sends the sound caption to the bottom.
    */
   private layout(): Layout {
+    this.fitStory();
     // The page's caption box is in CSS pixels of a root that covers the canvas.
     const rootHeight = this.uiParent?.clientHeight;
     const toWorld = rootHeight ? DESIGN_HEIGHT / rootHeight : 0;
@@ -566,9 +597,72 @@ export class WormholeScene extends Phaser.Scene {
   }
 
   /**
+   * In a very small stage the story words go under Skip and Menu, and left of the Privacy link, in
+   * the largest letters that leave the sound caption room below them (T-2097). Words that are
+   * already clear stay where they are. Redone only when a size changes.
+   */
+  private fitStory(): void {
+    const { uiParent: parent, caption: words, skipButton: skip } = this;
+    const width = parent?.clientWidth;
+    const height = parent?.clientHeight;
+    if (!parent || !words || !skip || !width || !height) return;
+    const probe = (this.captionProbe ??= this.createCaptionProbe(parent));
+    const stage = parent.getBoundingClientRect();
+    const link = document.getElementById('privacy-link')?.getBoundingClientRect();
+    // Where the link is in the stage: a new window width alone moves it sideways.
+    const sizes = (): string =>
+      [
+        width,
+        height,
+        skip.offsetHeight,
+        probe.offsetHeight,
+        link && link.top - stage.top,
+        link && stage.right - link.left,
+        words.offsetHeight,
+      ].join();
+    if (sizes() === this.fitted) return;
+    Object.assign(words.style, STORY_PLACE);
+    if (height < SMALL_STAGE_HEIGHT) {
+      // Menu's box ends a little under Skip's.
+      const top = skip.offsetTop + skip.offsetHeight + LOW_EDGE;
+      if (words.offsetTop < top || (link && underLink(words, link))) {
+        const linkTop = link ? link.top - stage.top : height;
+        const aside = link ? Math.ceil(Math.max(0, stage.right - link.left)) + 2 : 0;
+        // Below the words: one line for the sound caption, or two small ones beside the link.
+        const smallest =
+          ((probe.offsetWidth - LOW_SIDE * 2) * TIGHT_FONT_MIN) / LOW_FONT + TIGHT_SIDE * 2;
+        const below =
+          smallest <= width - aside - LOW_EDGE
+            ? LOW_LINE + LOW_EDGE
+            : TIGHT_FONT_MIN * 2.4 + TIGHT_PAD * 2 + 2;
+        Object.assign(words.style, { top: `${top}px`, bottom: 'auto' });
+        for (let font = STORY_FONT_MAX; font >= STORY_FONT_MIN; font -= 1) {
+          // The whole width, unless the words would reach down to the link.
+          Object.assign(words.style, { fontSize: `min(${uiFont(2)}, ${font}px)`, right: '0' });
+          if (top + words.offsetHeight > linkTop) words.style.right = `${aside}px`;
+          if (top + words.offsetHeight <= height - below) break;
+        }
+      }
+    }
+    this.fitted = sizes();
+  }
+
+  /** Whether the centred sound caption, one line at the top, would run into Skip. */
+  private reachesSkip(parent: HTMLElement, width: number): boolean {
+    const skip = this.skipButton;
+    if (!skip) return false;
+    this.centredProbe ??= this.createProbe(parent, 'wormhole-centred-probe', {
+      fontSize: uiFont(1),
+      padding: '0 0.75rem',
+    });
+    return (width - this.centredProbe.offsetWidth) / 2 < skip.offsetLeft + skip.offsetWidth;
+  }
+
+  /**
    * The rule for where the sound caption goes (T-2055). Null leaves it centred at the top: wherever
    * that line ends above the heart and the story words, or no line fits at the bottom. The bottom
-   * line stays left of the Privacy link, and in a very small stage it is smaller (T-2094).
+   * line stays left of the Privacy link, and in a very small stage it is smaller (T-2094). There
+   * it also leaves the top when it would run into Skip, and may take two lines (T-2097).
    */
   private lowCaption(heartTop: number): string | null {
     const parent = this.uiParent;
@@ -578,8 +672,10 @@ export class WormholeScene extends Phaser.Scene {
     const probe = (this.captionProbe ??= this.createCaptionProbe(parent));
     const storyTop = this.caption?.offsetTop ?? height;
     const storyEnd = this.caption ? storyTop + this.caption.offsetHeight : 0;
+    const small = height < SMALL_STAGE_HEIGHT;
     // The probe ends where the centred line ends.
-    if (probe.offsetHeight <= Math.min((heartTop / DESIGN_HEIGHT) * height, storyTop)) return null;
+    const above = probe.offsetHeight <= Math.min((heartTop / DESIGN_HEIGHT) * height, storyTop);
+    if (above && !(small && this.reachesSkip(parent, width))) return null;
     // The story caption must leave room for the line under it.
     const room = height - storyEnd;
     // The Privacy link is fixed to the window's corner and can reach into the stage.
@@ -601,7 +697,22 @@ export class WormholeScene extends Phaser.Scene {
     const letters = wide - LOW_SIDE * 2;
     const widest = Math.floor(((width - clear - TIGHT_SIDE * 2) * LOW_FONT) / letters);
     const font = Math.min(highest, widest);
-    if (font < TIGHT_FONT_MIN) return null;
+    if (font < TIGHT_FONT_MIN) {
+      // Two lines of the smallest letters, in what the link leaves of the width.
+      const tall = TIGHT_FONT_MIN * 2.4 + TIGHT_PAD * 2;
+      if (!small || room < tall + 1) return null;
+      const beside = taken(tall, 0);
+      const two = {
+        font: TIGHT_FONT_MIN,
+        pad: TIGHT_PAD,
+        side: TIGHT_SIDE,
+        edge: Math.min(LOW_EDGE, Math.floor(room - tall) - 1),
+        // A pixel to spare for the shift, which is rounded up.
+        width: Math.floor(width - beside) - 1,
+        wraps: true,
+      };
+      return lowCaptionCss(two, width, beside);
+    }
     const tight = {
       font,
       pad: TIGHT_PAD,
@@ -613,12 +724,25 @@ export class WormholeScene extends Phaser.Scene {
   }
 
   /**
-   * Never seen or read out. It is as tall as where the centred caption ends, and as wide as the
-   * scene's longest caption in the bottom line's letters.
+   * It is as tall as where the centred caption ends, and as wide as the scene's longest caption
+   * in the bottom line's letters.
    */
   private createCaptionProbe(parent: HTMLElement): HTMLElement {
+    return this.createProbe(parent, 'wormhole-caption-probe', {
+      minHeight: `calc(${CAPTION_CLEAR} - 0.25rem)`,
+      fontSize: `${LOW_FONT}px`,
+      padding: `${LOW_PAD}px ${LOW_SIDE}px`,
+    });
+  }
+
+  /** A box that holds the longest caption to be measured, never seen or read out. */
+  private createProbe(
+    parent: HTMLElement,
+    className: string,
+    style: Partial<CSSStyleDeclaration>,
+  ): HTMLElement {
     const probe = document.createElement('div');
-    probe.className = 'wormhole-caption-probe';
+    probe.className = className;
     probe.setAttribute('aria-hidden', 'true');
     probe.textContent = LONGEST_CUE_CAPTION;
     Object.assign(probe.style, {
@@ -628,12 +752,10 @@ export class WormholeScene extends Phaser.Scene {
       visibility: 'hidden',
       pointerEvents: 'none',
       boxSizing: 'border-box',
-      minHeight: `calc(${CAPTION_CLEAR} - 0.25rem)`,
       whiteSpace: 'nowrap',
       fontFamily: bodyFontStack(),
-      fontSize: `${LOW_FONT}px`,
       lineHeight: '1.2',
-      padding: `${LOW_PAD}px ${LOW_SIDE}px`,
+      ...style,
     });
     parent.append(probe);
     return probe;
@@ -776,15 +898,12 @@ export class WormholeScene extends Phaser.Scene {
     caption.textContent = WORMHOLE_CAPTION;
     Object.assign(caption.style, {
       position: 'absolute',
-      left: '0',
-      right: '0',
-      bottom: '12%',
+      ...STORY_PLACE,
       textAlign: 'center',
       color: '#ffe0ee',
       // A soft dark edge around the letters; the picture behind is dimmed as well.
       textShadow: '0 0 0.15em #070620, 0 0 0.4em #070620, 0 0 0.8em #070620',
       fontFamily: displayFontStack(),
-      fontSize: uiFont(2),
       pointerEvents: 'none',
     });
     const skip = document.createElement('button');
@@ -832,6 +951,9 @@ export class WormholeScene extends Phaser.Scene {
     this.placeCaption(null);
     this.captionProbe?.remove();
     this.captionProbe = undefined;
+    this.centredProbe?.remove();
+    this.centredProbe = undefined;
+    this.fitted = '';
     this.skipButton?.removeEventListener('click', this.onSkip);
     this.skipButton?.removeEventListener('keydown', this.onSkipKey);
     this.skipButton?.removeEventListener('keypress', this.onSkipActivate);

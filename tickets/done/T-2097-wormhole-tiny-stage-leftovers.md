@@ -2,7 +2,7 @@
 id: T-2097
 title: Overlaps left in very small wormhole stages
 kind: bug
-status: ready
+status: done
 chapter: ch12
 parent: T-1933
 priority: normal
