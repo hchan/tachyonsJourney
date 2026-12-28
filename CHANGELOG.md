@@ -1691,3 +1691,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - In chapter 1, the message after too many bumps now tells you to slide away from the hot clumps, not from asteroids. (T-1949)
 - The keyboard and accessibility docs now say that a press on a finished dialogue line scrolls down to any words still below the box before it moves on. (T-2027)
 - The story box now shows a small down arrow while more words are below, so a reader in a small window knows to press or scroll for the rest. (T-2026)
+- In small windows, the Settings list no longer shows under the Done button, and the option you Tab to is no longer hidden behind it. (T-2028)

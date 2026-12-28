@@ -2,7 +2,7 @@
 id: T-2028
 title: Settings Done row sits at the panel's bottom edge in tiny windows
 kind: bug
-status: ready
+status: done
 chapter: all
 parent: T-1933
 priority: normal

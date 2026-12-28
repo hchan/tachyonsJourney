@@ -315,6 +315,14 @@ describe('openSettingsPanel', () => {
     expect(doc.activeElement).toBe(done);
   });
 
+  it('Shift+Tab wraps to Done without scrolling the list', () => {
+    const { root, doc } = setup();
+    const done = root.all().find((e) => e.tag === 'button') as FakeEl;
+    const focus = vi.spyOn(done, 'focus');
+    doc.dispatch('keydown', { key: 'Tab', shiftKey: true });
+    expect(focus).toHaveBeenCalledWith({ preventScroll: true });
+  });
+
   it('starts on the checked text-size radio when the locked Less motion box is disabled', () => {
     const { doc, byLabel } = setup({ os: true, settings: { ...base, textSize: 'large' } });
     expect(byLabel('Less motion').disabled).toBe(true);
@@ -396,5 +404,20 @@ describe('openSettingsPanel', () => {
     expect(bar.style.bottom).toBe('0');
     expect(bar.style.background).not.toBe('');
     expect(root.kids[root.kids.length - 1]).toBe(bar);
+  });
+
+  it('shows nothing under or beside the Done row: the row, not the panel, holds the edge padding', () => {
+    const { root } = setup();
+    const bar = (root.all().find((e) => e.tag === 'button') as FakeEl).parent as FakeEl;
+    // A sticky row stops at the panel's padding, and options scroll on through that strip.
+    expect(root.style.padding).toBe('1rem 1rem 0');
+    expect(bar.style.margin).toBe('0 -1rem');
+    expect(bar.style.padding).toBe('0.5rem 1rem 1rem');
+  });
+
+  it('scrolls a focused control and its focus ring clear of the Done row', () => {
+    const { root } = setup();
+    // Below: the row (0.5rem + button + 1rem) and the 5px ring. Above: the ring. 1px each for rounding.
+    expect(root.style.scrollPadding).toBe(`6px 0 calc(1.5rem + ${HIT_CSS} + 6px)`);
   });
 });
