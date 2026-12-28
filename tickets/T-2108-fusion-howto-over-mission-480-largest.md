@@ -2,7 +2,7 @@
 id: T-2108
 title: Fusion game text is drawn over the mission line at 480x270 with largest text
 kind: bug
-status: draft
+status: ready
 chapter: ch02
 parent: none
 priority: low
