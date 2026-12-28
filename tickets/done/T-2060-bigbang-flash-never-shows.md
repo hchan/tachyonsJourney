@@ -2,7 +2,7 @@
 id: T-2060
 title: The Big Bang flash rectangle never shows
 kind: bug
-status: ready
+status: done
 chapter: ch01
 parent: T-1933
 priority: normal

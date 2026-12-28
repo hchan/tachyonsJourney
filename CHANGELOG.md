@@ -1717,3 +1717,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The chapter 1 and 11 dodge games have new art with pale rims that stay easy to see behind a slimmer see-through text panel, larger characters and a progress bar along the bottom. (T-2048)
 - In the climbing game Garry now turns green when he becomes green light, the goal flag no longer hides behind the winner or crowds the top of the screen, and high contrast shows the arrows pointing to Molly's home. (T-2063)
 - Tachyon now looks sad when he is alone, everyone's closed eyes are gentle curves, and Harry's bow tie in the story scenes is dark blue and white. (T-2053)
+- Turning on reduced motion during the Big Bang now fades the sparks and Tachyon out smoothly, and the title wraps instead of being cut off in very narrow windows. (T-2060)

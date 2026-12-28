@@ -1,12 +1,9 @@
 import Phaser from 'phaser';
 import {
   BIGBANG_BEATS,
-  FLASH_COLOUR,
   FLASH_FADE_MS,
   REDUCED_FADE_MS,
   SCREAM_AT_MS,
-  canFlash,
-  flashAlpha,
   screamState,
 } from '../../../core/bigbangBeats';
 import { SOUND_CUE_EVENT, SOUND_CUE_STOP_EVENT } from '../../../core/audio/cueEvents';
@@ -52,8 +49,8 @@ export const GLOW_RISE_MS = 450;
 export const GLOW_RISE_REDUCED_MS = REDUCED_FADE_MS;
 
 /**
- * Cooling colours as [ms, glowing plasma, the sky between it]. The first row, mixed, is no
- * brighter than the designed flash, and every later row is darker than the one before.
+ * Cooling colours as [ms, glowing plasma, the sky between it]. The first row, mixed, is the
+ * brightest (the tests cap it), and every later row is darker than the one before.
  */
 const COOLING: ReadonlyArray<readonly [number, number, number]> = [
   [900, 0xb48c58, 0x763e2a], // cream over amber
@@ -200,6 +197,9 @@ const SPARK_DRIFT = 0.085;
 const SPARK_COUNT = 160;
 const SPARK_TINTS = [0xfff4dc, 0xffd98a, 0xffc0ae, 0xcdbbff, 0xffffff];
 
+/** Time the sparks take to fade when reduced motion is turned on mid-scene. */
+export const SPARK_FADE_MS = 600;
+
 /** Time the shade behind the caption takes to go. It ends as Tachyon appears. */
 export const SHADE_FADE_MS = 1000;
 
@@ -211,7 +211,8 @@ export function captionShade(ms: number): string {
   const level = Math.min(1, (SCREAM_AT_MS - ms) / SHADE_FADE_MS);
   if (level <= 0) return 'none';
   const alpha = (0.72 * level).toFixed(3);
-  return `radial-gradient(10em 1.25em at 50% 50%, rgba(8,6,20,${alpha}) 65%, rgba(8,6,20,0))`;
+  // The height is a share of the box, so it follows a caption that wraps (one line: 1.25em).
+  return `radial-gradient(10em 49% at 50% 50%, rgba(8,6,20,${alpha}) 65%, rgba(8,6,20,0))`;
 }
 
 export const CAPTION_SHADE = captionShade(0);
@@ -239,8 +240,8 @@ export class BigBangScene extends Phaser.Scene {
   private elapsedMs = 0;
   private finished = false;
   private reduced = false;
-  /** Set when reduced motion turns on mid-scene: no flash overlay for the rest of the scene. */
-  private flashOff = false;
+  /** Scene time at which reduced motion was turned on mid-scene; unset otherwise. */
+  private reducedAtMs?: number;
   /** Set by a fresh non-repeat keydown on Skip; a key held from the previous screen never arms it (T-1099). */
   private skipArmed = false;
   private readonly onSkip = (): void => {
@@ -261,8 +262,6 @@ export class BigBangScene extends Phaser.Scene {
     else this.skipArmed = true;
   };
   private beats = timeline(BIGBANG_BEATS);
-  private flashStarts: number[] = [];
-  private flashOverlay?: Phaser.GameObjects.Rectangle;
   private scream?: Phaser.GameObjects.Image;
   private burst?: Phaser.GameObjects.Particles.ParticleEmitter;
   private mottle?: Phaser.GameObjects.Image;
@@ -270,6 +269,8 @@ export class BigBangScene extends Phaser.Scene {
   /** Reduced motion at the start: the glow rises slowly and never moves. */
   private calm = false;
   private caption?: HTMLElement;
+  /** The shade last written to the caption, so the style is only touched when it changes. */
+  private shade = CAPTION_SHADE;
   private skipButton?: HTMLButtonElement;
   /**
    * Systems captured at create time. When the Director stops this scene, Phaser can null
@@ -299,10 +300,9 @@ export class BigBangScene extends Phaser.Scene {
     this.elapsedMs = 0;
     this.finished = false;
     this.beats = timeline(BIGBANG_BEATS);
-    this.flashStarts = [];
     this.reduced = this.readReducedMotion();
     this.calm = this.reduced;
-    this.flashOff = false;
+    this.reducedAtMs = undefined;
 
     this.refs = {
       events: this.game.events,
@@ -312,11 +312,8 @@ export class BigBangScene extends Phaser.Scene {
       textures: this.textures,
     };
     this.cameras.main.setBackgroundColor(0x000000);
-    this.createSky();
     // Design coordinates throughout: the camera zooms to them, the game size grows with the screen.
-    this.flashOverlay = this.add
-      .rectangle(DESIGN_WIDTH / 2, DESIGN_HEIGHT / 2, DESIGN_WIDTH, DESIGN_HEIGHT, FLASH_COLOUR, 0)
-      .setDepth(10);
+    this.createSky();
     // A missing file (see `missingAssets` in PreloadScene) is skipped quietly: the beats, fade and finish still run.
     if (this.textures.exists('tachyonScreaming')) {
       this.scream = this.add
@@ -376,7 +373,7 @@ export class BigBangScene extends Phaser.Scene {
       p.image.tint = scaleColour(coolingColour(t - p.lagMs, 'light'), level);
       p.image.setAlpha(PUFF_ALPHA * thinning * level);
     }
-    if (this.burst) this.burst.alpha = level;
+    this.paintSparks(level);
     if (this.reduced) return;
 
     const apart = expansion(t);
@@ -390,33 +387,45 @@ export class BigBangScene extends Phaser.Scene {
     }
   }
 
-  /** A mid-scene change to on clears the flash, stops all movement and shortens the fade. Off does nothing. */
+  /** The sparks follow the glow. After reduced motion is turned on they fade out and are removed. */
+  private paintSparks(level: number): void {
+    if (!this.burst) return;
+    const gone =
+      this.reducedAtMs === undefined ? 0 : (this.elapsedMs - this.reducedAtMs) / SPARK_FADE_MS;
+    if (gone < 1) {
+      this.burst.alpha = level * (1 - gone);
+      return;
+    }
+    this.burst.destroy();
+    this.burst = undefined;
+  }
+
+  /** A mid-scene change to on stops all movement, fades the sparks and shortens the end fade. Off does nothing. */
   private onReducedMotionChanged(_parent: unknown, value: unknown): void {
     if (value !== true || this.reduced) return;
     this.reduced = true;
-    this.flashOff = true;
-    this.flashStarts = [];
-    this.flashOverlay?.setAlpha(0);
-    this.burst?.stop();
-    this.burst?.destroy();
-    this.burst = undefined;
+    this.reducedAtMs = this.elapsedMs;
+    // stop() ends emission; timeScale 0 holds the sparks already out, which stop() alone would not.
+    if (this.burst) {
+      this.burst.stop();
+      this.burst.timeScale = 0;
+    }
   }
 
   update(_time: number, delta: number): void {
     if (this.finished) return;
     this.elapsedMs = advanceElapsed(this.elapsedMs, delta);
     for (const beat of this.beats.advance(this.elapsedMs)) this.onBeat(beat.id);
-
-    if (this.flashOverlay && this.flashOff) {
-      this.flashOverlay.setAlpha(0);
-    } else if (this.flashOverlay) {
-      const last = Math.max(-Infinity, ...this.flashStarts);
-      this.flashOverlay.setAlpha(flashAlpha(this.elapsedMs - last, this.reduced));
-    }
     this.paintSky();
-    if (this.caption) this.caption.style.backgroundImage = captionShade(this.elapsedMs);
+    this.paintShade();
 
-    const state = screamState(this.elapsedMs, DESIGN_WIDTH, DESIGN_HEIGHT, this.reduced);
+    const state = screamState(
+      this.elapsedMs,
+      DESIGN_WIDTH,
+      DESIGN_HEIGHT,
+      this.reduced,
+      this.reducedAtMs,
+    );
     if (this.scream && state.visible) {
       this.scream
         .setVisible(true)
@@ -433,6 +442,13 @@ export class BigBangScene extends Phaser.Scene {
     if (state.done) this.finish();
   }
 
+  private paintShade(): void {
+    const shade = captionShade(this.elapsedMs);
+    if (!this.caption || shade === this.shade) return;
+    this.caption.style.backgroundImage = shade;
+    this.shade = shade;
+  }
+
   private onBeat(id: (typeof BIGBANG_BEATS)[number]['id']): void {
     switch (id) {
       case 'bang':
@@ -446,8 +462,6 @@ export class BigBangScene extends Phaser.Scene {
   }
 
   private bang(): void {
-    if (!this.flashOff && canFlash(this.flashStarts, this.elapsedMs))
-      this.flashStarts.push(this.elapsedMs);
     // Particles are skipped in reduced motion: the still glow carries the moment.
     if (!this.reduced && !this.burst) {
       this.burst = this.add.particles(
@@ -522,12 +536,13 @@ export class BigBangScene extends Phaser.Scene {
       padding: '0.7em 0',
       backgroundImage: CAPTION_SHADE,
       textShadow: CAPTION_EDGE,
-      whiteSpace: 'nowrap',
       textAlign: 'center',
       textTransform: 'uppercase',
       color: '#ffe84a',
       fontFamily: displayFontStack(),
       fontSize: uiFont(2.5),
+      // Tight lines: a wrapped caption would otherwise reach up under Skip and Menu.
+      lineHeight: '1',
       pointerEvents: 'none',
       opacity: '0',
       transition: `opacity ${FLASH_FADE_MS}ms ease-in`,
@@ -555,6 +570,7 @@ export class BigBangScene extends Phaser.Scene {
     // Keyboard users land on Skip at once instead of tabbing while the animation runs.
     skip.focus();
     this.caption = caption;
+    this.shade = CAPTION_SHADE;
     this.skipButton = skip;
   }
 
@@ -580,7 +596,6 @@ export class BigBangScene extends Phaser.Scene {
     this.skipButton?.remove();
     this.caption = undefined;
     this.skipButton = undefined;
-    this.flashOverlay = undefined;
     this.scream?.destroy();
     this.scream = undefined;
     this.mottle?.destroy();

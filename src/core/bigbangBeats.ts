@@ -57,12 +57,26 @@ export interface ScreamState {
   readonly done: boolean;
 }
 
-/** State of the screaming tachyon at `elapsedMs` since the scene began. */
-export function screamState(elapsedMs: number, width: number, height: number, reducedMotion: boolean): ScreamState {
+/**
+ * State of the screaming tachyon at `elapsedMs` since the scene began. `reducedAtMs` is when reduced
+ * motion was turned on mid-scene: if he was already on screen, he holds still there and fades out.
+ */
+export function screamState(
+  elapsedMs: number,
+  width: number,
+  height: number,
+  reducedMotion: boolean,
+  reducedAtMs?: number,
+): ScreamState {
   const since = elapsedMs - SCREAM_AT_MS;
   const target = SCREAM_END_FRACTION * height;
   if (since < 0) return { visible: false, size: 0, rotationDeg: 0, alpha: 0, frame: 0, done: false };
   if (reducedMotion) {
+    if (reducedAtMs !== undefined && reducedAtMs >= SCREAM_AT_MS) {
+      const held = screamState(reducedAtMs, width, height, false);
+      const gone = Math.min(1, (elapsedMs - reducedAtMs) / REDUCED_FADE_MS);
+      return { ...held, alpha: held.alpha * (1 - gone), done: gone >= 1 };
+    }
     const alpha = Math.min(1, since / REDUCED_FADE_MS);
     return { visible: true, size: target, rotationDeg: 0, alpha, frame: 0, done: since >= REDUCED_FADE_MS };
   }
