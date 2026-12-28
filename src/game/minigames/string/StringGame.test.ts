@@ -2793,7 +2793,7 @@ describe('StringGame at 480x270 with the largest text (T-2081)', () => {
    * 402 high. The block's height and place follow its styles. `at` is the window.
    */
   function tiny() {
-    const at = { width: 480, height: 270, missionEnd: 192, linkLeft: 389 };
+    const at = { width: 480, height: 270, missionEnd: 192, linkLeft: 389, wrapped: false };
     const hh = createSceneHarness(StringGame, { init });
     h = hh;
     const pics = pictures(hh);
@@ -2840,7 +2840,11 @@ describe('StringGame at 480x270 with the largest text (T-2081)', () => {
       offsetWidth: get(() => right() - px(root.style['left'], 0)),
       offsetTop: get(top),
     });
-    Object.defineProperties(skip, { offsetHeight: get(() => (skip.hidden ? 0 : 44)) });
+    // As in a browser: a label that may wrap does so in the narrow block under the text, never beside it.
+    const oneLine = (): boolean => (skip.style['cssText'] ?? '').includes('white-space:nowrap');
+    Object.defineProperties(skip, {
+      offsetHeight: get(() => (skip.hidden ? 0 : at.wrapped && !oneLine() && !row() ? 80 : 44)),
+    });
     Object.assign(root, {
       getBoundingClientRect: () => ({
         left: 0,
@@ -2911,5 +2915,77 @@ describe('StringGame at 480x270 with the largest text (T-2081)', () => {
     expect(s.box.style['cssText']).not.toContain('flex:1');
     // As measured in the build before the change.
     expect(s.top()).toBe(163);
+  });
+
+  const caption = (skip: FakeNode): string | undefined =>
+    skip.children.find((c) => c.attrs['aria-hidden'] === 'true')?.textContent;
+  const layout = (s: ReturnType<typeof tiny>): string =>
+    JSON.stringify([s.root.style, s.box.style, s.skip.style, caption(s.skip)]);
+
+  it('shows only "S Skip" while the button sits beside the text, and the full label after', () => {
+    const s = tiny();
+    expect(caption(s.skip)).toBe('S Skip');
+    expect(s.skip.attrs['aria-label']).toBe(TUG_SKIP_LABEL);
+    expect(s.skip.attrs['aria-keyshortcuts']).toBe('S');
+    expect(s.skip.style['cssText']).toContain('min-height:44px');
+    expect(s.skip.style['cssText']).toContain('min-width:44px');
+    Object.assign(s.at, { width: 640, height: 360, missionEnd: 132, linkLeft: 549 });
+    s.resize();
+    expect(caption(s.skip)).toBe(`S ${TUG_SKIP_LABEL}`);
+    expect(s.root.style['flexWrap']).toBe('');
+  });
+
+  it('never squeezes the text box to nothing: Skip drops below it instead', () => {
+    const s = tiny();
+    expect(s.box.style['cssText']).toContain('min-width:min(5em,100%)');
+    expect(s.root.style['flexWrap']).toBe('wrap');
+    expect(s.root.style['justifyContent']).toBe('center');
+    expect(s.box.style['cssText']).toContain('scrollbar-width:thin');
+  });
+
+  it('gives the same layout on a second pass, even where Skip could wrap', () => {
+    const s = tiny();
+    // Room for a one-line Skip under the text, but not for a two-line one.
+    Object.assign(s.at, { missionEnd: 128, wrapped: true });
+    s.resize();
+    const first = layout(s);
+    s.resize();
+    expect(layout(s)).toBe(first);
+    s.resize();
+    expect(layout(s)).toBe(first);
+  });
+
+  it('leaves the side-by-side layout when Skip goes after the tugs and there is then room', () => {
+    const s = tiny();
+    // Too low for the text with Skip under it, but not for the text alone.
+    s.at.missionEnd = 149;
+    s.resize();
+    expect(s.root.style['display']).toBe('flex');
+    skipOpening(s.hh);
+    expect(s.skip.hidden).toBe(true);
+    expect(s.root.style['display']).toBe('');
+    expect(s.root.style['flexWrap']).toBe('');
+    expect(s.root.style['left']).toBe('0px');
+    expect(s.root.style['width']).not.toBe('auto');
+    expect(s.skip.style['margin']).toBe('6px auto 0');
+    expect(s.box.style['cssText']).not.toContain('flex:1');
+    expect(caption(s.skip)).toBe(`S ${TUG_SKIP_LABEL}`);
+  });
+
+  it('starts clean after a retry or a restart while squeezed', () => {
+    const s = tiny();
+    const scene = s.hh.scene as unknown as { resetAttempt(): void };
+    const first = layout(s);
+    skipOpening(s.hh);
+    scene.resetAttempt();
+    expect(s.skip.hidden).toBe(false);
+    expect(caption(s.skip)).toBe('S Skip');
+    expect(layout(s)).toBe(first);
+    s.hh.shutdown();
+    s.hh.create();
+    const skip = skipButton() as FakeNode;
+    expect(skip).not.toBe(s.skip);
+    expect(caption(skip)).toBe(`S ${TUG_SKIP_LABEL}`);
+    expect(skip.parent?.style['display']).toBeUndefined();
   });
 });

@@ -14,9 +14,10 @@ files: [src/game/minigames/MiniGameScene.ts, src/game/minigames/MiniGameScene.te
 
 ## Goal
 
-At 480x270 with the largest text, the mission line has 88px of padding on each side, so it wraps to four lines and ends
-at about 192 CSS px. That leaves little room below it. In the string game (T-2081) the text box then sits beside the
-Skip button and, during the two tugs, is only about 129px wide: it shows two or three words at a time and scrolls.
+At 480x270 with the largest text, the mission line has 128px of padding on each side, which leaves 224px for its
+words, so it wraps to four lines and ends at about 192 CSS px. That leaves little room below it. In the string game
+(T-2081) the text box then sits beside the Skip button and is one line high. During the two tugs it is about 256px
+wide: it shows "Tug the string" and the rest has to be scrolled to.
 
 ## Acceptance
 
