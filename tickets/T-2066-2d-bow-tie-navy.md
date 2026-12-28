@@ -2,7 +2,7 @@
 id: T-2066
 title: Draw Harry's bow tie dark blue and white in the mini-games too
 kind: bug
-status: draft
+status: ready
 chapter: ch02
 parent: none
 priority: low
