@@ -1712,3 +1712,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Chapter 12's choice screen now has a calm starry sky with soft rings of light, and each choice has a small picture of what it means. (T-2050)
 - After the Big Bang the screen now glows like a hot young universe that spreads out and cools until Tachyon appears, instead of staying black. (T-2043)
 - Molly now has a burrow with a round door and a lit window to go home to, her acorn is small enough to carry, the oak stands on a grassy mound, and the cosmic string is a glowing web. (T-2052)
+- Garry and Molly are drawn larger with a light rim in their climbs, Garry's way out is shown whole, and a glow with arrows points to Molly's home while it is off screen. (T-2049)

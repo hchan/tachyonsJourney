@@ -2,7 +2,7 @@
 id: T-2049
 title: Garry is easy to see in his climb, and his way out is in view
 kind: task
-status: ready
+status: done
 chapter: ch03
 parent: T-1933
 priority: high
