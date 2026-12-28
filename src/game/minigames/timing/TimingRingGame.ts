@@ -18,7 +18,7 @@ import {
 import { MiniGameScene, type MiniGameSceneData } from '../MiniGameScene';
 import { winSparkle } from '../winSparkle';
 import { introLine } from '../introLine';
-import { stillArt, type StillArt, type StillBox } from '../stillArt';
+import { stillArt, type StillArt, type StillBox, type StillPaint } from '../stillArt';
 import { CAST_GLYPHS, drawCastGlyph } from '../castGlyph';
 
 export const TIMING_SCENE_KEY = 'minigame-timing';
@@ -196,9 +196,13 @@ export class TimingRingGame extends MiniGameScene {
   private backdrop: Phaser.GameObjects.Image | null = null;
   private tachyon: Phaser.GameObjects.Image | null = null;
   private ring: Phaser.GameObjects.Image | null = null;
+  /** The three pictures' handles, to paint them again when high contrast changes. */
+  private backdropArt: StillArt | null = null;
   private ringArt: StillArt | null = null;
+  private tachyonArt: StillArt | null = null;
   /** The radius the timing ring was last painted at, so it is painted only when that changes. */
   private ringPainted = 0;
+  /** html[data-high-contrast="true"]: read at build and on a live switch. */
   private highContrast = false;
   private msg: HTMLElement | null = null;
   private progress: HTMLElement | null = null;
@@ -228,28 +232,34 @@ export class TimingRingGame extends MiniGameScene {
     this.boxed = false;
   }
 
+  /* What each picture shows now, for the build and for any later repaint. */
+  private readonly paintBackdrop: StillPaint = (g) => {
+    paintOrbit(g, this.highContrast);
+    paintHole(g, this.highContrast);
+  };
+  private readonly paintTimingRing: StillPaint = (g) =>
+    paintRing(g, this.ringPainted, this.highContrast);
+  private readonly paintHero: StillPaint = (g) => paintTachyon(g, this.highContrast);
+
   protected build(): void {
-    // html[data-high-contrast="true"], read once at start (as DodgeGame does).
-    const hc =
+    this.highContrast =
       typeof document !== 'undefined' &&
       document.documentElement?.getAttribute('data-high-contrast') === 'true';
-    this.highContrast = hc;
-    this.backdrop = stillArt(this, 'orbit', ORBIT_BOX, (g) => {
-      paintOrbit(g, hc);
-      paintHole(g, hc);
-    }).image;
+    this.backdropArt = stillArt(this, 'orbit', ORBIT_BOX, this.paintBackdrop);
+    this.backdrop = this.backdropArt.image;
     const far = ovalPoint(FAR_PHASE);
     const radius = this.ringRadius();
     this.ringPainted = radius;
-    this.ringArt = stillArt(this, 'ring', ringBox(radius), (g) => paintRing(g, radius, hc));
+    this.ringArt = stillArt(this, 'ring', ringBox(radius), this.paintTimingRing);
     this.ring = this.ringArt.image.setPosition(far.x, far.y);
     const reach = TACHYON_GLOW + 2;
-    this.tachyon = stillArt(
+    this.tachyonArt = stillArt(
       this,
       'tachyon',
       { x: -reach, y: -reach, width: reach * 2, height: reach * 2 },
-      (g) => paintTachyon(g, hc),
-    ).image;
+      this.paintHero,
+    );
+    this.tachyon = this.tachyonArt.image;
     this.startedAt = this.time.now;
 
     // The scene's input, not a full-screen zone: this one fires only for a press on the canvas,
@@ -298,7 +308,7 @@ export class TimingRingGame extends MiniGameScene {
     const radius = this.ringRadius();
     if (radius === this.ringPainted) return;
     this.ringPainted = radius;
-    this.ringArt?.repaint((g) => paintRing(g, radius, this.highContrast), ringBox(radius));
+    this.ringArt?.repaint(this.paintTimingRing, ringBox(radius));
   }
 
   /** Orbit period now: 1.5 times longer under reduced motion (read live, so a switch applies at once). */
@@ -376,6 +386,14 @@ export class TimingRingGame extends MiniGameScene {
     this.ring.setAlpha(0.4);
   }
 
+  /** The menu has the game paused, so the pictures are painted again here and now. */
+  protected override onHighContrastChange(on: boolean): void {
+    this.highContrast = on;
+    this.backdropArt?.repaint(this.paintBackdrop);
+    this.ringArt?.repaint(this.paintTimingRing);
+    this.tachyonArt?.repaint(this.paintHero);
+  }
+
   /** A soft fade, never a hard flash; with reduced motion the change is instant. */
   private flash(): void {
     if (!this.ring) return;
@@ -428,7 +446,7 @@ export class TimingRingGame extends MiniGameScene {
       this.progress = null;
       // The pictures take themselves away (stillArt).
       this.backdrop = this.tachyon = this.ring = null;
-      this.ringArt = null;
+      this.backdropArt = this.ringArt = this.tachyonArt = null;
     });
   }
 

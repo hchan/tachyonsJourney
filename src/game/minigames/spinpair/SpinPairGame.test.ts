@@ -759,3 +759,166 @@ describe('SpinPairGame ring clear of the words', () => {
     expect(listeners).toEqual([listeners[0], listeners[0], listeners[0]]);
   });
 });
+
+describe('SpinPairGame high contrast switched mid-game', () => {
+  type Art = Record<string, unknown>;
+  type Game = {
+    onHighContrastChange(on: boolean): void;
+    showMove(i: number, dir: Spin): void;
+  };
+
+  /**
+   * Builds the game in a mode, keeping what each texture was last painted with, every image, and
+   * what each live Graphics shows since it was last cleared.
+   */
+  function open(hc: boolean, reducedMotion = false) {
+    fired = 0;
+    h = createSceneHarness(SpinPairGame, { init: mk({ reducedMotion }) });
+    (document as unknown as { documentElement: unknown }).documentElement = {
+      getAttribute: (k: string) => (k === 'data-high-contrast' && hc ? 'true' : null),
+    };
+    const textures = new Map<string, unknown[]>();
+    const images: Art[] = [];
+    const graphics: unknown[][] = [];
+    const scene = h.scene as unknown as Record<string, unknown> & { add: Art };
+    scene.textures = {
+      exists: (key: string) => textures.has(key),
+      remove: (key: string) => void textures.delete(key),
+    };
+    scene.add.graphics = () => {
+      const calls: unknown[] = [];
+      graphics.push(calls);
+      const g: unknown = new Proxy(() => g, {
+        get: (_t, m) => {
+          if (m === 'then') return undefined;
+          if (m === 'scene') return scene;
+          return (...a: unknown[]) => {
+            if (m === 'generateTexture') textures.set(String(a[0]), [...calls, a.slice(1)]);
+            else if (m === 'destroy') graphics.splice(graphics.indexOf(calls), 1);
+            else if (m === 'clear') calls.length = 0;
+            else calls.push([m, ...a]);
+            return g;
+          };
+        },
+      });
+      return g;
+    };
+    scene.add.image = (_x: number, _y: number, key: string) => {
+      const one: Art = { key, x: 0, y: 0, scale: 1, angle: 0, visible: true, origin: [] };
+      images.push(one);
+      const set = (change: Art) => {
+        Object.assign(one, change);
+        return node;
+      };
+      const node = {
+        setPosition: (x: number, y: number) => set({ x, y }),
+        setScale: (scale: number) => set({ scale }),
+        setAngle: (angle: number) => set({ angle }),
+        setVisible: (visible: boolean) => set({ visible }),
+        setTexture: (next: string) => set({ key: next }),
+        setDisplayOrigin: (x: number, y: number) => set({ origin: [x, y] }),
+        destroy: () => void images.splice(images.indexOf(one), 1),
+      };
+      return node;
+    };
+    h.create();
+    const game = h.scene as unknown as Game;
+    const snapshot = () =>
+      structuredClone({
+        textures: Object.fromEntries([...textures].sort(([a], [b]) => a.localeCompare(b))),
+        images,
+        graphics,
+      });
+    return { game, textures, images, graphics, snapshot };
+  }
+
+  const untouched = () =>
+    structuredClone({
+      state: priv().state,
+      dom: h!.domSnapshot(),
+      listeners: h!.sceneListeners(),
+      nodes: h!.liveDomNodes(),
+      timers: h!.timers.map((t) => t.removed),
+      tweens: h!.tweens.length,
+      cues: h!.cues,
+    });
+  const wrong = (): Spin =>
+    (['up', 'down', 'left', 'right'] as Spin[]).find((d) => d !== wantAt(0))!;
+
+  const stages: [string, (game: Game) => void][] = [
+    ['before her first move', () => {}],
+    ['while a move of hers is lit', (g) => g.showMove(0, priv().state.sequence[0]!)],
+    [
+      'after one right answer',
+      () => {
+        play(h!);
+        key(wantAt(0));
+      },
+    ],
+    [
+      'with the Try again panel open',
+      () => {
+        play(h!);
+        key(wrong());
+        play(h!);
+        key(wrong());
+        expect(button('Try again')?.hidden).toBe(false);
+      },
+    ],
+    [
+      'after the win',
+      () => {
+        for (let round = 0; round < ROUND_LENGTHS.normal.length; round += 1) {
+          play(h!);
+          answerRound();
+        }
+        expect(priv().state.phase).toBe('won');
+      },
+    ],
+  ];
+
+  describe.each([false, true])('reducedMotion %s', (calm) => {
+    it.each(stages)('draws as a fresh build of either mode, %s', (_name, reach) => {
+      const fresh = [false, true].map((hc) => {
+        const one = open(hc, calm);
+        reach(one.game);
+        const got = one.snapshot();
+        h!.shutdown();
+        h!.restore();
+        return got;
+      });
+      expect(fresh[1]!.textures).not.toEqual(fresh[0]!.textures);
+      expect(fresh[1]!.graphics).not.toEqual(fresh[0]!.graphics);
+
+      const live = open(false, calm);
+      reach(live.game);
+      const before = untouched();
+      for (const on of [true, false, true, false]) {
+        live.game.onHighContrastChange(on);
+        expect(live.snapshot()).toEqual(fresh[on ? 1 : 0]);
+        expect(untouched()).toEqual(before);
+      }
+    });
+  });
+
+  it('leaves no picture or texture after switching on a won game and shutting down', () => {
+    const live = open(false);
+    for (let round = 0; round < ROUND_LENGTHS.normal.length; round += 1) {
+      play(h!);
+      answerRound();
+    }
+    for (const on of [true, false, true]) live.game.onHighContrastChange(on);
+    expect(live.images).toHaveLength(4);
+    expect(live.textures.size).toBe(3);
+    expect(live.graphics).toHaveLength(1);
+    h!.shutdown();
+    expect(live.images).toHaveLength(0);
+    expect(live.textures.size).toBe(0);
+    expect(live.graphics).toHaveLength(0);
+    expect(h!.sceneListeners()).toBe(0);
+    expect(h!.liveDomNodes()).toBe(0);
+    // The handle is dropped and the Graphics gone, so a late switch paints nothing.
+    live.game.onHighContrastChange(false);
+    expect(live.textures.size).toBe(0);
+  });
+});

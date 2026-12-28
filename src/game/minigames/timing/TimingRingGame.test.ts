@@ -1039,3 +1039,156 @@ describe('TimingRingGame words clear of the mission line and Privacy', () => {
     expect(h.liveDomNodes()).toBe(0);
   });
 });
+
+describe('TimingRingGame high contrast switched mid-game', () => {
+  type Art = Record<string, unknown>;
+  type Scene = {
+    onTap(): void;
+    startedAt: number;
+    state: { onTime: number; windowMs: number; status: string };
+    onHighContrastChange(on: boolean): void;
+  };
+
+  /** Builds the game in a mode, keeping what each texture was last painted with and every image. */
+  function open(hc: boolean, reducedMotion = false) {
+    h = createSceneHarness(TimingRingGame, { init: { ...init, reducedMotion } as MiniGameInit });
+    (document as unknown as { documentElement: unknown }).documentElement = {
+      getAttribute: (k: string) => (k === 'data-high-contrast' && hc ? 'true' : null),
+    };
+    const textures = new Map<string, unknown[]>();
+    const images: Art[] = [];
+    let graphics = 0;
+    const scene = h.scene as unknown as Record<string, unknown> & { add: Art };
+    scene.textures = {
+      exists: (key: string) => textures.has(key),
+      remove: (key: string) => void textures.delete(key),
+    };
+    scene.add.graphics = () => {
+      graphics += 1;
+      const calls: unknown[] = [];
+      const g: unknown = new Proxy(() => g, {
+        get: (_t, m) =>
+          m === 'then'
+            ? undefined
+            : (...a: unknown[]) => {
+                if (m === 'generateTexture') textures.set(String(a[0]), [...calls, a.slice(1)]);
+                else if (m === 'destroy') graphics -= 1;
+                else calls.push([m, ...a]);
+                return g;
+              },
+      });
+      return g;
+    };
+    scene.add.image = (_x: number, _y: number, key: string) => {
+      const one: Art = { key, x: 0, y: 0, alpha: 1, origin: [] };
+      images.push(one);
+      const set = (change: Art) => {
+        Object.assign(one, change);
+        return node;
+      };
+      const node = {
+        setPosition: (x: number, y: number) => set({ x, y }),
+        setAlpha: (alpha: number) => set({ alpha }),
+        setTexture: (next: string) => set({ key: next }),
+        setDisplayOrigin: (x: number, y: number) => set({ origin: [x, y] }),
+        destroy: () => void images.splice(images.indexOf(one), 1),
+      };
+      return node;
+    };
+    h.create();
+    const game = h.scene as unknown as Scene;
+    const snapshot = () =>
+      structuredClone({
+        textures: Object.fromEntries([...textures].sort(([a], [b]) => a.localeCompare(b))),
+        images,
+        graphics,
+      });
+    return { game, textures, images, snapshot };
+  }
+
+  function goodTap(game: Scene, lap: number, reducedMotion = false): void {
+    game.startedAt = 0;
+    h.scene.time.now = orbitPeriodMs(reducedMotion) * (FAR_PHASE + lap);
+    game.onTap();
+  }
+  const untouched = (game: Scene) =>
+    structuredClone({
+      state: game.state,
+      startedAt: game.startedAt,
+      dom: h.domSnapshot(),
+      listeners: h.sceneListeners(),
+      nodes: h.liveDomNodes(),
+      tweens: h.tweens.length,
+      cues: h.cues,
+    });
+  type Play = (game: Scene, reducedMotion: boolean) => void;
+  const stages: [string, Play][] = [
+    ['before the first tap', () => {}],
+    ['after a good tap, with the smaller ring', (g, calm) => goodTap(g, 0, calm)],
+    [
+      'with the Try again panel open',
+      (g, calm) => {
+        goodTap(g, 0, calm);
+        forceMiss(h);
+      },
+    ],
+    [
+      'after the win',
+      (g, calm) => {
+        for (let lap = 0; lap < TAPS_TO_ESCAPE; lap++) goodTap(g, lap, calm);
+        expect(g.state.status).toBe('escaped');
+      },
+    ],
+  ];
+
+  describe.each([false, true])('reducedMotion %s', (calm) => {
+    it.each(stages)('paints as a fresh build of either mode, %s', (_name, play) => {
+      const fresh = [false, true].map((hc) => {
+        const one = open(hc, calm);
+        play(one.game, calm);
+        const got = one.snapshot();
+        h.shutdown();
+        h.restore();
+        return got;
+      });
+      expect(fresh[1]!.textures).not.toEqual(fresh[0]!.textures);
+
+      const live = open(false, calm);
+      play(live.game, calm);
+      const before = untouched(live.game);
+      for (const on of [true, false, true, false]) {
+        live.game.onHighContrastChange(on);
+        expect(live.snapshot()).toEqual(fresh[on ? 1 : 0]);
+        expect(untouched(live.game)).toEqual(before);
+      }
+    });
+  });
+
+  it('keeps the new mode for a ring painted later', () => {
+    const fresh = open(true);
+    goodTap(fresh.game, 0);
+    const want = fresh.snapshot().textures;
+    h.shutdown();
+    h.restore();
+    const live = open(false);
+    live.game.onHighContrastChange(true);
+    goodTap(live.game, 0);
+    expect(live.snapshot().textures).toEqual(want);
+  });
+
+  it('leaves no picture or texture after switching on a won game and shutting down', () => {
+    const live = open(false);
+    for (let lap = 0; lap < TAPS_TO_ESCAPE; lap++) goodTap(live.game, lap);
+    for (const on of [true, false, true]) live.game.onHighContrastChange(on);
+    expect(live.images).toHaveLength(3);
+    expect(live.textures.size).toBe(3);
+    h.shutdown();
+    expect(live.images).toHaveLength(0);
+    expect(live.textures.size).toBe(0);
+    expect(h.sceneListeners()).toBe(0);
+    expect(h.liveDomNodes()).toBe(0);
+    // The handles are dropped, so a late switch paints nothing.
+    live.game.onHighContrastChange(false);
+    expect(live.textures.size).toBe(0);
+  });
+});

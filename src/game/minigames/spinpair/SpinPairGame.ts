@@ -24,7 +24,7 @@ import {
 import { CAST_GLYPHS, drawCastGlyph } from '../castGlyph';
 import { introLine } from '../introLine';
 import { MiniGameScene } from '../MiniGameScene';
-import { stillArt, type StillBox, type StillPaint } from '../stillArt';
+import { stillArt, type StillArt, type StillBox, type StillPaint } from '../stillArt';
 import { winSparkle } from '../winSparkle';
 
 export const SPIN_SCENE_KEY = 'minigame-spin';
@@ -173,8 +173,10 @@ export class SpinPairGame extends MiniGameScene {
   private ring = MIDDLE;
   /** The words and buttons together; it starts to the right of a ring at the side. */
   private rootEl: HTMLElement | null = null;
-  /** html[data-high-contrast="true"], read at build. */
+  /** html[data-high-contrast="true"]: read at build and on a live switch. */
   private highContrast = false;
+  /** Both spinners' arrows are one picture, painted again when high contrast changes. */
+  private arrowsArt: StillArt | null = null;
   private moveLine: HTMLElement | null = null;
   private glyph: HTMLElement | null = null;
   private ruleEl: HTMLElement | null = null;
@@ -214,6 +216,7 @@ export class SpinPairGame extends MiniGameScene {
       this.gfx = null;
       // The pictures take themselves away (stillArt).
       this.her = this.you = null;
+      this.arrowsArt = null;
       this.moveLine = this.glyph = this.ruleEl = this.status = this.textEl = this.rootEl = null;
       this.buttons = [];
     });
@@ -222,12 +225,23 @@ export class SpinPairGame extends MiniGameScene {
 
   /** The Girl Tachyon in the ring and Tachyon beside it, painted once. */
   private paintSpinners(): void {
-    const colour = this.highContrast ? 0xffffff : 0xfff1a8;
-    const arrows = stillArt(this, 'spin-arrows', ARROWS_BOX, paintArrows(colour));
+    const arrows = stillArt(this, 'spin-arrows', ARROWS_BOX, this.arrowPaint());
+    this.arrowsArt = arrows;
     const face = (name: string, r: number, id: 'tera' | 'tachyon'): Phaser.GameObjects.Image =>
       stillArt(this, name, around(r + 2), (g) => drawCastGlyph(g, 0, 0, r, CAST_GLYPHS[id])).image;
     this.her = { face: face('spin-her', HER_R, 'tera'), arrows: arrows.image };
     this.you = { face: face('spin-you', YOUR_R, 'tachyon'), arrows: arrows.copy() };
+  }
+
+  private arrowPaint(): StillPaint {
+    return paintArrows(this.highContrast ? 0xffffff : 0xfff1a8);
+  }
+
+  /** The menu has the game paused, so the arrows and the ring are drawn again here and now. */
+  protected override onHighContrastChange(on: boolean): void {
+    this.highContrast = on;
+    this.arrowsArt?.repaint(this.arrowPaint());
+    this.draw();
   }
 
   protected resetAttempt(): void {
