@@ -2,7 +2,7 @@
 id: T-2073
 title: The Hint button stays behind the Paused dialog and cannot be used there
 kind: bug
-status: ready
+status: done
 chapter: all
 parent: none
 priority: high

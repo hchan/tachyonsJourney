@@ -138,6 +138,12 @@ const BUTTON_FONT = `font:revert;font-size:${uiFont(1)};`;
  */
 const HINT_PAD = `min(20px, calc((${MISSION_SIDE} - .5rem - 9px - 2em) / 2))`;
 
+/**
+ * The layer of Hint and Keep going: over the game, under every dialog (20 and 21 in index.html). A
+ * game that loads behind the Menu mounts them after it, so at 20 they were painted over it.
+ */
+const CORNER_Z = 19;
+
 /** Only a press that starts this long after the win counts: keys may still be busy from play. */
 const KEEP_GOING_WAIT_MS = 800;
 /**
@@ -361,9 +367,17 @@ export abstract class MiniGameScene extends Phaser.Scene {
    * with only the hint and tip; it never counts as a miss. Removed on shutdown (the listener goes with the node).
    */
   private mountHintButton(): void {
-    const button = panelButton(document, 'Hint', () => this.setHintAsked(!this.hintAsked));
+    // It stays in view beside an open dialog (Menu), where a press does nothing: the hint would
+    // take the focus out of the dialog, and with it Escape and Tab.
+    const button = panelButton(document, 'Hint', () => {
+      if (!otherModalOpen(document)) this.setHintAsked(!this.hintAsked);
+    });
+    // Nor may the pointer press move the focus to the button; the click still arrives.
+    button.addEventListener('pointerdown', (e: Event) => {
+      if (otherModalOpen(document)) e.preventDefault();
+    });
     button.setAttribute('data-hint-button', '');
-    button.style.cssText += `position:absolute;right:max(.5rem,env(safe-area-inset-right));top:${HINT_TOP};z-index:20;${BUTTON_FONT}padding:8px ${HINT_PAD};`;
+    button.style.cssText += `position:absolute;right:max(.5rem,env(safe-area-inset-right));top:${HINT_TOP};z-index:${CORNER_Z};${BUTTON_FONT}padding:8px ${HINT_PAD};`;
     this.hintButton = button;
     this.syncHintButton();
     this.mountOverlay(button);
@@ -588,7 +602,7 @@ export abstract class MiniGameScene extends Phaser.Scene {
     button.setAttribute('data-keep-going', '');
     // No inline outline: it would override the page's :focus-visible ring. That ring reaches 5px out,
     // so the width stops 5px short of the side room to keep it off the mission line.
-    button.style.cssText += `position:absolute;right:max(.5rem,env(safe-area-inset-right));top:${HINT_TOP};z-index:20;max-width:calc(${MISSION_SIDE} - .5rem - 5px);padding:2px 6px;${BUTTON_FONT}${KEEP_GOING_LOOK}`;
+    button.style.cssText += `position:absolute;right:max(.5rem,env(safe-area-inset-right));top:${HINT_TOP};z-index:${CORNER_Z};max-width:calc(${MISSION_SIDE} - .5rem - 5px);padding:2px 6px;${BUTTON_FONT}${KEEP_GOING_LOOK}`;
     this.keepButton = button;
     this.mountOverlay(button);
     this.describeKeepGoing(button);
