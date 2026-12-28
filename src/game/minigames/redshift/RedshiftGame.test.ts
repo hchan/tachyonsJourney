@@ -1205,3 +1205,272 @@ describe('RedshiftGame start line', () => {
     );
   });
 });
+
+describe('RedshiftGame high contrast switched mid-game', () => {
+  interface Img {
+    key: string;
+    visible: boolean;
+    destroyed: boolean;
+  }
+  let images: Img[] = [];
+  /** What is painted on each live texture: the calls made on the Graphics that baked it. */
+  let textures = new Map<string, string>();
+  /** The calls on each Graphics since its last clear(). */
+  let drawn: unknown[][] = [];
+  let hcAttr = false;
+  let sizeAttr: string | null = null;
+
+  function startIn(hc: boolean, size: string | null = null): void {
+    images = [];
+    textures = new Map();
+    drawn = [];
+    hcAttr = hc;
+    sizeAttr = size;
+    h = createSceneHarness(RedshiftGame, { init: mk() });
+    const scene = h.scene as unknown as { add: Record<string, unknown>; textures: unknown };
+    scene.textures = {
+      exists: (k: string) => textures.has(k),
+      remove: (k: string) => textures.delete(k),
+    };
+    scene.add.graphics = () => {
+      const calls: unknown[] = [];
+      const g: unknown = new Proxy(() => g, {
+        get: (_t, m) =>
+          m === 'then'
+            ? undefined
+            : (...a: unknown[]) => {
+                if (m === 'generateTexture') textures.set(a[0] as string, JSON.stringify(calls));
+                else if (m === 'clear') calls.length = 0;
+                else if (m !== 'destroy') calls.push([m, a]);
+                return g;
+              },
+      });
+      drawn.push(calls);
+      return g;
+    };
+    scene.add.image = (_x: number, _y: number, key: string) => {
+      const img = { key, visible: true, destroyed: false };
+      const image = Object.assign(img, {
+        setVisible: (visible: boolean) => Object.assign(img, { visible }),
+        setDisplayOrigin: () => img,
+        setTexture: () => img,
+        destroy: () => Object.assign(img, { destroyed: true }),
+      });
+      images.push(image);
+      return image;
+    };
+    (document as unknown as { documentElement: unknown }).documentElement = {
+      getAttribute: (k: string) => {
+        if (k === 'data-high-contrast') return hcAttr ? 'true' : null;
+        return k === 'data-text-size' ? sizeAttr : null;
+      },
+    };
+    const make = document.createElement.bind(document);
+    (document as unknown as { createElement: (tag: string) => unknown }).createElement = (tag) => {
+      const node = make(tag) as unknown as FakeNode;
+      // The fake style is a plain record: give it the one method a custom property needs.
+      Object.defineProperty(node.style, 'setProperty', {
+        value: (name: string, value: string) => void (node.style[name] = value),
+      });
+      return node;
+    };
+    h.create();
+  }
+
+  const switchTo = (on: boolean): void => {
+    hcAttr = on;
+    (h!.scene as unknown as { onHighContrastChange(on: boolean): void }).onHighContrastChange(on);
+  };
+
+  /** A node's style as a browser would hold it: cssText, then the properties written after. */
+  function styleOf(node: FakeNode): Record<string, string> {
+    const out: Record<string, string> = {};
+    for (const line of (node.style.cssText ?? '').split(';')) {
+      const at = line.indexOf(':');
+      if (at > 0) out[line.slice(0, at).trim()] = line.slice(at + 1).trim();
+    }
+    for (const [name, value] of Object.entries(node.style)) {
+      if (name === 'cssText') continue;
+      const key = name.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
+      if (value === '') delete out[key];
+      else out[key] = value;
+    }
+    return out;
+  }
+  const tree = (n: FakeNode): unknown => [
+    n.tag,
+    n.attrs,
+    n.textContent,
+    n.hidden,
+    disabled(n),
+    styleOf(n),
+    n.children.map(tree),
+  ];
+  const ui = (): FakeNode => all().find((n) => n.attrs['data-redshift-ui'] !== undefined)!;
+  const live = (): Img[] => images.filter((i) => !i.destroyed);
+  /** Everything that shows: the DOM, the canvas drawing and the baked strips. */
+  const look = () => ({
+    // The high contrast galaxy has fewer shapes, so the node count differs by mode.
+    nodes: h!.liveDomNodes(),
+    dom: tree(ui()),
+    // The Graphics that only baked a picture are left out: the textures say what they painted.
+    drawn: JSON.stringify(drawn.filter((calls) => !JSON.stringify(calls).includes('translateC'))),
+    strips: live().map((i) => ({ visible: i.visible, paint: textures.get(i.key) })),
+  });
+  /** What a switch must leave alone. */
+  const kept = () => {
+    const scene = h!.scene as unknown as Record<string, unknown>;
+    return {
+      order: ids(),
+      selected: priv().selected,
+      round: scene.round,
+      marked: [...(scene.marked as number[])],
+      freeMissUsed: scene.freeMissUsed,
+      awaitingRetry: scene.awaitingRetry,
+      dragFrom: scene.dragFrom,
+      cards: cards(),
+      focus: (document as unknown as { activeElement: unknown }).activeElement,
+      results: h!.results.length,
+      cues: [...h!.cues],
+      tweens: h!.tweens.length,
+      listeners: [
+        h!.sceneListeners(),
+        h!.windowListeners(),
+        priv().input.keyboard.listenerCount(),
+        ...cards().map((c) => Object.values(c.listeners).flat().length),
+      ],
+      pictures: live().length,
+      textures: textures.size,
+    };
+  };
+
+  const miss = (): void => {
+    // The reversed answer is wrong however far play has got.
+    const order = (h!.scene as unknown as Priv).order;
+    order.sort((a, b) => b.distanceMpc - a.distanceMpc);
+    emit('keydown-ENTER');
+  };
+  const STATES: [string, () => void][] = [
+    ['before the first input', () => undefined],
+    [
+      'with a card moved and the free miss marked',
+      () => {
+        emit('keydown-RIGHT');
+        miss();
+      },
+    ],
+    [
+      'with the miss panel open',
+      () => {
+        miss();
+        miss();
+      },
+    ],
+    ['with the hint open', () => h!.click(h!.panelButton('Hint'))],
+    ['in round 2', finishRound1],
+    ['after a win', solveAll],
+  ];
+
+  it.each(STATES)('%s: on and off match a game started in that mode', (_name, play) => {
+    for (const from of [false, true]) {
+      // Each mode's fresh build at the same progress.
+      const fresh = [false, true].map((hc) => {
+        startIn(hc);
+        play();
+        const seen = look();
+        h!.shutdown();
+        h!.restore();
+        return seen;
+      });
+      startIn(from);
+      play();
+      const before = kept();
+      for (const on of [!from, from]) {
+        switchTo(on);
+        expect(look()).toEqual(fresh[Number(on)]);
+        expect(kept()).toEqual(before);
+      }
+      h!.shutdown();
+      h!.restore();
+      h = undefined;
+    }
+  });
+
+  it('tells the two modes apart', () => {
+    startIn(false);
+    const normal = look();
+    switchTo(true);
+    const plain = look();
+    expect(plain.dom).not.toEqual(normal.dom);
+    expect(plain.drawn).not.toEqual(normal.drawn);
+    expect(plain.strips).not.toEqual(normal.strips);
+    expect(styleOf(ui())['--redshift-backing']).toBe('#000');
+  });
+
+  it('a card dragged across a switch still drops', () => {
+    startIn(false);
+    const before = ids();
+    const first = cards()[0]!;
+    pointer(first, 'pointerdown', slotX(0));
+    switchTo(true);
+    expect(cards()[0]).toBe(first);
+    pointer(first, 'pointerup', slotX(3));
+    expect(ids()).toEqual([before[1], before[2], before[3], before[0]]);
+  });
+
+  it('cards built after a switch take the new look', () => {
+    startIn(false);
+    switchTo(true);
+    finishRound1();
+    const switched = look();
+    h!.shutdown();
+    h!.restore();
+    startIn(true);
+    finishRound1();
+    expect(switched).toEqual(look());
+  });
+
+  it('keeps the stacked column and its scroll position', () => {
+    startIn(false, 'max');
+    const place = (n: FakeNode, top: number, height: number): void => {
+      n.getBoundingClientRect = () => ({ left: 0, top, width: 800, height });
+    };
+    const scroll = all().find((n) => n.attrs['data-redshift-scroll'] !== undefined)!;
+    // A card's words run past it, so the column stacks.
+    for (const c of cards()) {
+      place(c, 250, 100);
+      place(c.firstElementChild!, 260, 150);
+    }
+    (h!.scene as unknown as { game: { scale: FakeEmitter } }).game.scale.emit('resize');
+    (scroll as unknown as { scrollTop: number }).scrollTop = 37;
+    for (const on of [true, false]) {
+      switchTo(on);
+      expect(scroll.style.cssText).toContain('flex-direction:column');
+      expect((scroll as unknown as { scrollTop: number }).scrollTop).toBe(37);
+      expect(live().map((i) => i.visible)).toEqual([false]);
+      for (const c of cards()) {
+        expect(c.style.position).toBe('static');
+        expect(c.children[1]!.style.display).toBe('block');
+        expect(c.children[2]!.style.cssText).toContain('order:-1;');
+      }
+    }
+  });
+
+  it('many switches after a win leave nothing extra, and shutdown removes everything', () => {
+    startIn(false);
+    solveAll();
+    const before = kept();
+    const seen = look();
+    for (let i = 0; i < 6; i++) switchTo(i % 2 === 0);
+    expect(kept()).toEqual(before);
+    expect(look()).toEqual(seen);
+    expect(cards().map((c) => c.children.length)).toEqual([3, 3, 3, 3, 3]);
+    h!.shutdown();
+    expect(h!.liveDomNodes()).toBe(0);
+    expect(live()).toHaveLength(0);
+    expect(textures.size).toBe(0);
+    expect(h!.sceneListeners()).toBe(0);
+    expect(h!.windowListeners()).toBe(0);
+    expect(priv().input.keyboard.listenerCount()).toBe(0);
+  });
+});

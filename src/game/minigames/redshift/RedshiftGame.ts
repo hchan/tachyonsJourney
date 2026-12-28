@@ -35,6 +35,20 @@ const PAGE = '#0b0e2a';
 /** The thickest card border: thick and dashed, on the two cards a miss hint names. */
 const MARKED_BORDER = '6px dashed #ffd23f';
 
+/** What high contrast changes in the DOM, for new cards and for a switch while they are up. */
+const domLook = (plain: boolean) => {
+  const edge = plain ? '#000' : '#15101f';
+  return {
+    backing: plain ? '#000' : PAGE,
+    cardFill: plain ? '#000' : CARD_FILL,
+    stripBorder: plain ? '3px solid #fff' : '',
+    stripRadius: plain ? '' : '6px',
+    tickShadow: `0 0 0 ${plain ? '3px #000' : '2px #15101f'}`,
+    restEnd: plain ? '-7px' : '-5px',
+    restFilter: `drop-shadow(1px 0 0 ${edge}) drop-shadow(-1px 0 0 ${edge})`,
+  };
+};
+
 /** Shapes as text, so the marker is readable and never only a colour. */
 const GLYPH: Record<Marker, string> = {
   circle: '●',
@@ -252,8 +266,9 @@ export class RedshiftGame extends MiniGameScene {
   private order: RedshiftGalaxy[] = [];
   private initial: RedshiftGalaxy[] = [];
   private selected = 0;
-  /** html[data-high-contrast="true"], read once at build. */
+  /** html[data-high-contrast="true"], read at build and set by onHighContrastChange. */
   private highContrast = false;
+  private root: HTMLElement | null = null;
   private awaitingRetry = false;
   /** The first miss in each attempt is free: hint, keep the order, no panel. Reset on retry. */
   private freeMissUsed = false;
@@ -315,7 +330,7 @@ export class RedshiftGame extends MiniGameScene {
       // The picture removes itself on shutdown.
       this.strips = null;
       this.marked = [];
-      this.status = this.row = this.roundLine = null;
+      this.root = this.status = this.row = this.roundLine = null;
       this.cards = [];
       this.controls = [];
       this.parts = [];
@@ -354,6 +369,32 @@ export class RedshiftGame extends MiniGameScene {
     this.refresh();
     this.say(this.miniInit.spec.howToPlay);
     this.cards[0]?.focus();
+  }
+
+  /** Restyles in place: the cards stay, with their order, focus and any drag. */
+  protected onHighContrastChange(on: boolean): void {
+    this.highContrast = on;
+    const look = domLook(on);
+    this.root?.style.setProperty?.('--redshift-backing', look.backing);
+    for (const card of this.cards) {
+      card.style.background = look.cardFill;
+      const [, strip, galaxy] = card.children as unknown as HTMLElement[];
+      if (strip) {
+        strip.style.border = look.stripBorder;
+        strip.style.borderRadius = look.stripRadius;
+        const [tick, rest] = strip.children as unknown as HTMLElement[];
+        if (tick) tick.style.boxShadow = look.tickShadow;
+        if (rest) {
+          rest.style.top = rest.style.bottom = look.restEnd;
+          rest.style.filter = look.restFilter;
+        }
+      }
+      galaxy?.remove();
+      card.append(makeGalaxy(on));
+    }
+    this.strips?.repaint((art) => paintStrips(art, this.stripCount, on));
+    // The page's high-contrast borders change sizes: lay out again, which also redraws.
+    this.fit();
   }
 
   // --- play ---------------------------------------------------------------------------------
@@ -713,8 +754,9 @@ export class RedshiftGame extends MiniGameScene {
 
   private buildDom(): void {
     const root = document.createElement('div');
+    this.root = root;
     root.setAttribute('data-redshift-ui', '');
-    root.style.cssText = `position:absolute;left:0;right:0;top:0;bottom:0;color:#fff;font:${uiFont(1.1)} sans-serif;pointer-events:none;--redshift-backing:${this.highContrast ? '#000' : PAGE};`;
+    root.style.cssText = `position:absolute;left:0;right:0;top:0;bottom:0;color:#fff;font:${uiFont(1.1)} sans-serif;pointer-events:none;--redshift-backing:${domLook(this.highContrast).backing};`;
 
     const row = document.createElement('div');
     row.setAttribute('data-redshift-row', '');
@@ -809,10 +851,11 @@ export class RedshiftGame extends MiniGameScene {
     for (const old of this.cards) old.remove();
     this.cards = [];
     const n = this.order.length;
+    const look = domLook(this.highContrast);
     for (let i = 0; i < n; i++) {
       const b = this.makeButton(
         '',
-        `position:absolute;left:${((rowLeft(n) + i * (cardW(n) + CARD_GAP)) / WIDTH) * 100}%;width:${(cardW(n) / WIDTH) * 100}%;height:100%;${this.highContrast ? 'background:#000;border:3px solid #fff;' : `background:${CARD_FILL};`}color:#fff;touch-action:none;margin:0;`,
+        `position:absolute;left:${((rowLeft(n) + i * (cardW(n) + CARD_GAP)) / WIDTH) * 100}%;width:${(cardW(n) / WIDTH) * 100}%;height:100%;background:${look.cardFill};${this.highContrast ? 'border:3px solid #fff;' : ''}color:#fff;touch-action:none;margin:0;`,
         () => this.select(i),
       );
       const text = document.createElement('span');
@@ -821,14 +864,12 @@ export class RedshiftGame extends MiniGameScene {
       const strip = document.createElement('span');
       strip.setAttribute('data-redshift-strip', '');
       strip.setAttribute('aria-hidden', 'true');
-      strip.style.cssText = `display:none;position:relative;height:calc(${STRIP_H}px * var(--ui-scale,1));margin:4px 4px 0;background:${STRIP_GRADIENT};${this.highContrast ? 'border:3px solid #fff;' : 'border-radius:6px;'}`;
+      strip.style.cssText = `display:none;position:relative;height:calc(${STRIP_H}px * var(--ui-scale,1));margin:4px 4px 0;background:${STRIP_GRADIENT};${this.highContrast ? `border:${look.stripBorder};` : `border-radius:${look.stripRadius};`}`;
       const tick = document.createElement('span');
       // Short of the strip's edges, and over the dashes, which run past them.
-      tick.style.cssText = `position:absolute;top:calc(5px * var(--ui-scale,1));bottom:calc(5px * var(--ui-scale,1));z-index:1;width:4px;margin-left:-2px;background:#fff;box-shadow:0 0 0 ${this.highContrast ? '3px #000' : '2px #15101f'};`;
+      tick.style.cssText = `position:absolute;top:calc(5px * var(--ui-scale,1));bottom:calc(5px * var(--ui-scale,1));z-index:1;width:4px;margin-left:-2px;background:#fff;box-shadow:${look.tickShadow};`;
       const rest = document.createElement('span');
-      const dark = this.highContrast ? '#000' : '#15101f';
-      const past = this.highContrast ? 7 : 5;
-      rest.style.cssText = `position:absolute;top:-${past}px;bottom:-${past}px;width:2px;margin-left:-1px;background:repeating-linear-gradient(180deg,#fff 0 4px,transparent 4px 7px);filter:drop-shadow(1px 0 0 ${dark}) drop-shadow(-1px 0 0 ${dark});`;
+      rest.style.cssText = `position:absolute;top:${look.restEnd};bottom:${look.restEnd};width:2px;margin-left:-1px;background:repeating-linear-gradient(180deg,#fff 0 4px,transparent 4px 7px);filter:${look.restFilter};`;
       strip.append(tick, rest);
       b.append(text, strip, makeGalaxy(this.highContrast));
       b.addEventListener('pointerdown', (ev) => {

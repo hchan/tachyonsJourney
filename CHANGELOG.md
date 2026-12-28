@@ -1653,3 +1653,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Turning high contrast on or off from the pause menu now changes the ratio mixer game at once. (T-1995)
 - Turning high contrast on or off from the pause menu now changes the force and fossil layers games at once. (T-1996)
 - Turning high contrast on or off from the pause menu now changes the fusion game at once, keeping your progress. (T-1998)
+- Turning high contrast on or off from the pause menu now changes the redshift game at once. (T-2000)
