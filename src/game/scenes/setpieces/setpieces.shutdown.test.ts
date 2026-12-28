@@ -68,6 +68,19 @@ function rig(make: () => unknown) {
     'lineTo',
     'closePath',
     'fillPath',
+    'fillCircle',
+    'fillRect',
+    'translateCanvas',
+    'generateTexture',
+    'setPosition',
+    'setScale',
+    'setRotation',
+    'setTint',
+    'setBlendMode',
+    'setDisplayOrigin',
+    'setColors',
+    'setAlphas',
+    'once',
   ])
     chain[k] = () => chain;
   chain['destroy'] = vi.fn();
@@ -109,10 +122,11 @@ function rig(make: () => unknown) {
     add: {
       rectangle: () => chain,
       image: () => chain,
+      rope: () => chain,
       graphics: () => chain,
       particles: () => ({ explode: vi.fn(), stop: vi.fn(), destroy: vi.fn() }),
     },
-    textures: { exists: () => true },
+    textures: { exists: () => true, remove: vi.fn() },
     make: { graphics: () => chain },
     game: { events: gameEvents },
     tweens,

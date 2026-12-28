@@ -210,6 +210,7 @@ function fakeSystems(
     add: {
       graphics: chain,
       image: chain,
+      rope: chain,
       circle: chain,
       zone: chain,
       rectangle: chain,
