@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import {
@@ -43,6 +44,13 @@ function freeAll(root: THREE.Object3D): { geometries: number; textures: number; 
 }
 
 describe('backdrops', () => {
+  it('the pixel painters import neither three.js nor Phaser', () => {
+    const source = readFileSync(new URL('./backdropPixels.ts', import.meta.url), 'utf8');
+    const imported = [...source.matchAll(/\b(?:from|import)\s*\(?\s*'([^']+)'/g)].map((m) => m[1]!);
+    expect(imported.length).toBeGreaterThan(0);
+    expect(imported.filter((name) => /^(three|phaser)(\/|$)/.test(name))).toEqual([]);
+  });
+
   it.each([...BACKDROP_IDS, 'sky-a', 'backdrop-none'])('%s builds and frees cleanly', (id) => {
     const { geometries, textures, edges } = freeAll(buildBackdrop(THREE, id));
     expect(geometries).toBeGreaterThan(0);
