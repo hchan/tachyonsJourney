@@ -1649,3 +1649,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - When 3D cannot start, the title screen's stars now sit on the same deep blue as the rest of the page instead of black (high contrast stays black). (T-1950)
 - docs/THREE-BRIDGE.md now says the 3D pixel ratio steps down on slow frames (1, 0.75, 0.5) and that software drawing turns antialiasing off. (T-1973)
 - Turning high contrast on or off from the pause menu now changes a running dodge or string game at once, and in high contrast the friends not yet reached on the string have a white outline. (T-1993)
+- Turning high contrast on or off from the pause menu now changes the timing ring and spin pair games straight away. (T-1994)

@@ -2,7 +2,7 @@
 id: T-1994
 title: Timing and spin games follow high contrast mid-game
 kind: bug
-status: ready
+status: done
 chapter: all
 parent: T-1970
 priority: normal
