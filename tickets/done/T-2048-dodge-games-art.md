@@ -2,7 +2,7 @@
 id: T-2048
 title: The two dodge games get a richer sky, bigger characters and a tidier text panel
 kind: task
-status: ready
+status: done
 chapter: ch01
 parent: T-1933
 priority: high

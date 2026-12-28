@@ -1714,3 +1714,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Molly now has a burrow with a round door and a lit window to go home to, her acorn is small enough to carry, the oak stands on a grassy mound, and the cosmic string is a glowing web. (T-2052)
 - Garry and Molly are drawn larger with a light rim in their climbs, Garry's way out is shown whole, and a glow with arrows points to Molly's home while it is off screen. (T-2049)
 - In the Big Bang, the screaming Tachyon is now a whole face instead of yellow and black pieces, changes expression more gently, and is no longer dimmed by the caption's shadow. (T-2061)
+- The chapter 1 and 11 dodge games have new art with pale rims that stay easy to see behind a slimmer see-through text panel, larger characters and a progress bar along the bottom. (T-2048)

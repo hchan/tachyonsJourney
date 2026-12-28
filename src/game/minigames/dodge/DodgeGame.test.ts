@@ -13,9 +13,10 @@ vi.mock('../castGlyph', async (importOriginal) => ({
 }));
 
 const { createSceneHarness } = await import('../testing/sceneHarness');
-const { DodgeGame } = await import('./DodgeGame');
+const { BAR_Y, DodgeGame } = await import('./DodgeGame');
 const { winSparkle } = await import('../winSparkle');
 const { CAST_GLYPHS, drawCastGlyph } = await import('../castGlyph');
+const { mountMiniGameSky } = await import('../miniGameSky');
 
 const spec: MiniGameSpec = {
   id: 'ch01.game',
@@ -193,7 +194,7 @@ describe('DodgeGame colour-only cues (docs/ACCESSIBILITY.md Gap 4)', () => {
     const rec = recorder();
     (h.scene as unknown as P).gfx = rec.gfx;
     const barWidth = (): number =>
-      (rec.calls.filter((c) => c.m === 'fillRect' && c.a[0] === 240 && c.a[1] === 16).at(-1)
+      (rec.calls.filter((c) => c.m === 'fillRect' && c.a[0] === 240 && c.a[1] === BAR_Y).at(-1)
         ?.a[2] as number) ?? 0;
     h.update(16);
     const first = barWidth();
@@ -1141,6 +1142,32 @@ describe.each(['ch01.game', 'ch11.game'])(
       expect(msg.style.maxWidth).toBe('640px');
     });
 
+    it('gives up the panel room before it makes the words scroll (T-2048)', () => {
+      const { root } = start(280);
+      // Padding and lift push the block 14px up, into the mission line.
+      Object.defineProperty(root, 'offsetTop', {
+        configurable: true,
+        get: () => (root.style.padding === '0' ? 168 : 154),
+      });
+      report();
+      expect(root.style).toMatchObject({ padding: '0', maxWidth: '100%', marginBottom: '0' });
+      // With no padding, smaller corners, which do not cut into the words.
+      expect((root.style as unknown as Record<string, string>).borderRadius).toBe('4px');
+      expect(root.style.top || '').toBe('');
+      expect(root.style.overflowY || '').toBe('');
+    });
+
+    it('takes the panel room back when the words fit again (T-2048)', () => {
+      const { root } = start(134);
+      report();
+      expect(root.style).toMatchObject({ padding: '0', marginBottom: '0' });
+      measure(280);
+      play().game.scale.emit('resize');
+      flush();
+      expect(root.style).toMatchObject({ padding: '6px 10px 0', marginBottom: '8px' });
+      expect((root.style as unknown as Record<string, string>).borderRadius).toBe('16px');
+    });
+
     it('goes back to the top of the box for each new line', () => {
       const { root } = start(134);
       report();
@@ -1298,3 +1325,300 @@ describe.each(['ch01.game', 'ch11.game'])(
     });
   },
 );
+
+describe('DodgeGame art (T-2048)', () => {
+  type Call = { m: string; a: unknown[] };
+  type D = { gfx: unknown; onHighContrastChange(on: boolean): void; root: FakeNode };
+  type Art = { visible: boolean; at: number[] };
+
+  /** Starts `id` with every baked picture and every call on the live graphics recorded. */
+  function start(id: string, hc = false) {
+    h = createSceneHarness(DodgeGame, { init: { ...init, spec: { ...spec, id } } });
+    (document as unknown as { documentElement: unknown }).documentElement = {
+      getAttribute: (k: string) => (k === 'data-high-contrast' && hc ? 'true' : null),
+    };
+    const images: Art[] = [];
+    (h.scene as unknown as { add: { image(): unknown } }).add.image = () => {
+      const art: Art = { visible: true, at: [] };
+      images.push(art);
+      const image = {
+        setDisplayOrigin: () => image,
+        setAlpha: () => image,
+        setPosition: (x: number, y: number) => ((art.at = [x, y]), image),
+        setVisible: (on: boolean) => ((art.visible = on), image),
+        destroy: () => undefined,
+      };
+      return image;
+    };
+    h.create();
+    const calls: Call[] = [];
+    const proxy: unknown = new Proxy(() => proxy, {
+      get: (_t, m) =>
+        m === 'then'
+          ? undefined
+          : (...a: unknown[]) => {
+              calls.push({ m: String(m), a });
+              return proxy;
+            },
+    });
+    const s = h.scene as unknown as D & { player: { x: number; y: number } };
+    s.gfx = proxy;
+    vi.mocked(drawCastGlyph).mockClear();
+    return { s, calls, images };
+  }
+
+  it.each(['ch01.game', 'ch11.game'])(
+    '%s draws the progress bar low down, away from the sound caption',
+    (id) => {
+      const { calls } = start(id);
+      h.update(16);
+      const bars = calls.filter((c) => c.m === 'fillRect' && c.a[2] === 800);
+      expect(bars.length).toBeGreaterThan(0);
+      for (const bar of bars) expect(bar.a[1] as number).toBeGreaterThan(700);
+      h.shutdown();
+    },
+  );
+
+  it('puts the words on a see-through panel only as wide as they are', () => {
+    const { s } = start('ch01.game');
+    const style = s.root.style as unknown as Record<string, string>;
+    expect(style.cssText).toContain('width:fit-content');
+    const see = /^rgba\(\d+,\d+,\d+,0\.[1-7]\d*\)$/;
+    expect(style.background).toMatch(see);
+    s.onHighContrastChange(true);
+    expect(style.background).toMatch(see);
+    expect(style.background).toContain('rgba(0,0,0,');
+    h.shutdown();
+  });
+
+  it('draws Tachyon a little larger than the hit circle, and at true size in high contrast', () => {
+    const scales = (hc: boolean): number[] => {
+      const { calls } = start('ch11.game', hc);
+      h.update(16);
+      expect(vi.mocked(drawCastGlyph).mock.calls[0]?.[3]).toBe(PLAYER_RADIUS);
+      h.shutdown();
+      h.restore();
+      return calls.filter((c) => c.m === 'scaleCanvas').map((c) => c.a[0] as number);
+    };
+    const usual = scales(false);
+    expect(usual).toHaveLength(1);
+    expect(usual[0]).toBeGreaterThan(1);
+    expect(usual[0]).toBeLessThanOrEqual(1.2);
+    expect(scales(true)).toHaveLength(0);
+  });
+
+  it.each(['ch01.game', 'ch11.game'])(
+    '%s bakes its still scenery once, moves the halo with Tachyon and hides it in high contrast',
+    (id) => {
+      const { s, images } = start(id);
+      const count = images.length;
+      expect(count).toBeGreaterThan(1);
+      h.update(16);
+      h.update(16);
+      expect(images).toHaveLength(count);
+      expect(images.some((i) => i.at[0] === s.player.x && i.at[1] === s.player.y)).toBe(true);
+      expect(images.every((i) => i.visible)).toBe(true);
+      s.onHighContrastChange(true);
+      expect(images.some((i) => i.visible)).toBe(false);
+      s.onHighContrastChange(false);
+      expect(images.every((i) => i.visible)).toBe(true);
+      h.shutdown();
+    },
+  );
+});
+
+describe('DodgeGame contrast under the words panel (T-2048)', () => {
+  type Rgb = number[];
+  type Vec = { x: number; y: number };
+  type Shape = { colour: number; alpha: number; reach(at: Vec): number; near(at: Vec): number };
+  type C = {
+    gfx: unknown;
+    root: FakeNode;
+    player: Vec;
+    leader: Vec;
+    hazards: { x: number; y: number; r: number; speed: number }[];
+  };
+
+  const rgb = (n: number): Rgb => [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  const over = (top: Rgb, a: number, under: Rgb): Rgb =>
+    top.map((v, i) => v * a + (under[i] ?? 0) * (1 - a));
+  const luminance = (c: Rgb): number => {
+    const [r = 0, g = 0, b = 0] = c.map((v) =>
+      v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4,
+    );
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const contrast = (a: Rgb, b: Rgb): number => {
+    const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x) as [number, number];
+    return (hi + 0.05) / (lo + 0.05);
+  };
+
+  /** The shared sky's own colours: each gradient stop, bare and under each glow at its peak. */
+  function skyColours(): Rgb[] {
+    let css = '';
+    const node = () => ({
+      style: {
+        set cssText(v: string) {
+          css = v;
+        },
+      },
+      setAttribute: () => undefined,
+    });
+    const doc = {
+      body: { prepend: () => undefined },
+      head: { append: () => undefined },
+      createElement: node,
+    };
+    mountMiniGameSky(doc as unknown as Document, 'dodge');
+    const stops = [...css.matchAll(/#([0-9a-f]{6})/gi)].map((m) => rgb(parseInt(m[1]!, 16)));
+    const glows = [...css.matchAll(/rgba\((\d+),(\d+),(\d+),(0\.\d+)\)/g)];
+    expect(stops.length).toBeGreaterThan(1);
+    expect(glows.length).toBeGreaterThan(0);
+    return stops.flatMap((stop) => [
+      stop,
+      ...glows.map((m) => over([Number(m[1]), Number(m[2]), Number(m[3])], Number(m[4]), stop)),
+    ]);
+  }
+
+  /** One frame with two hazards, the smallest and the largest, and every filled shape. */
+  function frame(id: string, shownW = 1280) {
+    h = createSceneHarness(DodgeGame, { init: { ...init, spec: { ...spec, id } } });
+    h.create();
+    Object.assign((h.scene as unknown as { game: { scale: object } }).game.scale, {
+      displaySize: { width: shownW },
+    });
+    const s = h.scene as unknown as C;
+    const shapes: Shape[] = [];
+    let colour = 0;
+    let alpha = 1;
+    const far = (at: Vec, p: Vec): number => Math.hypot(p.x - at.x, p.y - at.y);
+    const points = (list: Vec[]): void => {
+      shapes.push({
+        colour,
+        alpha,
+        reach: (at) => Math.max(...list.map((p) => far(at, p))),
+        near: (at) => Math.min(...list.map((p) => far(at, p))),
+      });
+    };
+    const record: Record<string, (...a: never[]) => void> = {
+      fillStyle: (c: number, a = 1) => {
+        colour = c;
+        alpha = a;
+      },
+      fillPoints: (list: Vec[]) => points(list),
+      fillCircle: (x: number, y: number, r: number) => {
+        shapes.push({
+          colour,
+          alpha,
+          reach: (at) => far(at, { x, y }) + r,
+          near: (at) => far(at, { x, y }),
+        });
+      },
+    };
+    const proxy: unknown = new Proxy({}, { get: (_t, m) => record[String(m)] ?? (() => proxy) });
+    s.gfx = proxy;
+    s.hazards = [
+      { x: 500, y: 200, r: 20, speed: 0 },
+      { x: 700, y: 500, r: 42, speed: 0 },
+    ];
+    h.update(16);
+    const style = s.root.style as unknown as Record<string, string>;
+    const panel = /^rgba\((\d+),(\d+),(\d+),(0?\.\d+)\)$/.exec(style.background ?? '')!;
+    const tint = [Number(panel[1]), Number(panel[2]), Number(panel[3])];
+    /** The colour a child sees for `c` behind the panel. */
+    const under = (c: Rgb): Rgb => over(tint, Number(panel[4]), c);
+    return { s, shapes, under, css: style.cssText ?? '' };
+  }
+
+  /** Everything that flies, with how far its picture may reach from its centre. */
+  const flying = (s: C, id: string) => [
+    ...s.hazards.map((o) => ({ name: 'hazard ' + o.r, at: o, limit: o.r * 1.1 })),
+    { name: 'Tachyon', at: s.player, limit: PLAYER_RADIUS * 1.2 },
+    ...(id === 'ch01.game' ? [{ name: 'Tera', at: s.leader, limit: 16 * 1.6 + 0.01 }] : []),
+  ];
+
+  it.each(['ch01.game', 'ch11.game'])(
+    '%s shows the edge of all that flies at 3 to 1 or more, without growing it',
+    (id) => {
+      const { s, shapes, under } = frame(id);
+      for (const { name, at, limit } of flying(s, id)) {
+        const own = shapes.filter((p) => p.near(at) <= limit && p.reach(at) <= limit * 1.7);
+        const solid = own.filter((p) => p.alpha === 1);
+        expect(solid.length, name).toBeGreaterThan(0);
+        const edge = solid.reduce((a, b) => (b.reach(at) > a.reach(at) ? b : a));
+        expect(edge.reach(at), name).toBeLessThanOrEqual(limit);
+        for (const sky of skyColours()) {
+          // Its own glow, if it has one, lies between it and the sky.
+          const behind = own
+            .filter((p) => p.alpha < 1 && p.reach(at) >= edge.reach(at))
+            .reduce((c, p) => over(rgb(p.colour), p.alpha, c), sky);
+          expect(contrast(under(rgb(edge.colour)), under(behind)), name).toBeGreaterThanOrEqual(3);
+        }
+      }
+      h.shutdown();
+    },
+  );
+
+  it.each(['ch01.game', 'ch11.game'])(
+    '%s keeps the words at 4.5 to 1 or more over the brightest thing behind them',
+    (id) => {
+      const { shapes, under, css } = frame(id);
+      expect(css).toContain('color:#fff;');
+      const brightest = shapes
+        .map((p) => rgb(p.colour))
+        .reduce((a, b) => (luminance(b) > luminance(a) ? b : a));
+      expect(luminance(brightest)).toBeGreaterThan(0.9);
+      expect(contrast([255, 255, 255], under(brightest))).toBeGreaterThanOrEqual(4.5);
+      h.shutdown();
+    },
+  );
+
+  it.each(['ch01.game', 'ch11.game'])(
+    '%s keeps the pale rim about 2 to 3 CSS px wide in small windows too',
+    (id) => {
+      for (const shownW of [1280, 640, 480]) {
+        const { s, shapes } = frame(id, shownW);
+        for (const o of s.hazards) {
+          const [edge = 0, next = 0] = shapes
+            .filter((p) => p.alpha === 1 && p.near(o) <= o.r)
+            .map((p) => p.reach(o))
+            .sort((a, b) => b - a);
+          const css = ((edge - next) * shownW) / 1280;
+          expect(css, `${shownW}`).toBeGreaterThan(1.7);
+          expect(css, `${shownW}`).toBeLessThan(3.3);
+        }
+        h.shutdown();
+        h.restore();
+      }
+    },
+  );
+
+  it.each(['ch01.game', 'ch11.game'])(
+    '%s gives the mission line a dark halo, as pale rims fly behind it',
+    (id) => {
+      const { s } = frame(id);
+      const scene = s as unknown as { onHighContrastChange(on: boolean): void };
+      const mission = s.root.parentElement!.querySelectorAll('[data-mission]')[0]!;
+      const halo = (): string => (mission.style as unknown as Record<string, string>).textShadow!;
+      expect(halo()).toContain('#0b0e2a');
+      // High contrast has no pale rim and stays as it was, also when it changes mid-game.
+      scene.onHighContrastChange(true);
+      expect(halo()).toBe('');
+      scene.onHighContrastChange(false);
+      expect(halo()).toContain('#0b0e2a');
+      h.shutdown();
+    },
+  );
+
+  it('ch11 makes one crater of a rock much smaller than another, so it is no face', () => {
+    const { s, shapes } = frame('ch11.game');
+    for (const rock of s.hazards) {
+      const hollows = shapes
+        .filter((p) => p.colour === 0x4a445c && p.near(rock) < rock.r)
+        .map((p) => p.reach(rock) - p.near(rock));
+      expect(hollows).toHaveLength(3);
+      expect(Math.max(...hollows)).toBeGreaterThanOrEqual(2 * Math.min(...hollows));
+    }
+    h.shutdown();
+  });
+});
