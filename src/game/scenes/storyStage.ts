@@ -1,13 +1,11 @@
-import type { StagedArt, StoryLine } from '../../story/types';
+import type { StagedArt } from '../../story/types';
 import {
   getThreeHost,
   type GameLike,
   type OnceEmitterLike,
   type ThreeHost,
 } from '../../three/ThreeHost';
-import type { ChapterStage, ClearBand } from '../../three/stages/ChapterStage';
-import { CAPTION_CLEAR } from '../ui/SoundCaption';
-import { speakerName } from '../ui/speakers';
+import type { ChapterStage } from '../../three/stages/ChapterStage';
 import { webgl2Available } from '../webgl2Available';
 
 export interface StoryStageRequest {
@@ -52,78 +50,6 @@ export async function mountStoryStage(req: StoryStageRequest): Promise<ChapterSt
     }
     return undefined;
   }
-}
-
-/**
- * The part of the picture left free by the sound caption at the top and by the dialogue box at its
- * tallest for these lines, so it is the same for every line of a beat. `box` and the caption are
- * measured inside `root`, the picture-sized UI layer. Null while the box is hidden, or is the
- * portrait sheet below the picture.
- */
-export function measureClearBand(
-  box: HTMLElement,
-  root: HTMLElement,
-  lines: readonly StoryLine[],
-): ClearBand | null {
-  const height = root.clientHeight;
-  if (!height || box.offsetParent !== root) return null;
-  let top = box.offsetTop;
-  for (const line of lines) {
-    // A copy takes the same styles and wraps the same way; it is gone again before anything draws.
-    const copy = box.cloneNode(true) as HTMLElement;
-    copy.setAttribute('aria-hidden', 'true');
-    copy.style.visibility = 'hidden';
-    const speaker = copy.querySelector<HTMLElement>('.dialogue-box__speaker');
-    const text = copy.querySelector<HTMLElement>('.dialogue-box__text');
-    const name = speakerName(line.speaker);
-    if (speaker) {
-      speaker.textContent = name ?? '';
-      speaker.style.display = name === null ? 'none' : '';
-    }
-    if (text) text.textContent = line.text;
-    root.append(copy);
-    top = Math.min(top, copy.offsetTop);
-    copy.remove();
-  }
-  const caption = box.ownerDocument.createElement('div');
-  Object.assign(caption.style, {
-    position: 'absolute',
-    visibility: 'hidden',
-    height: CAPTION_CLEAR,
-  });
-  root.append(caption);
-  const captionHeight = caption.offsetHeight;
-  caption.remove();
-  return { top: captionHeight / height, bottom: top / height };
-}
-
-/**
- * Gives `apply` the free part of the picture now and again when the window or the text size
- * changes. Returns the way to stop watching.
- */
-export function watchClearBand(
-  box: HTMLElement | undefined,
-  root: HTMLElement,
-  lines: readonly StoryLine[],
-  apply: (band: ClearBand) => void,
-): () => void {
-  const view = box?.ownerDocument?.defaultView;
-  if (!box || !view) return () => {};
-  let last = '';
-  const measure = (): void => {
-    const band = measureClearBand(box, root, lines);
-    // The box changes height with every line; the free part does not.
-    const key = JSON.stringify(band);
-    if (!band || key === last) return;
-    last = key;
-    apply(band);
-  };
-  measure();
-  if (!view.ResizeObserver) return () => {};
-  const observer = new view.ResizeObserver(measure);
-  observer.observe(box);
-  observer.observe(root);
-  return () => observer.disconnect();
 }
 
 /** How long the context may stay lost before the star field takes over. */
