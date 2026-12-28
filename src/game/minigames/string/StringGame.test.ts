@@ -956,6 +956,31 @@ describe('StringGame text block over the stars and the string (T-1810)', () => {
     expect(Math.max(...game.beads) - Math.min(...game.beads)).toBeLessThan(20);
   });
 
+  it('keeps every friend, ring and all, between the mission line and a tall block', () => {
+    const game = laidOut();
+    skipOpening(h!);
+    game.layOut(246);
+    const circles: number[][] = [];
+    const proxy: unknown = new Proxy(() => proxy, {
+      get: (_t, m) =>
+        m === 'then'
+          ? undefined
+          : (...a: unknown[]) => {
+              if (m === 'strokeCircle') circles.push(a as number[]);
+              return proxy;
+            },
+    });
+    const s = h!.scene as unknown as { gfx: unknown; onHighContrastChange(on: boolean): void };
+    s.gfx = proxy;
+    s.onHighContrastChange(true);
+    for (let t = 0; t < 3000; t += 100) h!.update(100);
+    expect(circles.length).toBeGreaterThan(0);
+    for (const [, y, r] of circles) {
+      expect(y! - r!).toBeGreaterThan(136);
+      expect(y! + r!).toBeLessThan(246);
+    }
+  });
+
   it('keeps Tachyon on screen when steered up from a raised string', () => {
     const game = laidOut();
     skipOpening(h!);
@@ -2230,5 +2255,148 @@ describe('StringGame second tug highlight under reduced motion (T-1885)', () => 
       h!.create();
       expect(frames(500)).not.toContain(true);
     }
+  });
+});
+
+describe('StringGame friend sizes', () => {
+  type Call = { m: string; a: unknown[] };
+
+  /** What one painting call covers: left, top, right, bottom and how far from (0, 0). */
+  function covered({ m, a }: Call): number[][] {
+    const [x, y, w, t] = a as number[];
+    const box = (cx: number, cy: number, rx: number, ry: number): number[] => [
+      cx - rx,
+      cy - ry,
+      cx + rx,
+      cy + ry,
+      Math.hypot(cx, cy) + Math.max(rx, ry),
+    ];
+    if (m === 'fillCircle' || m === 'strokeCircle') return [box(x!, y!, w!, w!)];
+    if (m === 'fillEllipse') {
+      // Its furthest point from (0, 0), taken round the outline: a flat ellipse is not a circle.
+      const rim = Array.from({ length: 64 }, (_, i) => (i * Math.PI) / 32).map((a) =>
+        Math.hypot(x! + (w! / 2) * Math.cos(a), y! + (t! / 2) * Math.sin(a)),
+      );
+      return [[x! - w! / 2, y! - t! / 2, x! + w! / 2, y! + t! / 2, Math.max(...rim)]];
+    }
+    if (m === 'fillPoints')
+      return (a[0] as { x: number; y: number }[]).map((p) => box(p.x, p.y, 0, 0));
+    return [];
+  }
+
+  /** A built game, in high contrast so every friend has a circle round it. */
+  function built(highContrast: boolean) {
+    const calls: Call[] = [];
+    const proxy: unknown = new Proxy(() => proxy, {
+      get: (_t, m) =>
+        m === 'then'
+          ? undefined
+          : (...a: unknown[]) => {
+              calls.push({ m: String(m), a });
+              return proxy;
+            },
+    });
+    h = createSceneHarness(StringGame, { init });
+    (h.scene as unknown as { add: Record<string, unknown> }).add.graphics = () => proxy;
+    const shown = pictures(h);
+    h.create();
+    const s = h.scene as unknown as { onHighContrastChange(on: boolean): void };
+    s.onHighContrastChange(highContrast);
+
+    /** The size of each baked picture, by texture key. */
+    const baked = new Map<string, { width: number; height: number; reach: number }>();
+    let from = 0;
+    calls.forEach((call, i) => {
+      if (call.m !== 'generateTexture') return;
+      const segment = calls.slice(from, i);
+      from = i + 1;
+      const k = (segment.find((c) => c.m === 'scaleCanvas')?.a[0] as number | undefined) ?? 1;
+      const all = segment.flatMap(covered);
+      const least = (n: number): number => Math.min(...all.map((b) => b[n]!));
+      const most = (n: number): number => Math.max(...all.map((b) => b[n]!));
+      baked.set(call.a[0] as string, {
+        width: k * (most(2) - least(0)),
+        height: k * (most(3) - least(1)),
+        reach: k * most(4),
+      });
+    });
+
+    /** Each friend as drawn now: its picture and the circle round it. */
+    const friends = () => {
+      const paint = calls.slice(calls.map((c) => c.m).lastIndexOf('clear'));
+      const circles = paint.flatMap((c, i) =>
+        c.m === 'strokeCircle' ? [{ line: paint[i - 1]!.a[0] as number, a: c.a as number[] }] : [],
+      );
+      return shown.friends().map((p, i) => {
+        const art = baked.get(p.key)!;
+        const circle = circles[i];
+        return {
+          name: p.key.slice('still::string-'.length),
+          x: p.x,
+          y: p.y,
+          width: art.width * p.scale,
+          height: art.height * p.scale,
+          reach: art.reach * p.scale,
+          circle: circle && {
+            x: circle.a[0]!,
+            y: circle.a[1]!,
+            r: circle.a[2]!,
+            line: circle.line,
+          },
+        };
+      });
+    };
+    return { friends };
+  }
+
+  /** Width and height of each picture at full size before the friends grew (px). */
+  const BEFORE: Record<string, [number, number]> = {
+    'girl-tachyon': [38, 38],
+    'harry-and-helen': [45, 26],
+    garry: [38, 38],
+    'garry-green': [38, 38],
+    earth: [38, 38],
+    molly: [41.7, 39.7],
+    scientist: [38, 38],
+    ingrid: [38, 38],
+    stars: [37, 33.4],
+  };
+
+  it('draws them at least 1.4 times as large, waiting and reached', () => {
+    const game = built(false);
+    skipOpening(h!);
+    h!.update(50);
+    const [reached, ...waiting] = game.friends();
+    const least = (f: { name: string; width: number; height: number }, was: number): void => {
+      const [width, height] = BEFORE[f.name]!;
+      expect(f.width, f.name).toBeGreaterThanOrEqual(1.4 * width * was);
+      expect(f.height, f.name).toBeGreaterThanOrEqual(1.4 * height * was);
+    };
+    least(reached!, 1);
+    // A waiting friend was drawn at 13 of the 19 px its picture was painted at.
+    for (const f of waiting) least(f, 13 / 19);
+    run(h!, STRING_MAX_DURATION_MS + 2000);
+    for (const f of game.friends()) least(f, 1);
+  });
+
+  it('keeps every circle clear of its picture and of the other friends, all the way', () => {
+    const game = built(true);
+    skipOpening(h!);
+    for (let t = 0; t < STRING_MAX_DURATION_MS + 2000 && h!.results.length === 0; t += 100) {
+      h!.update(100);
+      const friends = game.friends();
+      friends.forEach((f, i) => {
+        const c = f.circle!;
+        // The picture's furthest point stays inside the line of the circle.
+        expect(f.reach, f.name).toBeLessThanOrEqual(c.r - c.line / 2 + 0.5);
+        for (const other of friends.slice(i + 1)) {
+          const o = other.circle!;
+          expect(Math.hypot(c.x - o.x, c.y - o.y), `${f.name}/${other.name}`).toBeGreaterThan(
+            c.r + o.r + (c.line + o.line) / 2,
+          );
+        }
+      });
+    }
+    expect(h!.results).toHaveLength(1);
   });
 });

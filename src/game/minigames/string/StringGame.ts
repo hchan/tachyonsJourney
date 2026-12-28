@@ -37,20 +37,29 @@ const TEXT_BACKING = 'rgba(20,30,60,0.75)';
 const MISSION_BACKING = `background:${TEXT_BACKING};border-radius:8px;padding:0 8px;box-decoration-break:clone;-webkit-box-decoration-break:clone;`;
 /** The text column: the intro's 720px at normal size, wider at large text so the block stays low. */
 const TEXT_COLUMN = 'max(720px,min(45rem,100% - 7rem - 16px))';
-/** Kept free above the text block, on top of the sway: a bead, or the line in a tug shake. */
-const STRING_CLEAR_PX = 20;
-/** How far a reached bead's ring reaches from the string. */
-const BEAD_REACH_PX = 17;
+/** The least a capped text block leaves for the string, under the mission line. */
+const CAP_CLEAR_PX = 37;
 const TACHYON_PX = 19;
 /** A friend's radius when reached with room to spare; pictures are painted at this size. */
-const FRIEND_R = 19;
-/** A friend still on the string, and a reached one with no room to rise: within BEAD_REACH_PX. */
-const FRIEND_SMALL_R = 13;
-/** How far a reached friend rises off the string, leaving a lit bead where it was. */
+const FRIEND_R = 27;
+/** A friend still on the string, and a reached one with no room to rise. */
+const FRIEND_SMALL_R = 19;
+/** Pictures with pixel positions of their own are drawn for this radius, then scaled up. */
+const DRAWN_R = 19;
+/** The ring round a friend whose picture stays inside its body. */
+const RING_R = FRIEND_R + 3;
+/** The widest ring round a friend: Molly's, outside her ears and acorn. */
+const WIDEST_RING_R = 37;
+/** How far a reached friend rises off the string at the least, leaving a lit bead where it was. */
 const FRIEND_LIFT_PX = 38;
-/** The room above the string (beyond a bead's reach) that a full rise needs. */
-const LIFT_ROOM_PX = 44;
-/** Kept between a button and the progress bar, or the ring of an end bead. */
+/** A wide ring rises this much more than its radius, so that it still clears the lit bead. */
+const THREAD_PX = 8;
+const liftFor = (ring: number): number => Math.max(FRIEND_LIFT_PX, ring + THREAD_PX);
+/** How far a friend still on the string reaches from it, ring and all. */
+const FRIEND_REACH_PX = Math.ceil((WIDEST_RING_R * FRIEND_SMALL_R) / FRIEND_R + 1.5);
+/** The room above the string (beyond that reach) that a full rise needs. */
+const LIFT_ROOM_PX = Math.ceil(liftFor(WIDEST_RING_R) + WIDEST_RING_R + 1.5) - FRIEND_REACH_PX;
+/** Kept between a button and the progress bar, or the ring of an end friend. */
 const BUTTON_GAP_PX = 8;
 /** The page's focus ring reaches this far out of a button (3px wide, 2px off it), in CSS px. */
 const RING_PX = 5;
@@ -109,13 +118,24 @@ const around = (r: number): StillBox => ({ x: -r, y: -r, width: 2 * r, height: 2
 /** A cast orb as a whole picture. */
 const orb = (look: CastLook): FriendPicture => ({
   box: around(FRIEND_R + 2),
-  ring: FRIEND_R + 4,
+  ring: RING_R,
   paint: (g) => drawCastGlyph(g, 0, 0, FRIEND_R, look),
 });
 
+/** A picture drawn for radius DRAWN_R, painted at FRIEND_R. */
+const grown =
+  (paint: StillPaint): StillPaint =>
+  (g) => {
+    g.scaleCanvas(FRIEND_R / DRAWN_R, FRIEND_R / DRAWN_R);
+    paint(g);
+  };
+
+/** Molly's ears stand above her body: she sits a little low, in the middle of her ring. */
+const MOLLY_DOWN = FRIEND_R * 0.15;
+
 /** A little Earth: sea, land and cloud, with no face. */
 const paintEarth: StillPaint = (g) => {
-  g.fillStyle(0x3f8fe0, 1).fillCircle(0, 0, FRIEND_R);
+  g.fillStyle(0x3f8fe0, 1).fillCircle(0, 0, DRAWN_R);
   g.fillStyle(0x5cc46e, 1);
   g.fillEllipse(-7, -7, 15, 11);
   g.fillEllipse(-3, -1, 9, 10);
@@ -125,7 +145,7 @@ const paintEarth: StillPaint = (g) => {
   g.fillEllipse(5, -9, 14, 5);
   g.fillEllipse(-8, 4, 12, 4);
   g.fillStyle(0xffffff, 0.2).fillCircle(-6, -7, 7);
-  g.lineStyle(2, 0xbfe2ff, 0.9).strokeCircle(0, 0, FRIEND_R - 1);
+  g.lineStyle(2, 0xbfe2ff, 0.9).strokeCircle(0, 0, DRAWN_R - 1);
 };
 
 /** A chubby five-pointed star with round tips and a small shine. */
@@ -145,39 +165,43 @@ function paintStarShape(g: Phaser.GameObjects.Graphics, x: number, y: number, r:
 
 /** A generic friendly scientist with round glasses: not a likeness of anyone. */
 const paintScientist: StillPaint = (g) => {
-  drawCastGlyph(g, 0, 0, FRIEND_R, { body: 0x7fd0c4, eyes: 2 });
-  const eyeX = FRIEND_R * 0.31;
-  const eyeY = -FRIEND_R * 0.2;
+  drawCastGlyph(g, 0, 0, DRAWN_R, { body: 0x7fd0c4, eyes: 2 });
+  const eyeX = DRAWN_R * 0.31;
+  const eyeY = -DRAWN_R * 0.2;
   g.lineStyle(1.8, 0x10163a, 1);
-  g.strokeCircle(-eyeX, eyeY, FRIEND_R * 0.29);
-  g.strokeCircle(eyeX, eyeY, FRIEND_R * 0.29);
+  g.strokeCircle(-eyeX, eyeY, DRAWN_R * 0.29);
+  g.strokeCircle(eyeX, eyeY, DRAWN_R * 0.29);
   g.fillStyle(0x10163a, 1).fillRect(-2, eyeY - 1, 4, 2);
 };
 
 const FRIENDS: Record<FriendName, FriendPicture> = {
   'girl-tachyon': orb(CAST_GLYPHS.tera),
   'harry-and-helen': {
-    box: { x: -25, y: -15, width: 50, height: 30 },
-    ring: 24,
-    paint: (g) => {
+    box: { x: -36, y: -22, width: 72, height: 44 },
+    ring: 35,
+    paint: grown((g) => {
       drawCastGlyph(g, -9.5, 0, 13, CAST_GLYPHS.harry);
       drawCastGlyph(g, 9.5, 0, 13, CAST_GLYPHS.helen);
-    },
+    }),
   },
   garry: orb(CAST_GLYPHS.garry),
   'garry-green': orb(CAST_GLYPHS['garry-green']),
-  earth: { box: around(FRIEND_R + 2), ring: FRIEND_R + 4, paint: paintEarth },
-  molly: orb(CAST_GLYPHS.molly),
-  scientist: { box: around(FRIEND_R + 2), ring: FRIEND_R + 4, paint: paintScientist },
+  earth: { box: around(FRIEND_R + 2), ring: RING_R, paint: grown(paintEarth) },
+  molly: {
+    box: { x: -32, y: -28, width: 64, height: 62 },
+    ring: WIDEST_RING_R,
+    paint: (g) => drawCastGlyph(g, 0, MOLLY_DOWN, FRIEND_R, CAST_GLYPHS.molly),
+  },
+  scientist: { box: around(FRIEND_R + 2), ring: RING_R, paint: grown(paintScientist) },
   ingrid: orb(CAST_GLYPHS.ingrid),
   stars: {
-    box: around(FRIEND_R + 3),
-    ring: FRIEND_R + 4,
-    paint: (g) => {
-      paintStarShape(g, -2, -5, 16);
-      paintStarShape(g, -11, 10, 9);
-      paintStarShape(g, 10, 9, 11);
-    },
+    box: around(FRIEND_R + 8),
+    ring: 36,
+    paint: grown((g) => {
+      paintStarShape(g, -2, -6, 16);
+      paintStarShape(g, -10, 9, 9);
+      paintStarShape(g, 9, 8, 11);
+    }),
   },
 };
 
@@ -561,7 +585,7 @@ export class StringGame extends MiniGameScene {
 
   /** 0 to 1: how much of the full rise fits under the mission line and the buttons. */
   private rise(): number {
-    const room = this.midY - this.sway - BEAD_REACH_PX - this.roofY;
+    const room = this.midY - this.sway - FRIEND_REACH_PX - this.roofY;
     return Math.max(0, Math.min(1, room / LIFT_ROOM_PX));
   }
 
@@ -580,16 +604,16 @@ export class StringGame extends MiniGameScene {
   ): void {
     const r = reached ? FRIEND_SMALL_R + (FRIEND_R - FRIEND_SMALL_R) * rise : FRIEND_SMALL_R;
     const scale = r / FRIEND_R;
-    const lift = reached ? FRIEND_LIFT_PX * rise : 0;
+    const ring = friend.ring * scale;
+    const lift = reached ? liftFor(friend.ring) * rise : 0;
     friend.image.setPosition(x, y - lift).setScale(scale);
     if (!reached) {
       if (!this.highContrast) return;
       // Just outside the picture, which covers the graphics. The reached ring is thicker and wider.
       g.lineStyle(2, 0xffffff, 1);
-      g.strokeCircle(x, y, r + 1);
+      g.strokeCircle(x, y, ring - 1);
       return;
     }
-    const ring = friend.ring * scale;
     g.lineStyle(3, 0xffffff, 1);
     g.strokeCircle(x, y - lift, ring);
     if (lift <= ring) return;
@@ -780,7 +804,7 @@ export class StringGame extends MiniGameScene {
     const room =
       overlay.clientHeight -
       BLOCK_BOTTOM_PX -
-      Math.max(missionEnd + (BEAD_REACH_PX + STRING_CLEAR_PX) * cssPx, buttonsEnd);
+      Math.max(missionEnd + CAP_CLEAR_PX * cssPx, buttonsEnd);
     // All of the block but the box: its padding and, during the tugs, the Skip button.
     const around = root.offsetHeight - box.offsetHeight - (this.blockPad - BLOCK_PAD_PX);
     const full = around + box.scrollHeight;
@@ -883,14 +907,14 @@ export class StringGame extends MiniGameScene {
     this.blockTop = Math.min(this.blockTop, top);
     if (!this.opening) this.glideTop = Math.min(this.glideTop ?? H, top);
     const missionEnd = mission ? (mission.offsetTop + mission.offsetHeight) * scale : 0;
-    const highest = missionEnd + BEAD_REACH_PX;
+    const highest = missionEnd + FRIEND_REACH_PX;
     // Like blockTop, this only moves one way, so the friends do not bob when a button changes.
     this.roofY = Math.max(
       this.roofY,
       missionEnd,
       ...this.shownButtons(overlay).map((b) => (b.offsetTop + b.offsetHeight) * scale),
     );
-    const lowest = this.blockTop - STRING_CLEAR_PX;
+    const lowest = this.blockTop - FRIEND_REACH_PX;
     // Short of room, the sway shrinks first; then the midline stops under the mission line.
     this.sway = Math.max(0, Math.min(SWAY_PX, (lowest - highest) / 2));
     this.midY = Math.max(highest, Math.min(MID_Y, lowest - this.sway));
@@ -925,7 +949,7 @@ export class StringGame extends MiniGameScene {
    * that room is kept in Hint's corner from the start and nothing moves at the win.
    */
   private stopShortOfButtons(overlay: HTMLElement, scale: number): void {
-    const stringTop = this.midY - this.sway - BEAD_REACH_PX;
+    const stringTop = this.midY - this.sway - FRIEND_REACH_PX;
     const mission = overlay.querySelectorAll<HTMLElement>('[data-mission]')[0];
     const side =
       mission && typeof getComputedStyle === 'function'
@@ -950,8 +974,8 @@ export class StringGame extends MiniGameScene {
         else this.barEnd = Math.min(this.barEnd, left - BUTTON_GAP_PX);
       }
       if (bottom <= stringTop) continue;
-      if (onLeft) this.startX = Math.max(this.startX, right + BEAD_REACH_PX + BUTTON_GAP_PX);
-      else this.endX = Math.min(this.endX, left - BEAD_REACH_PX - BUTTON_GAP_PX);
+      if (onLeft) this.startX = Math.max(this.startX, right + FRIEND_REACH_PX + BUTTON_GAP_PX);
+      else this.endX = Math.min(this.endX, left - FRIEND_REACH_PX - BUTTON_GAP_PX);
     }
   }
 
