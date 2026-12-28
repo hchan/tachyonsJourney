@@ -441,6 +441,8 @@ export class ForceGame extends MiniGameScene {
     this.art = this.paintPictures();
     this.placeField();
     this.buildDom();
+    // A closed hint leaves the focus on the Hint button.
+    this.scrollFrom('[data-hint-button]');
     this.bindInput();
     this.onTeardown(() => {
       this.tweens.killTweensOf(this.wobble);
@@ -522,7 +524,8 @@ export class ForceGame extends MiniGameScene {
       this.reveal(this.status);
       winSparkle(this, CX, this.place.y, !!this.miniInit.reducedMotion);
       this.win();
-      this.scrollFromKeepGoing();
+      // The win moved the focus to Keep going.
+      this.scrollFrom('[data-keep-going]');
       return;
     }
     this.showQuestion(`Yes! The wire is pushed ${SPOKEN[q.answer]}. `);
@@ -645,7 +648,8 @@ export class ForceGame extends MiniGameScene {
 
   /**
    * One notch of a mouse wheel is more than a small box holds, so it moves as Page Down does. A
-   * touchpad's small steps, and the wheel in a tall box, scroll as usual; Ctrl and wheel zooms.
+   * step of a line or less (a touchpad), or one that keeps a line of a tall box in view, scrolls
+   * as usual; Ctrl and wheel zooms.
    */
   private readonly scrollByWheel = (event: WheelEvent): void => {
     const text = this.textEl;
@@ -653,17 +657,17 @@ export class ForceGame extends MiniGameScene {
     // deltaMode 0 counts pixels; Firefox counts lines.
     if (event.deltaMode === 0) {
       const tallest = Math.max(0, ...this.lines(text).map((l) => l.bottom - l.top));
-      if (Math.abs(event.deltaY) <= text.clientHeight - tallest) return;
+      if (Math.abs(event.deltaY) <= Math.max(text.clientHeight - tallest, tallest)) return;
     }
     event.preventDefault();
     this.page(event.deltaY > 0 ? 1 : -1);
   };
 
-  /** A win moves the focus to Keep going, outside this game's panel: the Page keys work there too. */
-  private scrollFromKeepGoing(): void {
-    const keep = this.root?.parentElement?.querySelectorAll<HTMLElement>('[data-keep-going]')[0];
-    keep?.addEventListener('keydown', this.scrollByKey);
-    this.onTeardown(() => keep?.removeEventListener('keydown', this.scrollByKey));
+  /** The Page keys work on a button outside this game's panel too, one the base puts on the stage. */
+  private scrollFrom(selector: string): void {
+    const button = this.root?.parentElement?.querySelectorAll<HTMLElement>(selector)[0];
+    button?.addEventListener('keydown', this.scrollByKey);
+    this.onTeardown(() => button?.removeEventListener('keydown', this.scrollByKey));
   }
 
   /** Focus a button without moving the text the child is reading. */

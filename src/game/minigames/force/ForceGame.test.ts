@@ -1437,6 +1437,58 @@ describe('ForceGame', () => {
       expect(wheel(100)).toBe(true);
     });
 
+    it("lets a touchpad's small steps scroll a one-line box as usual", () => {
+      start();
+      lines(28);
+      for (let i = 0; i < 20; i++) {
+        expect(wheel(4)).toBe(false);
+        expect(wheel(-4)).toBe(false);
+      }
+      expect(wheel(28)).toBe(false);
+      expect(at()).toBe(0);
+      expect(wheel(100)).toBe(true);
+      expect(at()).toBe(30);
+      expect(wheel(120)).toBe(true);
+      expect(at()).toBe(60);
+      expect(wheel(-100)).toBe(true);
+      expect(at()).toBe(30);
+    });
+
+    it('skips no line from a part-way scroll position', () => {
+      start();
+      for (const client of [28, 90]) {
+        lines(client, 8);
+        const max = 8 * 30 - client;
+        const whole = (top: number, from: number): boolean =>
+          top >= from - 1 && top + 28 <= from + client + 1;
+        const tops = Array.from({ length: 8 }, (_, i) => i * 30);
+        for (let from = 0; from <= max; from++)
+          for (const key of ['PageDown', 'PageUp']) {
+            Object.assign(text(), { scrollTop: from });
+            press(dirBtn('up'), key);
+            // Every line passed over was whole in the box before or is now.
+            const passed = tops.filter((t) => t > Math.min(from, at()) && t < Math.max(from, at()));
+            expect(passed.filter((t) => !whole(t, from) && !whole(t, at()))).toEqual([]);
+          }
+      }
+    });
+
+    it('works from the Hint button, where the focus goes when the hint closes', () => {
+      start();
+      const hint = find('data-hint-button');
+      h!.click(hint);
+      h!.click(nodes().find((n) => n.textContent === 'Close')!);
+      expect(document.activeElement).toBe(hint);
+      lines(300);
+      expect(press(hint, 'PageDown')).toBe(false);
+      lines(28);
+      expect(press(hint, 'PageDown')).toBe(true);
+      expect(at()).toBe(30);
+      expect(press(hint, 'PageUp')).toBe(true);
+      expect(at()).toBe(0);
+      expect(document.activeElement).toBe(hint);
+    });
+
     it('works from Keep going after a win', () => {
       start();
       answers().forEach(pick);
@@ -1453,6 +1505,8 @@ describe('ForceGame', () => {
         if (restart) h!.create();
         const root = find('data-force-ui');
         const box = text();
+        const hint = find('data-hint-button');
+        const hintOwn = hint.listeners['keydown']!.length;
         expect(root.listeners['keydown']).toHaveLength(1);
         expect(box.listeners['wheel']).toHaveLength(1);
         answers().forEach(pick);
@@ -1461,7 +1515,8 @@ describe('ForceGame', () => {
         h!.shutdown();
         expect(root.listeners['keydown']).toHaveLength(0);
         expect(box.listeners['wheel']).toHaveLength(0);
-        // The base's own listener stays on its button, which is gone with it.
+        // The base's own listeners stay on its buttons, which are gone with them.
+        expect(hint.listeners['keydown']).toHaveLength(hintOwn - 1);
         expect(keep.listeners['keydown']).toHaveLength(own - 1);
       }
     });
