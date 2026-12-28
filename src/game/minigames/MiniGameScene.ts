@@ -279,6 +279,25 @@ export abstract class MiniGameScene extends Phaser.Scene {
     this.mountMission();
     this.mountHintButton();
     this.build();
+    this.watchHighContrast();
+  }
+
+  /** Calls onHighContrastChange when the page's high-contrast attribute changes value. */
+  private watchHighContrast(): void {
+    // Unit tests may run without a MutationObserver or a documentElement; every browser has both.
+    if (typeof MutationObserver === 'undefined') return;
+    const root = document.documentElement as HTMLElement | undefined;
+    if (!root) return;
+    const read = (): boolean => root.getAttribute('data-high-contrast') === 'true';
+    let on = read();
+    // The attribute is rewritten on every settings change: compare, so only a change counts.
+    const watch = new MutationObserver(() => {
+      if (read() === on) return;
+      on = !on;
+      this.onHighContrastChange(on);
+    });
+    watch.observe(root, { attributeFilter: ['data-high-contrast'] });
+    this.cleanups.push(() => watch.disconnect());
   }
 
   /**
@@ -426,6 +445,19 @@ export abstract class MiniGameScene extends Phaser.Scene {
 
   /** Called when the reduced-motion setting changes mid-scene. No-op by default. */
   protected onReducedMotionChange(on: boolean): void {
+    void on;
+  }
+
+  /**
+   * Called when `data-high-contrast` on the page turns on or off while the scene is up. It is watched
+   * from just after `build()`, and never called for the starting value: `build()` reads that itself.
+   *
+   * The settings are reached through the Menu, which pauses the scene, so an override must repaint at
+   * once: no `update()` runs, and the scene's timers and tweens stand still. The game may also be won
+   * already, with the finished picture still on screen. Do not restart or rebuild the scene: `build()`
+   * resets the child's progress. No-op by default.
+   */
+  protected onHighContrastChange(on: boolean): void {
     void on;
   }
 

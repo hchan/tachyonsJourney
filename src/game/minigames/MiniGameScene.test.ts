@@ -419,6 +419,160 @@ describe('live reduced-motion hook', () => {
   });
 });
 
+describe('live high-contrast hook (T-1992)', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  interface Watch {
+    target: unknown;
+    options: MutationObserverInit;
+    fire: () => void;
+  }
+
+  interface Scene {
+    init(d: unknown): void;
+    create(): void;
+    win(): void;
+    calls: boolean[];
+  }
+
+  /** `start` is the attribute as the page has it when the scene starts. */
+  function boot(start: string | null, without?: 'MutationObserver' | 'documentElement') {
+    const watching = new Set<Watch>();
+    const attrs: Record<string, string> = {};
+    if (start !== null) attrs['data-high-contrast'] = start;
+    // As the real observer: every write of a watched attribute reports, the same value too.
+    const root = {
+      getAttribute: (k: string): string | null => attrs[k] ?? null,
+      setAttribute: (k: string, v: string): void => {
+        attrs[k] = v;
+        for (const w of [...watching])
+          if (w.target === root && w.options.attributeFilter?.includes(k)) w.fire();
+      },
+    };
+    class Observer {
+      private watch: Watch | undefined;
+      constructor(private readonly fire: () => void) {}
+      observe(target: unknown, options: MutationObserverInit): void {
+        this.watch = { target, options, fire: this.fire };
+        watching.add(this.watch);
+      }
+      disconnect(): void {
+        if (this.watch) watching.delete(this.watch);
+      }
+    }
+    const mk = () => ({
+      style: {},
+      textContent: '',
+      focus() {},
+      appendChild() {},
+      addEventListener() {},
+      setAttribute() {},
+      remove() {},
+    });
+    vi.stubGlobal('document', {
+      createElement: mk,
+      ...(without === 'documentElement' ? {} : { documentElement: root }),
+    });
+    vi.stubGlobal('window', {});
+    if (without !== 'MutationObserver') vi.stubGlobal('MutationObserver', Observer);
+    let shutdown: (() => void) | undefined;
+    /** How many observers were up while the game built itself. */
+    const atBuild: number[] = [];
+    class Probe extends (MiniGameScene as unknown as new () => Record<string, unknown>) {
+      calls: boolean[] = [];
+      build(): void {
+        atBuild.push(watching.size);
+      }
+      resetAttempt(): void {}
+      onHighContrastChange(on: boolean): void {
+        this.calls.push(on);
+      }
+    }
+    const scene = Object.assign(new Probe(), {
+      game: { events: { emit: () => {} }, canvas: {}, scale: {} },
+      events: {
+        once: (e: string, f: () => void) => {
+          if (e === 'shutdown') shutdown = f;
+        },
+        off: () => {},
+        emit: () => {},
+      },
+      registry: { get: () => undefined, events: { on() {}, off() {} } },
+      time: { removeAllEvents: () => {} },
+      tweens: { killAll: () => {} },
+    }) as unknown as Scene;
+    return {
+      scene,
+      watching,
+      atBuild,
+      init: () => scene.init({ init }),
+      start: () => {
+        scene.init({ init });
+        scene.create();
+      },
+      shutdown: () => shutdown?.(),
+      write: (v: 'true' | 'false') => root.setAttribute('data-high-contrast', v),
+    };
+  }
+
+  it.each([null, 'false', 'true'])(
+    'calls the hook once per change and not for a rewrite, starting at %s',
+    (start) => {
+      const t = boot(start);
+      t.start();
+      const was = start === 'true';
+      t.write(was ? 'true' : 'false');
+      expect(t.scene.calls).toEqual([]);
+      t.write(was ? 'false' : 'true');
+      t.write(was ? 'false' : 'true');
+      expect(t.scene.calls).toEqual([!was]);
+      t.write(was ? 'true' : 'false');
+      t.write(was ? 'true' : 'false');
+      expect(t.scene.calls).toEqual([!was, was]);
+    },
+  );
+
+  it('watches only that attribute, from after build(), and still reports once won', () => {
+    const t = boot('false');
+    t.start();
+    expect(t.atBuild).toEqual([0]);
+    expect([...t.watching].map((w) => w.options)).toEqual([
+      { attributeFilter: ['data-high-contrast'] },
+    ]);
+    t.scene.win();
+    t.write('true');
+    expect(t.scene.calls).toEqual([true]);
+  });
+
+  it('leaves no observer after shutdown, and only one after a start again', () => {
+    const t = boot('false');
+    for (let run = 0; run < 2; run++) {
+      t.start();
+      expect(t.watching.size).toBe(1);
+      t.shutdown();
+      expect(t.watching.size).toBe(0);
+    }
+    // Started again with no shutdown first.
+    t.start();
+    t.init();
+    expect(t.watching.size).toBe(0);
+    t.scene.create();
+    t.start();
+    expect(t.watching.size).toBe(1);
+    t.write('true');
+    expect(t.scene.calls).toEqual([true]);
+    t.shutdown();
+    expect(t.watching.size).toBe(0);
+  });
+
+  it.each(['MutationObserver', 'documentElement'] as const)('starts without %s', (without) => {
+    const t = boot('false', without);
+    expect(() => t.start()).not.toThrow();
+    expect(t.watching.size).toBe(0);
+    expect(() => t.shutdown()).not.toThrow();
+  });
+});
+
 describe('persistent mission line', () => {
   afterEach(() => vi.unstubAllGlobals());
   it('mounts one [data-mission] node, keeps it after a miss, removes it on shutdown', () => {
