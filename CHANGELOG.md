@@ -1748,3 +1748,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Removed the chapter 12 wormhole flash that never drew anything; the game looks the same. (T-2091)
 - In a tiny window with the largest text, the string game now keeps the string and Tachyon in view, with a one-line text box and a shorter Skip button beside it. (T-2081)
 - In small windows with the largest text, sound captions no longer hide the heart in the last chapter's wormhole. (T-2055)
+- In small windows, the two friends tugging the string in the last chapter now sit above the mission line instead of over its words. (T-2093)
