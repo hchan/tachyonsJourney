@@ -182,11 +182,15 @@ describe('ch06 horizon wording', () => {
     expect(WIN_LINE).toBe('Tachyon swung free, well away from the horizon! Phew ...');
     const g = ch06.miniGame;
     expect(g.howToPlay).toBe(
-      'In this game, Tachyon circles on an oval path. Each time he is as far out as he goes, tap or press Space; three good taps set him free!',
+      'In this game, Tachyon circles on an oval path. When he is on the lit path at the far end, tap or press Space; three good taps set him free!',
     );
     expect(g.howToPlay).toContain('three good taps');
     expect(g.hint.split(/\s+/).length).toBeLessThanOrEqual(30);
     expect(g.mission).toContain('the edge of no return');
+    const escape = ch06.beats.find((b) => b.id === 'ch06.escape');
+    expect(escape?.lines[0]?.text).toBe(
+      'Nothing leaves a real black hole, not even light. But our story is a what-if: Tachyon is faster than light, so he swung free.',
+    );
     const fact = ch06.facts.find((f) => f.id === 'ch06.fact.black-hole');
     expect(fact?.body).toContain('event horizon');
     expect(fact?.tag).toBe('established');

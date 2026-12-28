@@ -75,7 +75,7 @@ The `howToPlay` string each chapter shows before its mini-game (data in `src/sto
 | ch04 | Pick Garry out by his colour: green. Click or tap him, or press his number key. Garry is also the only star-shaped particle. |
 | ch04 (barcode) | Each star shows dark lines in its light. Pick the elements (kinds of atom) that make those lines, with a click, a tap or keys 1 to 4. Then press Check or Enter. |
 | ch05 | Move left and right to stay in the just-right zone, not too hot and not too cold. Hold the left or right arrow key, or press the on-screen buttons. |
-| ch06 | In this game, Tachyon circles on an oval path. Each time he is as far out as he goes, tap or press Space; three good taps set him free! |
+| ch06 | In this game, Tachyon circles on an oval path. When he is on the lit path at the far end, tap or press Space; three good taps set him free! |
 | ch07 | Heavy, fast things push hard. Scientists call this momentum, the oomph of something moving. Drag back and let go to nudge Earth. Or pick a strength with the arrow keys, then press Space or Shoot. |
 | ch08 | Carry the acorn home. Arrow keys move, Space jumps. On a touch screen, tap the buttons. |
 | ch08 (fossils) | Pick a fossil card, then pick its rock layer, with the oldest at the bottom. Tap or click, or use the arrow keys to move and Enter to pick. |

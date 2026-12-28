@@ -185,7 +185,7 @@ export function forceProgressLine(found: number, total: number): string {
 
 /** Timing Ring sentences. */
 export function timingOnTimeLine(onTime: number, total: number): string {
-  return `On time! ${onTime} of ${total}. The ring gets smaller.`;
+  return `On time! ${onTime} of ${total}. The lit path gets shorter.`;
 }
 
 export function timingProgressLine(onTime: number, total: number): string {
