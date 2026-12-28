@@ -1050,14 +1050,69 @@ describe('WormholeScene sound caption place (T-2055)', () => {
       '640x360 with the largest text',
       { width: 640, height: 360, story: [207, 110], line: 69, link: linkAt(640, 360) },
     ],
-    ['no room under the story caption', { ...SMALL_MAX, story: [73, 171] }],
-    ['no room beside the Privacy link', { ...SMALL_MAX, width: 340, link: linkAt(340, 270) }],
+    // 12px under the story words, or 11px letters beside the link: too little even for a small line.
+    ['no room under the story caption', { ...SMALL_MAX, story: [73, 185] }],
+    ['no room beside the Privacy link', { ...SMALL_MAX, width: 280, link: linkAt(280, 270) }],
   ] as [string, Page][])('it stays centred: %s', (_name, page) => {
     const t = onPage(page);
     t.start();
     t.scene.update(0, m.HEART_START_MS + m.HEART_FORM_MS);
     expect(t.rules()).toEqual([]);
   });
+
+  // Very small stages with the largest text, as Chrome measured them (T-2094). The story words
+  // start above the stage, or near its top, and end 12% above its bottom.
+  it.each([
+    [
+      '320x180: smaller letters beside the link',
+      // The centred line ends above the heart here, but lies across the story words.
+      { width: 320, height: 180, story: [-62, 220], line: 61, link: linkAt(320, 180) },
+      { font: 14, bottom: 2, shift: 47 },
+    ],
+    [
+      '384x216',
+      { width: 384, height: 216, story: [25, 165], line: 69, link: linkAt(384, 216) },
+      { font: 16, bottom: 3, shift: 30 },
+    ],
+    [
+      '400x225',
+      { width: 400, height: 225, story: [33, 165], line: 69, link: linkAt(400, 225) },
+      { font: 16, bottom: 4, shift: 22 },
+    ],
+    [
+      'a 340x270 window',
+      // Its stage is 191 tall, 39 down the window.
+      { width: 340, height: 191, story: [-52, 220], line: 61, link: linkAt(340, 231) },
+      { font: 15, bottom: 2, shift: 44 },
+    ],
+  ] as [string, Page, { font: number; bottom: number; shift: number }][])(
+    'goes under the story words in a very small stage: %s',
+    (_name, page, want) => {
+      const t = onPage(page);
+      t.start();
+      t.scene.update(0, m.HEART_START_MS + m.HEART_FORM_MS);
+      expect(t.rules()).toHaveLength(1);
+      const rule = t.rules()[0]!;
+      for (const part of [
+        `font-size:${want.font}px !important`,
+        `bottom:${want.bottom}px !important`,
+        `left:calc(50% - ${want.shift}px) !important`,
+        'padding:1px 4px !important',
+        'white-space:nowrap !important',
+      ])
+        expect(rule).toContain(part);
+      // The line is under the story words, inside the stage and left of the Privacy link.
+      const tall = want.font * 1.2 + 2;
+      const wide = ((LONGEST_WIDTH - 16) * want.font) / 16 + 8;
+      const left = page.width / 2 - want.shift - wide / 2;
+      expect(page.height - want.bottom - tall).toBeGreaterThanOrEqual(page.story[0] + page.story[1]);
+      expect(left).toBeGreaterThanOrEqual(0);
+      expect(left + wide).toBeLessThanOrEqual(page.link!.left);
+      t.shutdown();
+      expect(t.rules()).toEqual([]);
+      expect(t.probes()).toEqual([]);
+    },
+  );
 
   it('moves left of the Privacy link where a line in the middle would meet it', () => {
     const t = onPage({ ...SMALL_MAX, width: 420, link: linkAt(420, 270) });

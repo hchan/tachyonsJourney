@@ -60,18 +60,41 @@ const GOLDEN_ANGLE = 2.39996;
 /** The sound caption at the bottom of the stage: its letters, box and edge, in CSS pixels. */
 const LOW_FONT = 16;
 const LOW_PAD = 2;
+const LOW_SIDE = 8;
 const LOW_EDGE = 4;
 const LOW_LINE = LOW_FONT * 1.2 + LOW_PAD * 2;
+/** A very small stage takes a thinner box and, if it must, smaller letters (T-2094). */
+const TIGHT_PAD = 1;
+const TIGHT_SIDE = 4;
+/** The size the caption has there with normal text. */
+const TIGHT_FONT_MIN = 12;
 const LONGEST_CUE_CAPTION = WORMHOLE_CUES.map((c) => c.caption).reduce((a, b) =>
   b.length > a.length ? b : a,
 );
 
-/** Puts the sound caption on one line at the bottom, `shift` pixels left of the middle. */
-const lowCaptionCss = (shift: number): string =>
-  '.ui-root > .sound-caption{top:auto !important;right:auto !important;' +
-  `bottom:${LOW_EDGE}px !important;left:calc(50% - ${shift}px) !important;` +
-  'transform:translateX(-50%) !important;max-width:none !important;white-space:nowrap !important;' +
-  `font-size:${LOW_FONT}px !important;padding:${LOW_PAD}px 8px !important;}`;
+/** A one-line sound caption box at the bottom of the stage, in CSS pixels. */
+interface LowLine {
+  font: number;
+  pad: number;
+  side: number;
+  /** The gap below it. */
+  edge: number;
+  width: number;
+}
+
+/**
+ * Puts the sound caption on that line, in the middle of a `stageWidth` wide stage, or left of it by
+ * as much as it takes to stay `taken` pixels clear of the right edge.
+ */
+function lowCaptionCss(line: LowLine, stageWidth: number, taken: number): string {
+  const shift = Math.ceil(Math.max(0, line.width / 2 + taken - stageWidth / 2));
+  return (
+    '.ui-root > .sound-caption{top:auto !important;right:auto !important;' +
+    `bottom:${line.edge}px !important;left:calc(50% - ${shift}px) !important;` +
+    'transform:translateX(-50%) !important;max-width:none !important;white-space:nowrap !important;' +
+    `font-size:${line.font}px !important;padding:${line.pad}px ${line.side}px !important;}`
+  );
+}
 
 /** 0 before the heart starts forming, 1 once formed; smooth in between. Pure, time-based. */
 export function heartProgress(elapsedMs: number): number {
@@ -283,8 +306,8 @@ interface Layout {
   /** Middle and height of the dimmed patch behind the caption. */
   shadeY: number;
   shadeHeight: number;
-  /** The sound caption's place at the bottom (see `lowCaption`), or null for its own place. */
-  soundShift: number | null;
+  /** The rule that puts the sound caption at the bottom (see `lowCaption`), or null. */
+  soundCss: string | null;
 }
 
 /** The still pictures of one run of the scene. */
@@ -538,36 +561,55 @@ export class WormholeScene extends Phaser.Scene {
       shadeY: captionTop + captionHeight / 2,
       shadeHeight: captionHeight * 1.5 + DESIGN_HEIGHT * 0.11,
       // 0.78: the heart's top, at the height of its pulse.
-      soundShift: this.lowCaption(cy - heart * 0.78),
+      soundCss: this.lowCaption(cy - heart * 0.78),
     };
   }
 
   /**
-   * Where the sound caption goes (T-2055). Null leaves it centred at the top: wherever that line
-   * ends above the heart, or no line fits at the bottom. A number puts it at the bottom, that many
-   * CSS pixels left of the middle so that it misses the Privacy link.
+   * The rule for where the sound caption goes (T-2055). Null leaves it centred at the top: wherever
+   * that line ends above the heart and the story words, or no line fits at the bottom. The bottom
+   * line stays left of the Privacy link, and in a very small stage it is smaller (T-2094).
    */
-  private lowCaption(heartTop: number): number | null {
+  private lowCaption(heartTop: number): string | null {
     const parent = this.uiParent;
     const width = parent?.clientWidth;
     const height = parent?.clientHeight;
     if (!parent || !width || !height) return null;
     const probe = (this.captionProbe ??= this.createCaptionProbe(parent));
+    const storyTop = this.caption?.offsetTop ?? height;
+    const storyEnd = this.caption ? storyTop + this.caption.offsetHeight : 0;
     // The probe ends where the centred line ends.
-    if (probe.offsetHeight <= (heartTop / DESIGN_HEIGHT) * height) return null;
+    if (probe.offsetHeight <= Math.min((heartTop / DESIGN_HEIGHT) * height, storyTop)) return null;
     // The story caption must leave room for the line under it.
-    const storyEnd = this.caption ? this.caption.offsetTop + this.caption.offsetHeight : 0;
-    if (height - storyEnd < LOW_LINE + LOW_EDGE) return null;
+    const room = height - storyEnd;
     // The Privacy link is fixed to the window's corner and can reach into the stage.
     const stage = parent.getBoundingClientRect();
     const link = document.getElementById('privacy-link')?.getBoundingClientRect();
-    const taken =
-      link && link.top < stage.bottom - LOW_EDGE && link.bottom > stage.bottom - LOW_EDGE - LOW_LINE
+    const taken = (tall: number, edge: number): number =>
+      link && link.top < stage.bottom - edge && link.bottom > stage.bottom - edge - tall
         ? Math.max(0, stage.right - link.left + LOW_EDGE)
         : 0;
     const wide = probe.offsetWidth;
-    if (wide + taken > width) return null;
-    return Math.ceil(Math.max(0, wide / 2 + taken - width / 2));
+    const usual = { font: LOW_FONT, pad: LOW_PAD, side: LOW_SIDE, edge: LOW_EDGE, width: wide };
+    const beside = taken(LOW_LINE, LOW_EDGE);
+    if (room >= LOW_LINE + LOW_EDGE && wide + beside <= width) {
+      return lowCaptionCss(usual, width, beside);
+    }
+    // A thinner box, with a pixel to spare for the page's whole-pixel measures.
+    const highest = Math.min(LOW_FONT, Math.floor((room - TIGHT_PAD * 2 - 1) / 1.2));
+    const clear = taken(highest * 1.2 + TIGHT_PAD * 2, 0);
+    const letters = wide - LOW_SIDE * 2;
+    const widest = Math.floor(((width - clear - TIGHT_SIDE * 2) * LOW_FONT) / letters);
+    const font = Math.min(highest, widest);
+    if (font < TIGHT_FONT_MIN) return null;
+    const tight = {
+      font,
+      pad: TIGHT_PAD,
+      side: TIGHT_SIDE,
+      edge: Math.min(LOW_EDGE, Math.floor(room - font * 1.2 - TIGHT_PAD * 2) - 1),
+      width: (letters * font) / LOW_FONT + TIGHT_SIDE * 2,
+    };
+    return lowCaptionCss(tight, width, clear);
   }
 
   /**
@@ -591,15 +633,15 @@ export class WormholeScene extends Phaser.Scene {
       fontFamily: bodyFontStack(),
       fontSize: `${LOW_FONT}px`,
       lineHeight: '1.2',
-      padding: `${LOW_PAD}px 8px`,
+      padding: `${LOW_PAD}px ${LOW_SIDE}px`,
     });
     parent.append(probe);
     return probe;
   }
 
   /** Adds, changes or takes back the rule that puts the sound caption at the bottom. */
-  private placeCaption(shift: number | null): void {
-    if (shift === null) {
+  private placeCaption(css: string | null): void {
+    if (css === null) {
       this.captionRule?.remove();
       this.captionRule = undefined;
       return;
@@ -608,7 +650,6 @@ export class WormholeScene extends Phaser.Scene {
       this.captionRule = document.createElement('style');
       this.uiParent?.append(this.captionRule);
     }
-    const css = lowCaptionCss(shift);
     if (this.captionRule.textContent !== css) this.captionRule.textContent = css;
   }
 
@@ -618,7 +659,7 @@ export class WormholeScene extends Phaser.Scene {
     if (!art) return;
     const at = this.layout();
     this.drawnLayout = JSON.stringify(at);
-    this.placeCaption(at.soundShift);
+    this.placeCaption(at.soundCss);
     const { cx, cy, reach } = at;
     const still = this.reduced;
     const moving = still ? 0 : atMs;
