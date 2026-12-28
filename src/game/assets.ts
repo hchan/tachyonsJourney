@@ -6,7 +6,6 @@
 
 export const IMAGE_KEYS = ['redBall', 'blueBall'] as const;
 export const SPRITESHEET_KEYS = ['tachyonWatching', 'tachyonScreaming'] as const;
-export const FONT_KEYS = [] as const;
 
 export type ImageKey = (typeof IMAGE_KEYS)[number];
 export type SpritesheetKey = (typeof SPRITESHEET_KEYS)[number];
@@ -41,15 +40,11 @@ export const SPRITESHEETS: Record<SpritesheetKey, SpritesheetAsset> = {
 /** No audio files ship: sound is made in code (src/core/audio). Dropped unlicensed files: T-0092. */
 export const AUDIO: Readonly<Record<string, string>> = {};
 
-/** No font files ship: text uses fonts the system already has (src/game/ui/fonts.ts). */
-export const FONTS: Readonly<Record<string, string>> = {};
-
 /** Every manifest path, for tests and preloaders. */
 export function allAssetPaths(): string[] {
   return [
     ...Object.values(IMAGES),
     ...Object.values(SPRITESHEETS).map((s) => s.path),
     ...Object.values(AUDIO),
-    ...Object.values(FONTS),
   ];
 }
