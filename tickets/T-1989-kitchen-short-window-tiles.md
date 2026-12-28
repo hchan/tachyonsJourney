@@ -2,13 +2,14 @@
 id: T-1989
 title: Show a whole Star Kitchen tile at 480x270 with the largest text
 kind: bug
-status: draft
+status: ready
 chapter: ch02
 parent: T-1933
 priority: low
 size: S
 model: sonnet
 depends: [T-1983]
+files: [src/game/minigames/kitchen/StarKitchenGame.ts, src/game/minigames/kitchen/StarKitchenGame.test.ts]
 ---
 
 ## Goal

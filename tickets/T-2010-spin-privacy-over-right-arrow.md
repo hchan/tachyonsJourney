@@ -2,7 +2,7 @@
 id: T-2010
 title: The Privacy link stays off the spin pair game's right arrow button in a 480x270 window
 kind: bug
-status: draft
+status: ready
 chapter: ch01
 parent: none
 priority: normal
