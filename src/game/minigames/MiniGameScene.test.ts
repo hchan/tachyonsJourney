@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { MiniGameInit, MiniGameResult, MiniGameSpec } from '../../story/types';
+import type { FakeNode } from './testing/sceneHarness';
 
 vi.mock('phaser', () => ({
   default: { Scene: class {}, Scenes: { Events: { SHUTDOWN: 'shutdown', DESTROY: 'destroy' } } },
@@ -1548,7 +1549,9 @@ describe('created behind an open dialog (T-2036)', () => {
   });
 
   /** The page's elements: `focus()` sits on the prototype, as in a browser. */
-  function boot(opts: { dialog?: boolean; winsInBuild?: boolean; throws?: boolean } = {}) {
+  function boot(
+    opts: { dialog?: boolean; winsInBuild?: boolean; throws?: boolean; host?: object } = {},
+  ) {
     const doc = {
       activeElement: null as unknown,
       createElement: (tag: string): FakeElement => new FakeElement(tag),
@@ -1611,7 +1614,7 @@ describe('created behind an open dialog (T-2036)', () => {
       resetAttempt(): void {}
     }
     const scene = Object.assign(new Probe(), {
-      game: { events: { emit: () => {} }, canvas: {}, scale: {} },
+      game: { events: { emit: () => {} }, canvas: { parentElement: opts.host }, scale: {} },
       events: {
         once: (e: string, f: () => void) => {
           if (e === 'shutdown') shutdown = f;
@@ -1717,6 +1720,35 @@ describe('created behind an open dialog (T-2036)', () => {
     expect(() => t.start()).toThrow('broken game');
     expect(t.restored()).toBe(true);
     expect(t.watching.size).toBe(0);
+  });
+
+  it('shields the game box from presses beside a dialog, once over restarts (T-2077)', () => {
+    const marks = new Set<string>();
+    const listeners = new Set<unknown>();
+    const t = boot({
+      dialog: false,
+      host: {
+        setAttribute: (k: string) => void marks.add(k),
+        removeAttribute: (k: string) => void marks.delete(k),
+        addEventListener: (_type: string, f: unknown) => void listeners.add(f),
+        removeEventListener: (_type: string, f: unknown) => void listeners.delete(f),
+        querySelector: () => null,
+      },
+    });
+    for (let run = 0; run < 2; run++) {
+      t.start();
+      expect([...marks]).toEqual(['data-dialog-shield']);
+      expect(listeners.size).toBe(1);
+      t.shutdown();
+      expect(marks.size).toBe(0);
+      expect(listeners.size).toBe(0);
+    }
+    // Started again with no shutdown first.
+    t.start();
+    t.start();
+    expect(listeners.size).toBe(1);
+    t.shutdown();
+    expect(listeners.size).toBe(0);
   });
 
   it('with no dialog open the game takes the focus at once, with focus() untouched', () => {
@@ -1992,5 +2024,48 @@ describe('a game that loads behind the real Menu (T-2041)', () => {
     await t.settle();
     t.shutdown();
     expect(t.keyListeners()).toBe(before);
+  });
+});
+
+describe('the dialog shield on the shared harness (T-2084)', () => {
+  class Probe extends (MiniGameScene as unknown as new () => object) {
+    build(): void {}
+    resetAttempt(): void {}
+  }
+
+  it('marks the game box on create and leaves nothing on it after shutdown and two restarts', async () => {
+    const { createSceneHarness } = await import('./testing/sceneHarness');
+    const h = createSceneHarness(Probe, { init });
+    try {
+      const box = (h.scene as unknown as { game: { canvas: { parentElement: FakeNode } } }).game
+        .canvas.parentElement;
+      /** A press on the sheet lands on the game box itself; says whether it was cancelled. */
+      const press = (): boolean => {
+        let cancelled = false;
+        const e = { target: box, preventDefault: () => (cancelled = true) };
+        for (const fn of box.listeners['pointerdown'] ?? []) fn(e);
+        return cancelled;
+      };
+      const dialog = document.createElement('div') as unknown as FakeNode;
+      dialog.setAttribute('aria-modal', 'true');
+
+      for (let run = 0; run < 3; run++) {
+        h.create();
+        expect(box.attrs['data-dialog-shield']).toBe('');
+        expect(box.listeners['pointerdown']).toHaveLength(1);
+        expect(press()).toBe(false);
+        box.append(dialog);
+        expect(press()).toBe(true);
+        dialog.hidden = true;
+        expect(press()).toBe(false);
+        dialog.hidden = false;
+        dialog.remove();
+        h.shutdown();
+        expect(box.attrs['data-dialog-shield']).toBeUndefined();
+        expect(box.listeners['pointerdown']).toHaveLength(0);
+      }
+    } finally {
+      h.restore();
+    }
   });
 });
