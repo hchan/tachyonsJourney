@@ -398,7 +398,7 @@ describe('StringStage at the largest Text size', () => {
   });
 });
 
-describe('StringStage at large and huge Text size in a small window', () => {
+describe('StringStage in a small window', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
   });
@@ -466,6 +466,70 @@ describe('StringStage at large and huge Text size in a small window', () => {
     }
   }
 
+  /** The lowest point of the string in design px, where the camera draws it. */
+  const threadBottom = (stage: StringStage): number => {
+    stage.scene.updateMatrixWorld();
+    stage.camera.updateMatrixWorld();
+    const p = line(stage).geometry.getAttribute('position');
+    const at = new THREE.Vector3();
+    return Math.max(
+      ...Array.from({ length: p.count }, (_, i) => {
+        line(stage).localToWorld(at.fromBufferAttribute(p, i)).project(stage.camera);
+        return (1 - at.y) * 360;
+      }),
+    );
+  };
+
+  /**
+   * Normal text: the line is one row, 298 CSS px wide from 36 px down, in every window from 480
+   * wide. At 480 it reaches both faces where they usually are (T-2093).
+   */
+  for (const reduced of [false, true]) {
+    for (const width of [480, 540, 599, 600, 640]) {
+      const motion = reduced ? 'reduced' : 'full';
+      it(`keeps the pair off the mission words at normal text, ${width} px wide (${motion} motion)`, () => {
+        textSize('normal');
+        const stage = new StringStage(THREE, { reducedMotion: reduced });
+        stage.resize(width, (width * 9) / 16);
+        const css = width / 1280;
+        const lineTop = 36;
+        const lineLeft = (width - 298) / 2;
+        const check = () => {
+          const tachyon = faceBox(stage, 'cast-tachyon');
+          const tera = faceBox(stage, 'cast-tera');
+          for (const face of [tachyon, tera]) expect(face.top).toBeGreaterThan(24);
+          const over = Math.max(tachyon.bottom, tera.bottom) * css <= lineTop;
+          const beside = tachyon.right * css <= lineLeft && tera.left * css >= width - lineLeft;
+          expect(over || beside).toBe(true);
+          // Big enough to be told apart: 20 CSS px or more.
+          expect((tachyon.right - tachyon.left) * css).toBeGreaterThan(20);
+          // Hint ends 73 CSS px in and Keep going 83; Menu starts 54 in.
+          expect(tachyon.left * css).toBeGreaterThan(83);
+          expect(tera.right * css).toBeLessThan(width - 54);
+        };
+        run(
+          stage,
+          0,
+          2600,
+          () => IDLE,
+          () => {
+            check();
+            // At rest the thread passes over the words (moved) or under them (usual place).
+            const y = threadBottom(stage) * css;
+            expect(y <= lineTop || y >= 51).toBe(true);
+          },
+        );
+        // A tug swings the thread. The line's box has 2px of air above its letters.
+        const state = (t: number): StringStageState => ({ ...IDLE, tugs: 1, msSinceTug: t - 2616 });
+        run(stage, 2616, 4200, state, () => {
+          check();
+          if (width < 600) expect(threadBottom(stage) * css).toBeLessThanOrEqual(lineTop + 2);
+        });
+        stage.dispose();
+      });
+    }
+  }
+
   const boxes = (stage: StringStage) =>
     ['cast-tachyon', 'cast-tera', 'string-bead'].map((name) => faceBox(stage, name));
   const boxesAt = (size: string, width?: number, height?: number) => {
@@ -478,7 +542,7 @@ describe('StringStage at large and huge Text size in a small window', () => {
     return out;
   };
 
-  it('leaves wider windows, and every window at normal text, as before', () => {
+  it('leaves wider windows as before, and at normal text every window from 600 px', () => {
     // A 900x506 window has a canvas a little under 900 wide.
     for (const [width, height] of [
       [(506 * 16) / 9, 506],
@@ -491,6 +555,7 @@ describe('StringStage at large and huge Text size in a small window', () => {
       }
     }
     expect(boxesAt('normal', 640, 360)).toEqual(boxesAt('normal'));
+    expect(boxesAt('normal', 600, 337.5)).toEqual(boxesAt('normal'));
   });
 
   it('draws the largest size the same at any window width', () => {

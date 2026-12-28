@@ -3,7 +3,7 @@
  * (right) with a rider bead at `progress` (gone while it would touch a face), in front of the
  * wormhole backdrop (whose own thin line is hidden here). It sits high and far back, so it is
  * not taken for the 2D string the player steers. Shape and glow come from core/stringResonance; this stage adds the clock,
- * the smoothing and the meshes. At the largest Text size, and at large and huge in a small
+ * the smoothing and the meshes. At the largest Text size, and at every other size in a small
  * window, the pair and its string are drawn higher and smaller, clear of the DOM text and
  * buttons. The stage never mounts itself: ThreeHost does, and calls `dispose()` on scene
  * shutdown.
@@ -66,10 +66,10 @@ const CAMERA_Z = 8;
 const LARGEST_TEXT_SCALE = 0.85;
 const LARGEST_TEXT_Y = 4.85;
 /**
- * At large and huge the rule holds only for a canvas narrower than this (CSS px): in a wider
- * one the line ends short of the faces where they usually are.
+ * At normal, large and huge the rule holds only for a canvas narrower than this (CSS px): in a
+ * wider one the line ends short of the faces where they usually are.
  */
-const NARROW_CANVAS = { large: 745, huge: 880 } as const;
+const NARROW_CANVAS = { normal: 600, large: 745, huge: 880 } as const;
 /** The line's top in such a canvas, in CSS px at text scale 1: 3rem at UI scale 0.75. */
 const LINE_TOP_CSS = 36;
 /** World units from the middle of the view to its top edge, at the pair's depth: 360 design px. */
@@ -287,11 +287,10 @@ export class StringStage extends ThreeStage {
         ? null
         : document.documentElement?.getAttribute('data-text-size');
     if (size === 'max') return { scale: LARGEST_TEXT_SCALE, y: LARGEST_TEXT_Y };
-    if ((size !== 'large' && size !== 'huge') || this.canvasWidth >= NARROW_CANVAS[size]) {
-      return { scale: 1, y: STRING_Y };
-    }
+    const text = size === 'large' || size === 'huge' ? size : 'normal';
+    if (this.canvasWidth >= NARROW_CANVAS[text]) return { scale: 1, y: STRING_Y };
     // The line stays put in CSS px while the faces scale with the canvas: fit them above it.
-    const lineTop = (LINE_TOP_CSS * TEXT_SCALE[size] * 1280) / this.canvasWidth;
+    const lineTop = (LINE_TOP_CSS * TEXT_SCALE[text] * 1280) / this.canvasWidth;
     const scale = Math.min(LARGEST_TEXT_SCALE, (lineTop - FACE_TOP_PX) / (2 * FACE_REACH_PX));
     return { scale, y: (360 - FACE_TOP_PX - scale * FACE_REACH_PX) / PX_PER_WORLD };
   }
