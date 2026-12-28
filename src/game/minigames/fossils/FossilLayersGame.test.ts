@@ -1355,8 +1355,11 @@ describe('FossilLayersGame cards in a very short window (T-1907)', () => {
       };
       // As Chrome does: nothing for the focused node, and only a node out of sight is scrolled to.
       keys.focus = function (this: FakeNode): void {
-        if (doc().activeElement === this) return;
+        const was = doc().activeElement;
+        if (was === this) return;
         realFocus.call(this);
+        // The one that had the focus hears of it first.
+        for (const fn of was?.listeners['blur'] ?? []) (fn as () => void)();
         if (this.attrs['data-fossil-layer'] !== undefined && !beside()) {
           const { top, height } = place2029(this);
           if (top + height <= TOP || top >= TOP + view) bring(this, true);
@@ -1540,6 +1543,127 @@ describe('FossilLayersGame cards in a very short window (T-1907)', () => {
       expect(words().attrs['tabindex']).toBeUndefined();
       h!.click(h!.panelButton('Try it easier'));
       expect(doc().activeElement?.attrs['aria-label']).toMatch(/^Fossil: /);
+    });
+
+    /** Something outside the game takes the focus, as the Menu does, and gives it back. */
+    const menu = (meanwhile: () => void = () => {}): void => {
+      const back = doc().activeElement!;
+      const resume = (doc() as unknown as { createElement(tag: string): FakeNode }).createElement(
+        'button',
+      );
+      resume.focus();
+      meanwhile();
+      back.focus();
+    };
+    const emit = (n: FakeNode, type: string): void => {
+      for (const fn of n.listeners[type] ?? []) (fn as () => void)();
+    };
+    const scrollTo = (y: number): void => {
+      (ui() as Scroller).scrollTop = y;
+    };
+
+    it('keeps the place in the hint when the Menu gives the focus back (T-2040)', () => {
+      start();
+      wrong();
+      scrollTo(80);
+      menu();
+      expect(doc().activeElement).toBe(words());
+      expect(scrollY()).toBe(80);
+      // Even if the browser's own focus scroll has moved it first.
+      menu(() => scrollTo(30));
+      expect(scrollY()).toBe(80);
+    });
+
+    it('keeps the place when the browser tab comes back (T-2040)', () => {
+      start();
+      wrong();
+      scrollTo(80);
+      // The focused node stays the same: it only hears that the window left and came back.
+      emit(words(), 'blur');
+      emit(words(), 'focus');
+      expect(scrollY()).toBe(80);
+    });
+
+    it('starts at the first line again after a layer, and after new words (T-2040)', () => {
+      start();
+      wrong();
+      scrollTo(80);
+      topLayer().focus();
+      words().focus();
+      expect(scrollY()).toBe(0);
+      scrollTo(80);
+      menu();
+      h!.shutdown();
+      h!.create();
+      wrong();
+      scrollTo(30);
+      words().focus(); // already there: nothing happens
+      emit(words(), 'focus');
+      expect(scrollY()).toBe(0);
+    });
+
+    it.each([
+      [
+        'there was one column',
+        () => ((missionBottom = 69), (columnTop = 200)),
+        () => ((missionBottom = 132), (columnTop = -196)),
+      ],
+      ['the hint and the layer both fitted', () => (view = 400), () => (view = 100)],
+    ])(
+      'makes the hint a Tab stop when the window shrinks after a miss where %s (T-2040)',
+      (_, big, small) => {
+        big();
+        start();
+        resized(); // no miss yet: nothing to come back to
+        expect(tabStops()).not.toContain(words());
+        wrong();
+        expect(tabStops()).not.toContain(words());
+        small();
+        resized();
+        expect(doc().activeElement).toBe(topLayer());
+        expect(words().attrs['tabindex']).toBe('0');
+        expect(words().style['padding']).toBe('0 5px');
+        // Shift+Tab goes back to it, from its first line.
+        const stops = tabStops();
+        expect(stops[stops.indexOf(topLayer()) - 1]).toBe(words());
+        scrollTo(50);
+        words().focus();
+        expect(scrollY()).toBe(0);
+        // Lifting a fossil brings new words: no stop, however the window changes.
+        topLayer().focus();
+        h!.press('Enter');
+        resized();
+        expect(words().attrs['tabindex']).toBeUndefined();
+        expect(words().style['padding']).toBe('');
+      },
+    );
+
+    it('gives no stop for a resize after the second miss, or a fresh attempt (T-2040)', () => {
+      missionBottom = 69;
+      columnTop = 200;
+      start();
+      wrong();
+      missAgain();
+      missionBottom = 132;
+      columnTop = -196;
+      resized();
+      expect(words().attrs['tabindex']).toBeUndefined();
+      h!.click(h!.panelButton('Try again'));
+      resized();
+      expect(words().attrs['tabindex']).toBeUndefined();
+    });
+
+    it('names the text column, with a tabindex only while it has the focus (T-2040)', () => {
+      start();
+      const column = words().parentElement!;
+      expect(column.attrs['role']).toBe('group');
+      expect(column.attrs['aria-label']).toBe('Instructions and hints');
+      expect(column.attrs['tabindex']).toBeUndefined();
+      // The ring rule in index.html needs the attribute; the Tab stop is the browser's own.
+      emit(column, 'focus');
+      expect(column.attrs['tabindex']).toBe('0');
+      emit(column, 'blur');
+      expect(column.attrs['tabindex']).toBeUndefined();
     });
 
     it('holds over two restarts', () => {
