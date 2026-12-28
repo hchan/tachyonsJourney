@@ -36,6 +36,19 @@ const MAX_STEP_MS = 100;
 const TEXT_BACKING = 'rgba(20,30,60,0.75)';
 /** Behind the mission line's words above normal Text size: inline, so each line is as wide as its words. */
 const MISSION_BACKING = `background:${TEXT_BACKING};border-radius:8px;padding:0 8px;box-decoration-break:clone;-webkit-box-decoration-break:clone;`;
+/**
+ * In a squeezed window the friends stand near the middle, where the sound caption goes. At 480x270
+ * with the largest text (CSS px) there are 177 between their faces, the faces end at 35, the
+ * progress bar at 9 and the mission words start at 72. So the caption is smaller there and its
+ * foot stays at 68: one line passes under the faces, and two are narrow enough to pass between
+ * them. It never starts above 12 (68 - 56), so a longer one stays on the screen and runs down
+ * instead. It sets its place inline, hence !important. Only at the largest text: at other sizes
+ * the words start higher, and a window squeezed at normal text has no faces in the way.
+ */
+const SQUEEZED_CAPTION_CSS =
+  'html[data-text-size="max"] .ui-root > .sound-caption{top:68px !important;transform:translate(-50%,max(-100%,-56px)) !important;' +
+  `font-size:min(20px,${uiFont(1)}) !important;padding:4px 8px !important;` +
+  'white-space:normal !important;max-width:168px !important;box-sizing:border-box !important}';
 /** The text column: the intro's 720px at normal size, wider at large text so the block stays low. */
 const TEXT_COLUMN = 'max(720px,min(45rem,100% - 7rem - 16px))';
 const BLOCK_WIDTH = `calc(${TEXT_COLUMN} + 16px)`;
@@ -324,6 +337,8 @@ export class StringGame extends MiniGameScene {
   private blockPad = BLOCK_PAD_PX;
   /** The overlay size and font at which the block is squeezed, or '' when it is not. */
   private squeezedFor = '';
+  /** Holds SQUEEZED_CAPTION_CSS while the block is squeezed; part of the overlay, so it goes with it. */
+  private captionStyle: HTMLStyleElement | null = null;
   private skipBtn: HTMLButtonElement | null = null;
   private skipText: HTMLElement | null = null;
   private readonly keys = { up: false, down: false };
@@ -866,6 +881,7 @@ export class StringGame extends MiniGameScene {
       this.textBox = null;
       this.skipBtn = null;
       this.skipText = null;
+      this.captionStyle = null;
       this.tweens.killTweensOf(this.tugFx);
     });
   }
@@ -908,7 +924,10 @@ export class StringGame extends MiniGameScene {
     this.skipText = visible;
     box.append(count, how, msg);
     // The Skip button stays outside the box, so it never scrolls out of reach.
-    root.append(box, skip);
+    const captionStyle = document.createElement('style');
+    captionStyle.setAttribute('data-string-caption', '');
+    this.captionStyle = captionStyle;
+    root.append(box, skip, captionStyle);
     this.mountOverlay(root);
     this.msg = msg;
     this.textBox = box;
@@ -1039,6 +1058,7 @@ export class StringGame extends MiniGameScene {
     const squeeze = least > room || (skip.hidden && this.squeezedFor === size);
     if (!squeeze && !this.squeezedFor) return false;
     this.squeezedFor = squeeze ? size : '';
+    this.captionStyle!.textContent = squeeze ? SQUEEZED_CAPTION_CSS : '';
     const inset = `${RING_PX}px`;
     const pad = squeeze ? SQUEEZE_PAD_PX : BLOCK_PAD_PX;
     Object.assign(root.style, {
