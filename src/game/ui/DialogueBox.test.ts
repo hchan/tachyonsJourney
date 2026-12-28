@@ -637,3 +637,196 @@ describe('the deep-blue panels (T-1934)', () => {
     expect(name).toContain('color: #000000 !important');
   });
 });
+
+describe('words below the fold of the box (T-2025)', () => {
+  beforeEach(() => {
+    FakeEl.active = null;
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'performance'] });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const LINE = 35;
+  const PAD = 24;
+  const BOX_TOP = 100;
+  /** Heights measured in Chrome with the largest text: at 640 x 360 and at 480 x 270. */
+  const VIEW_640 = 126;
+  const VIEW_480 = 95;
+  const two = [
+    { id: 'a', speaker: 'narrator', text: 'A very long line that wraps in a small window.' },
+    { id: 'b', speaker: 'narrator', text: 'Two.' },
+  ] as never;
+
+  /** A box `view` px high holding `lines` wrapped lines of text between its paddings, scrolled as Chrome would. */
+  const setup = (view: number, lines: number, opts: { reducedMotion?: boolean; autoAdvanceMs?: number } = {}) => {
+    const doc = makeDoc();
+    const box = new DialogueBox(new FakeEl(doc) as unknown as HTMLElement, { reducedMotion: true, ...opts, onDone: () => {} });
+    const el = box.element as unknown as FakeEl;
+    const height = PAD + lines * LINE + PAD;
+    const max = Math.max(0, height - view);
+    let scroll = 0;
+    Object.defineProperty(el, 'scrollTop', {
+      get: () => scroll,
+      set: (v: number) => {
+        scroll = Math.min(max, Math.max(0, v));
+      },
+    });
+    Object.assign(el, { clientHeight: Math.min(view, height), clientTop: 0, getBoundingClientRect: () => ({ top: BOX_TOP }) });
+    const rects = () =>
+      Array.from({ length: lines }, (_, i) => {
+        const top = BOX_TOP + PAD + i * LINE - scroll;
+        return { top, bottom: top + LINE, height: LINE };
+      });
+    Object.assign(doc, { createRange: () => ({ selectNodeContents: () => {}, getClientRects: rects }) });
+    /** Line numbers whose letters are wholly in view (the bottom 3 px of a line are only descender tails). */
+    const inView = () => rects().flatMap((r, i) => (r.top >= BOX_TOP && r.bottom <= BOX_TOP + view + 3 ? [i] : []));
+    const text = () => (el.kids[1] as FakeEl).textContent;
+    return { doc, box, el, inView, text, max };
+  };
+
+  it('a line that fits advances with one press', () => {
+    const { doc, box, text } = setup(VIEW_640, 2);
+    box.show(two);
+    doc.key('Enter');
+    expect(text()).toBe('Two.');
+    box.destroy();
+  });
+
+  it.each([
+    ['only padding', PAD + 3 * LINE + 1],
+    ['padding and the 3 px of descender tails that three lines leave at 640 x 360', VIEW_640],
+  ])('%s out of view costs no press', (_what, view) => {
+    const { doc, box, el, text, max } = setup(view, 3);
+    expect(max).toBeGreaterThan(0);
+    box.show(two);
+    doc.key('Enter');
+    expect(text()).toBe('Two.');
+    expect(el.scrollTop).toBe(0);
+    box.destroy();
+  });
+
+  it.each(['Enter', ' ', 'click'])('a hidden line is shown before the next one opens at its top (%j)', (how) => {
+    const { doc, box, el, inView, text } = setup(VIEW_640, 4);
+    const press = () => (how === 'click' ? el.listeners.click![0]!({}) : doc.key(how));
+    box.show(two);
+    expect(inView()).toEqual([0, 1, 2]);
+    press();
+    expect(text()).toBe('A very long line that wraps in a small window.');
+    // The last line already read stays in view, with the one that was hidden.
+    expect(inView()).toEqual(expect.arrayContaining([2, 3]));
+    press();
+    expect(text()).toBe('Two.');
+    expect(el.scrollTop).toBe(0);
+    box.destroy();
+  });
+
+  it.each([true, false])('a very long line takes several presses and skips none (reduced motion %s)', (reducedMotion) => {
+    const { doc, box, inView, text } = setup(VIEW_480, 6, { reducedMotion });
+    box.show(two);
+    vi.advanceTimersByTime(5000);
+    const parts = [inView()];
+    for (let i = 0; i < 10 && text() !== ''; i += 1) {
+      doc.key('Enter'); // no time passes: presses in quick succession
+      if (inView().join() === parts.at(-1)!.join()) break;
+      if (text() !== 'A very long line that wraps in a small window.') break;
+      parts.push(inView());
+    }
+    expect(parts).toEqual([
+      [0, 1],
+      [1, 2],
+      [2, 3],
+      [3, 4],
+      [4, 5],
+    ]);
+    box.destroy();
+  });
+
+  it('after the last part the next press advances', () => {
+    const { doc, box, text } = setup(VIEW_480, 4);
+    box.show(two);
+    doc.key('Enter');
+    doc.key('Enter');
+    expect(text()).not.toBe('Two.');
+    doc.key('Enter');
+    expect(text()).toBe('Two.');
+    box.destroy();
+  });
+
+  it('a box too short for two lines still moves one line a press', () => {
+    const { doc, box, inView, text } = setup(LINE + 10, 3);
+    box.show(two);
+    const parts: number[][] = [];
+    for (let i = 0; i < 3; i += 1) {
+      doc.key('Enter');
+      parts.push(inView());
+    }
+    expect(parts).toEqual([[0], [1], [2]]);
+    doc.key('Enter');
+    expect(text()).toBe('Two.');
+    box.destroy();
+  });
+
+  it('a player who scrolled to the end by hand advances with one press', () => {
+    const { doc, box, el, text } = setup(VIEW_480, 6);
+    box.show(two);
+    el.scrollTop = 10_000;
+    doc.key('Enter');
+    expect(text()).toBe('Two.');
+    box.destroy();
+  });
+
+  it('a player who scrolled part of the way is taken on from there, not back', () => {
+    const { doc, box, el, inView } = setup(VIEW_480, 6);
+    box.show(two);
+    el.scrollTop = PAD + 2 * LINE; // lines 2 and 3 in view
+    doc.key('Enter');
+    expect(inView()).toEqual([3, 4]);
+    box.destroy();
+  });
+
+  it('the first press on a typing line finishes it without scrolling', () => {
+    const { doc, box, el, text } = setup(VIEW_640, 4, { reducedMotion: false });
+    box.show(two);
+    vi.advanceTimersByTime(100);
+    doc.key('Enter');
+    expect(text()).toBe('A very long line that wraps in a small window.');
+    expect(el.scrollTop).toBe(0);
+    doc.key('Enter');
+    expect(el.scrollTop).toBeGreaterThan(0);
+    expect(text()).toBe('A very long line that wraps in a small window.');
+    box.destroy();
+  });
+
+  it('a line that advances by itself keeps its timing, pressed or not', () => {
+    for (const pressed of [false, true]) {
+      const { doc, box, text } = setup(VIEW_640, 4, { autoAdvanceMs: 1000 });
+      box.show(two);
+      vi.advanceTimersByTime(600);
+      if (pressed) doc.key('Enter');
+      vi.advanceTimersByTime(399);
+      expect(text()).not.toBe('Two.');
+      vi.advanceTimersByTime(1);
+      expect(text()).toBe('Two.');
+      box.destroy();
+    }
+  });
+
+  it('never traps the player: a box that cannot scroll advances', () => {
+    const { doc, box, el, text } = setup(VIEW_640, 4);
+    Object.defineProperty(el, 'scrollTop', { get: () => 0, set: () => {} });
+    box.show(two);
+    doc.key('Enter');
+    expect(text()).toBe('Two.');
+    box.destroy();
+  });
+
+  it('a box with no layout advances with one press', () => {
+    const { doc, box, el, text } = setup(VIEW_640, 4);
+    Object.assign(el, { clientHeight: 0 });
+    box.show(two);
+    doc.key('Enter');
+    expect(text()).toBe('Two.');
+    box.destroy();
+  });
+});

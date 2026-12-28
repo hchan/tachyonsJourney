@@ -2,7 +2,7 @@
 id: T-2025
 title: Continuing a story line can skip words below the fold of the dialogue box
 kind: bug
-status: ready
+status: done
 chapter: all
 parent: T-1933
 priority: normal

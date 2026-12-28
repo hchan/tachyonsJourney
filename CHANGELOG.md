@@ -1686,3 +1686,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The black hole game now says to tap while Tachyon is on the lit path, and the story line about real black holes is worded more clearly. (T-2020)
 - In a small window with huge text, the "Keep going" button no longer covers the "nanometres (nm)" label in the Starlight Barcode game. (T-2023)
 - In a small window with large text, the title screen now shows the game's name and the Continue or New game button together. (T-2022)
+- In small windows with large text, pressing to continue now shows the rest of a long story line before moving to the next one. (T-2025)
