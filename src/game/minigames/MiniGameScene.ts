@@ -123,6 +123,24 @@ export const MISSION_CLEAR = 'calc(8rem * var(--ui-scale,1))';
  */
 const MISSION_SIDE = 'max(2.5rem + 48px, 3rem * var(--ui-scale,1) + 1rem)';
 /**
+ * Over 0 where MISSION_SIDE leaves the mission line under 10em for its words (480x270 with the
+ * largest text). The line then goes under the corner buttons and takes the whole width. It is in
+ * em, so a game that shrinks the line's font keeps it beside the buttons.
+ */
+const MISSION_SQUEEZE = `10em - var(--stage-w,1280px) + 2 * (${MISSION_SIDE})`;
+/**
+ * `usual`, or `squeezed` once MISSION_SQUEEZE is over 0: a CSS "if" without JavaScript. The side
+ * padding uses it in the `padding` shorthand, not in `padding-left`: the platformer appends its
+ * own, and that must be the only one.
+ */
+const ifSqueezed = (usual: string, squeezed: string): string =>
+  `min(max(${usual}, calc((${MISSION_SQUEEZE}) * 9999)), max(${squeezed}, calc((${MISSION_SQUEEZE}) * -9999)))`;
+/**
+ * The bottom of Menu, and of Hint and Keep going, which are top left in a small window. The
+ * kitchen, ratio and timing games start their own views here too, so no lower than this.
+ */
+const UNDER_CORNERS = `calc(max(.5rem, env(safe-area-inset-top)) + ${HIT_CSS})`;
+/**
  * Top of the Hint button: never above the Menu button's bottom edge. Menu stays at least 44px when
  * --ui-scale is below 1 (under 1280px wide), so the scaled 3.25rem alone would cover it there.
  */
@@ -504,7 +522,7 @@ export abstract class MiniGameScene extends Phaser.Scene {
     const line = document.createElement('p');
     line.setAttribute('data-mission', '');
     line.textContent = `Mission: ${this.miniInit.spec.mission}`;
-    line.style.cssText = `position:absolute;left:0;right:0;top:${MISSION_TOP};margin:0;padding:0 ${MISSION_SIDE};color:#fff;font:${uiFont(1.1)} sans-serif;text-align:center;pointer-events:none;`;
+    line.style.cssText = `position:absolute;left:0;right:0;top:${ifSqueezed(MISSION_TOP, UNDER_CORNERS)};margin:0;padding:0 ${ifSqueezed(MISSION_SIDE, '.5rem')};color:#fff;font:${uiFont(1.1)} sans-serif;text-align:center;pointer-events:none;`;
     line.tabIndex = -1;
     line.style.outline = 'none';
     line.addEventListener('keydown', (e: KeyboardEvent) => {

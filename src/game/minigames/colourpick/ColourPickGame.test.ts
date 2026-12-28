@@ -487,11 +487,70 @@ describe('ColourPickGame line kept on screen at large text', () => {
     Object.assign(line, { offsetTop: 72, offsetHeight: mission });
     Object.assign(root(), { clientHeight: frame });
     for (const b of particles()) Object.assign(b, { offsetHeight: 105 });
+    const grid = root()
+      .all()
+      .find((n) => n.attrs['aria-label'] === 'Particles') as Measured;
+    // One row of them.
+    Object.assign(grid, { offsetHeight: 105 });
     const scroller = root()
       .all()
       .find((n) => n.attrs['data-colourpick-scroll'] !== undefined) as InstanceType<typeof FakeNode>;
-    return { line, scroller };
+    return { line, scroller, grid };
   }
+
+  /**
+   * Fake layout: upright buttons wrap to two rows, 226 tall (three, 347, while the group is still
+   * narrowed or closed up to miss the link). Sideways ones are one row, 44 tall.
+   */
+  function twoRows(mission: number, frame: number) {
+    const laid = placed(mission, frame);
+    const sideways = (): boolean => particles()[0]?.style.minHeight === '44px';
+    for (const b of particles()) {
+      Object.defineProperty(b, 'offsetHeight', { get: () => (sideways() ? 44 : 105) });
+    }
+    Object.defineProperty(laid.grid, 'offsetHeight', {
+      get: () => {
+        if (sideways()) return 44;
+        const { maxWidth, columnGap } = laid.grid.style;
+        return maxWidth || columnGap === '8px' ? 347 : 226;
+      },
+    });
+    return laid;
+  }
+
+  const minHeights = (): unknown[] => particles().map((b) => b.style.minHeight);
+
+  it('turns the buttons sideways when only the first upright row fits under the line (T-2092)', () => {
+    // 480x270 at the largest text: the line ends at 142, one row fits in the 128 left, two do not.
+    const { scroller } = twoRows(70, 270);
+    wrongPick();
+    expect(minHeights()).toEqual(Array(6).fill('44px'));
+    expect(scroller.style.top).toBe('142px');
+    // The same answer the next time, not back and forth.
+    wrongPick();
+    expect(minHeights()).toEqual(Array(6).fill('44px'));
+  });
+
+  it('keeps the buttons upright when all their rows fit, whatever the link moved last time', () => {
+    // 226 left under the line, just enough for both rows.
+    const { grid } = twoRows(62, 360);
+    wrongPick();
+    expect(minHeights()).toEqual(Array(6).fill('72px'));
+    // As keepOffLink leaves them: the next fit must not count these.
+    Object.assign(grid.style, { maxWidth: '300px', columnGap: '8px' });
+    wrongPick();
+    expect(minHeights()).toEqual(Array(6).fill('72px'));
+  });
+
+  it('turns the buttons sideways when their usual rows do not fit, however close (T-2092)', () => {
+    // 216 left under the line, 226 needed.
+    twoRows(62, 350);
+    wrongPick();
+    expect(minHeights()).toEqual(Array(6).fill('44px'));
+    // The same answer the next time.
+    wrongPick();
+    expect(minHeights()).toEqual(Array(6).fill('44px'));
+  });
 
   it('starts the scrolling box at the mission line, with the content where it was', () => {
     const { scroller } = placed(90);

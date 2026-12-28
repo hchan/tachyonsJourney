@@ -2,7 +2,7 @@
 id: T-2092
 title: The mission line wraps to four lines at 480x270 with largest text
 kind: bug
-status: ready
+status: done
 chapter: all
 parent: T-1933
 priority: low

@@ -457,19 +457,20 @@ export class ColourPickGame extends MiniGameScene {
   }
 
   /**
-   * A mission line so tall that not one upright button fits under it (480x270 at the largest text)
-   * leaves a strip. The buttons then lie sideways, number beside a smaller shape, so the box can
-   * start under the line with whole buttons in it.
+   * A mission line so tall that the upright buttons, in all the rows they wrap to, do not fit under
+   * it (480x270 at the largest text) leaves a strip. The buttons then lie sideways, number beside a
+   * smaller shape, so the box can start under the line with all of them in it.
    */
   private fitButtons(): void {
     this.turnButtons(false);
-    const { root } = this;
+    const { root, grid } = this;
     const mission = this.findMission();
-    const button = this.grid?.firstElementChild as HTMLElement | null | undefined;
-    if (!root || !mission || !button) return;
+    if (!root || !grid || !mission) return;
+    // Measured without what keepOffLink did last time, so the answer cannot flip between two calls.
+    grid.style.maxWidth = '';
+    grid.style.columnGap = BUTTON_GAP.usual;
     // False in a test double with no layout.
-    const strip =
-      root.clientHeight - mission.offsetTop - mission.offsetHeight < button.offsetHeight;
+    const strip = root.clientHeight - mission.offsetTop - mission.offsetHeight < grid.offsetHeight;
     if (strip) this.turnButtons(true);
   }
 

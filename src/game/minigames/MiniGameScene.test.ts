@@ -574,6 +574,29 @@ describe('live high-contrast hook (T-1992)', () => {
   });
 });
 
+/** Pixel value of a CSS length built from calc, min, max, env, var(--ui-scale), em, rem and px. */
+function cssPx(css: string, scale: number, rem: number, inset: number, em = 0): number {
+  const js = css
+    .replaceAll('var(--ui-scale,1)', `${scale}`)
+    .replaceAll('env(safe-area-inset-top)', `${inset}`)
+    .replace(/(\d*\.?\d+)rem/g, `($1*${rem})`)
+    .replace(/(\d*\.?\d+)em/g, `($1*${em})`)
+    .replace(/(\d)px/g, '$1')
+    .replaceAll('calc(', '(')
+    .replaceAll('min(', 'Math.min(')
+    .replaceAll('max(', 'Math.max(');
+  return new Function(`return ${js};`)() as number;
+}
+
+/** The mission line's live side padding in CSS px, in a window `width` px wide. */
+function missionSide(css: string, width: number, ui: number, rem: number): number {
+  // Two-value shorthand: the same padding left and right, so the line stays centred.
+  expect(css.match(/padding[-a-z]*:/g)).toEqual(['padding:']);
+  const side = /;padding:0 ([^;]+);/.exec(css)?.[1] ?? '';
+  const live = side.replaceAll('var(--stage-w,1280px)', `${width}px`);
+  return cssPx(live, ui, rem, 0, 1.1 * rem * ui);
+}
+
 describe('persistent mission line', () => {
   afterEach(() => vi.unstubAllGlobals());
   it('mounts one [data-mission] node, keeps it after a miss, removes it on shutdown', () => {
@@ -659,14 +682,6 @@ describe('persistent mission line', () => {
     scene.init({ init });
     scene.create();
     const css = created.find((e) => e.textContent.startsWith('Mission:'))?.style.cssText ?? '';
-    // Two-value shorthand: the same padding left and right, so the line stays centred.
-    const side = /padding:0 ([^;]+);/.exec(css)?.[1] ?? '';
-    const terms =
-      /^max\(([\d.]+)rem \+ ([\d.]+)px, ([\d.]+)rem \* var\(--ui-scale,1\) \+ ([\d.]+)rem\)$/.exec(
-        side,
-      );
-    expect(terms, `side padding "${side}"`).not.toBeNull();
-    const [a, b, c, d] = (terms ?? []).slice(1).map(Number) as [number, number, number, number];
     // [--ui-scale, root font px, px from the right edge to the further button], measured in Chrome.
     const measured: [number, number, number][] = [
       [0.8, 16, 80],
@@ -677,8 +692,91 @@ describe('persistent mission line', () => {
       [1.5, 32, 152],
     ];
     for (const [ui, rem, reach] of measured) {
-      const padding = Math.max(a * rem + b, c * rem * ui + d * rem);
+      const padding = missionSide(css, 1280 * ui, ui, rem);
       expect(padding, `ui ${ui}, rem ${rem}`).toBeGreaterThanOrEqual(reach);
+    }
+  });
+
+  it('goes under the corner buttons, full width, where they leave it few words (T-2092)', () => {
+    const created: { textContent: string; style: { cssText?: string } }[] = [];
+    const mk = () => {
+      const el = {
+        style: {} as { cssText?: string },
+        textContent: '',
+        setAttribute() {},
+        appendChild() {},
+        addEventListener() {},
+        remove() {},
+      };
+      created.push(el);
+      return el;
+    };
+    vi.stubGlobal('document', { createElement: mk });
+    vi.stubGlobal('window', {});
+    class Probe extends (MiniGameScene as unknown as new () => Record<string, unknown>) {
+      build(): void {}
+    }
+    const scene = Object.assign(new Probe(), {
+      game: { events: { emit: () => {} }, canvas: {}, scale: {} },
+      events: { once: () => {}, off: () => {}, emit: () => {} },
+      registry: { get: () => undefined, events: { on() {}, off() {} } },
+    }) as unknown as { init(d: unknown): void; create(): void };
+    scene.init({ init });
+    scene.create();
+    const css = created.find((e) => e.textContent.startsWith('Mission:'))?.style.cssText ?? '';
+    // The later declaration wins, as in a browser.
+    const style: Record<string, string> = {};
+    for (const declaration of css.split(';')) {
+      const colon = declaration.indexOf(':');
+      const name = declaration.slice(0, colon);
+      const value = declaration.slice(colon + 1);
+      if (name === 'padding') {
+        style['padding-left'] = style['padding-right'] = value.slice(value.indexOf(' ') + 1);
+      } else style[name] = value;
+    }
+    /** Where the line's words are, in CSS px, in a window `width` px wide. */
+    const at = (width: number, ui: number, rem: number) => {
+      const em = 1.1 * rem * ui;
+      const px = (value: string): number => {
+        const js = value
+          .replace(/var\(--stage-w,[\d.]+px\)/g, `${width}px`)
+          .replace(/var\(--ui-scale,1\)/g, `${ui}`)
+          .replace(/env\([^()]*\)/g, '0px')
+          .replace(/([\d.]+)(rem|em|px)/g, (_, n: string, unit: string) =>
+            String(Number(n) * (unit === 'rem' ? rem : unit === 'em' ? em : 1)),
+          )
+          .replace(/(max|min)\(/g, 'Math.$1(')
+          .replace(/calc\(/g, '(');
+        return Number(new Function(`return ${js};`)());
+      };
+      const left = px(style['padding-left']!);
+      const right = px(style['padding-right']!);
+      return { top: px(style.top!), left, right, words: width - left - right };
+    };
+
+    // 480x270 with the largest text. Menu and Hint end 16 + 66 px down.
+    const squeezed = at(480, 0.75, 32);
+    expect(squeezed.words).toBeGreaterThanOrEqual(440);
+    expect(squeezed.left).toBe(squeezed.right);
+    expect(squeezed.top).toBeGreaterThanOrEqual(16 + 66);
+
+    // Every other size keeps the line beside the buttons, where it was.
+    const others: [number, number, number][] = [
+      [1280, 1, 16],
+      [1280, 1, 32],
+      [640, 0.75, 16],
+      [640, 0.75, 32],
+      [480, 0.75, 16],
+      [480, 0.75, 24],
+    ];
+    for (const [width, ui, rem] of others) {
+      const side = Math.max(2.5 * rem + 48, 3 * rem * ui + rem);
+      expect(at(width, ui, rem), `${width} wide, rem ${rem}`).toEqual({
+        top: 3 * rem * ui,
+        left: side,
+        right: side,
+        words: width - 2 * side,
+      });
     }
   });
 
@@ -886,20 +984,6 @@ describe('Hint button', () => {
     expect(button?.removed).toBe(true);
   });
 
-  /** Pixel value of a CSS length built from calc, min, max, env, var(--ui-scale), em, rem and px. */
-  function cssPx(css: string, scale: number, rem: number, inset: number, em = 0): number {
-    const js = css
-      .replaceAll('var(--ui-scale,1)', `${scale}`)
-      .replaceAll('env(safe-area-inset-top)', `${inset}`)
-      .replace(/(\d*\.?\d+)rem/g, `($1*${rem})`)
-      .replace(/(\d*\.?\d+)em/g, `($1*${em})`)
-      .replace(/(\d)px/g, '$1')
-      .replaceAll('calc(', '(')
-      .replaceAll('min(', 'Math.min(')
-      .replaceAll('max(', 'Math.max(');
-    return new Function(`return ${js};`)() as number;
-  }
-
   /** The inline styles PauseMenu gives the real Menu button. */
   function menuStyle(): Record<string, string> {
     const made: { style: Record<string, string> }[] = [];
@@ -987,7 +1071,7 @@ describe('Hint button', () => {
     const css = (t.buttons()[0]?.style as Record<string, string>).cssText ?? '';
     const pad = [...css.matchAll(/(?:^|;)padding:8px ([^;]+)/g)].at(-1)?.[1] ?? '';
     const mission = t.created.find((e) => (e.textContent as string).startsWith('Mission:'));
-    const side = /padding:0 ([^;]+);/.exec((mission?.style as Record<string, string>).cssText ?? '')?.[1] ?? '';
+    const line = (mission?.style as Record<string, string>).cssText ?? '';
 
     for (const scale of [0.75, 1, 1.25, 1.5, 1.6, 2, 3])
       for (const rem of [16, 32]) {
@@ -998,7 +1082,9 @@ describe('Hint button', () => {
         expect(padding, where).toBeLessThanOrEqual(20);
         // "Hint" in Chrome's button font is 1.85em wide; 2px of border a side.
         const width = Math.max(44, 2.75 * em, 1.85 * em + 2 * padding + 4);
-        expect(0.5 * rem + width, where).toBeLessThanOrEqual(cssPx(side, scale, rem, 0));
+        // The stage width of this scale; 0.75 is also every narrower stage down to 640.
+        for (const stage of scale === 0.75 ? [640, 960] : [1280 * scale])
+          expect(0.5 * rem + width, where).toBeLessThanOrEqual(missionSide(line, stage, scale, rem));
       }
   });
 
