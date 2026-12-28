@@ -14,6 +14,7 @@ import type { ChapterSelectOptions } from '../ui/ChapterSelectPanel';
 import type { openFactBookPanel } from '../ui/FactBookPanel';
 import { openConfirm } from '../ui/ConfirmDialog';
 import { displayFontStack } from '../ui/fonts';
+import { shieldDialogs } from '../ui/modalOpen';
 import { CAPTION_CLEAR } from '../ui/SoundCaption';
 import { watchOsReducedMotion } from '../ui/applySettings';
 import type { SettingsPanelOptions } from '../ui/SettingsPanel';
@@ -873,6 +874,10 @@ export function createTitleController(deps: TitleControllerDeps): TitleControlle
     }
   };
   doc.addEventListener?.('keydown', dropMovedEnter, true);
+  // Beside an open dialog a press must not reach the Title's buttons (T-2083). The dialogs mount on
+  // `host` itself, which is what the sheet needs. Some unit tests' stand-in boxes cannot take an
+  // attribute back, so those are left alone.
+  const unshield = shieldDialogs(typeof host.removeAttribute === 'function' ? host : undefined);
   const dom = buildTitleDom(doc, handlers());
   (deps.uiRoot ?? host).appendChild(dom.root);
   // The title opens at its top, so the name shows. In a very small window with large text the
@@ -900,6 +905,7 @@ export function createTitleController(deps: TitleControllerDeps): TitleControlle
     },
     dispose() {
       closeOpen();
+      unshield();
       doc.removeEventListener?.('keydown', dropMovedEnter, true);
       dom.root.removeEventListener('keydown', revealFocused);
       dom.dispose();

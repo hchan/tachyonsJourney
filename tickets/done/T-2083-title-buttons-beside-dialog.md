@@ -2,7 +2,7 @@
 id: T-2083
 title: Title screen buttons cannot be pressed beside an open dialog
 kind: bug
-status: ready
+status: done
 chapter: all
 parent: none
 priority: low
