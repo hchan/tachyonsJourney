@@ -41,6 +41,7 @@ import { newSave } from '../../core/contracts';
 import { contrastRatio } from '../../core/contrast';
 import { SAVE_KEY } from '../../core/save';
 import { CAPTION_CLEAR } from '../ui/SoundCaption';
+import { CONTEXT_LOSS_FALLBACK_MS } from './storyStage';
 
 const {
   titleScale,
@@ -1197,7 +1198,8 @@ describe('TitleScene backdrop races', () => {
     scene.create();
     restart();
     expect(resolvers).toHaveLength(2);
-    for (const r of resolvers) r({ three: {}, mountForScene, unmount: vi.fn() });
+    const onContextChange = () => () => {};
+    for (const r of resolvers) r({ three: {}, mountForScene, unmount: vi.fn(), onContextChange });
     await flush();
     expect(hostMock.stages).toHaveLength(1);
     expect(mountForScene).toHaveBeenCalledOnce();
@@ -1207,7 +1209,12 @@ describe('TitleScene backdrop races', () => {
   it('releases the context it made to ask about WebGL2, and asks once per page', async () => {
     hostMock.stages.length = 0;
     const mountForScene = vi.fn();
-    hostMock.getThreeHost.mockResolvedValue({ three: {}, mountForScene, unmount: vi.fn() });
+    hostMock.getThreeHost.mockResolvedValue({
+      three: {},
+      mountForScene,
+      unmount: vi.fn(),
+      onContextChange: () => () => {},
+    });
     const loseContext = vi.fn();
     const getContext = vi.fn(() => ({ getExtension: () => ({ loseContext }) }));
     const { scene, restart } = makeScene(getContext);
@@ -1242,7 +1249,7 @@ describe('TitleScene backdrop races', () => {
 
 describe('title backdrop with the 3D context lost (T-1977)', () => {
   /** A Title whose WebGL2 question says yes, on a shared host that may have lost its context. */
-  function boot(lost: boolean, highContrast = false) {
+  function boot(lost: boolean, highContrast = false, reducedMotion = false) {
     const parent = new FakeEl('div');
     vi.stubGlobal('document', {
       createElement: (t: string) =>
@@ -1254,7 +1261,7 @@ describe('title backdrop with the 3D context lost (T-1977)', () => {
     });
     vi.stubGlobal('window', {
       matchMedia: () => ({
-        matches: false,
+        matches: reducedMotion,
         addEventListener: () => {},
         removeEventListener: () => {},
       }),
@@ -1273,8 +1280,16 @@ describe('title backdrop with the 3D context lost (T-1977)', () => {
     };
     hostMock.stages.length = 0;
     hostMock.getThreeHost.mockResolvedValue(host);
-    const starLayers: Array<{ destroy: ReturnType<typeof vi.fn> }> = [];
-    const paint = vi.fn<(colour?: number) => void>();
+    const starLayers: Array<{ alpha: number; destroy: ReturnType<typeof vi.fn> }> = [];
+    const paint = vi.fn<(colour?: number | object) => void>();
+    const timers: Array<{ ms: number; fn: () => void; remove: ReturnType<typeof vi.fn> }> = [];
+    type Counter = {
+      from: number;
+      to: number;
+      duration: number;
+      onUpdate: (tween: { getValue(): number }) => void;
+    };
+    const counters: Array<Counter & { remove: ReturnType<typeof vi.fn> }> = [];
     const scene = new TitleScene() as unknown as Record<string, unknown> & {
       init(): void;
       create(): void;
@@ -1283,12 +1298,33 @@ describe('title backdrop with the 3D context lost (T-1977)', () => {
     Object.assign(scene, {
       game: { canvas: { parentElement: parent } },
       registry: { get: () => undefined, events: new CtxEmitter() },
-      tweens: { addCounter: () => ({ remove: () => {} }) },
+      tweens: {
+        addCounter: (config: Counter) => {
+          const counter = { ...config, remove: vi.fn() };
+          counters.push(counter);
+          return counter;
+        },
+      },
+      time: {
+        delayedCall: (ms: number, fn: () => void) => {
+          const timer = { ms, fn, remove: vi.fn() };
+          timers.push(timer);
+          return timer;
+        },
+      },
       scale: { width: 100, height: 100 },
       cameras: { main: { setBackgroundColor: paint } },
       add: {
         graphics: () => {
-          const g = { fillStyle() {}, fillCircle() {}, destroy: vi.fn() };
+          const g = {
+            alpha: 1,
+            setAlpha(a: number) {
+              this.alpha = a;
+            },
+            fillStyle() {},
+            fillCircle() {},
+            destroy: vi.fn(),
+          };
           starLayers.push(g);
           return g;
         },
@@ -1307,7 +1343,28 @@ describe('title backdrop with the 3D context lost (T-1977)', () => {
       host.isContextLost = now;
       for (const fn of [...listeners]) fn(now);
     };
-    return { host, listeners, starLayers, paint, start, change, shutdown: () => shutdown?.() };
+    /** The star fades (the title pulse is a counter too, but never starts at 0). */
+    const fades = () => counters.filter((c) => c.from === 0);
+    /** Runs every wait that was not cancelled, once. */
+    const wait = (): void => {
+      for (const t of timers.splice(0)) if (t.remove.mock.calls.length === 0) t.fn();
+    };
+    const fadeTo = (value: number): void =>
+      fades().at(-1)?.onUpdate({ getValue: () => value });
+    return {
+      host,
+      scene,
+      listeners,
+      starLayers,
+      paint,
+      timers,
+      fades,
+      wait,
+      fadeTo,
+      start,
+      change,
+      shutdown: () => shutdown?.(),
+    };
   }
 
   it('shows the star field, with the planet mounted for later', async () => {
@@ -1334,7 +1391,7 @@ describe('title backdrop with the 3D context lost (T-1977)', () => {
     expect(t.starLayers[0]?.destroy).toHaveBeenCalledOnce();
     // No argument is Phaser's see-through camera, so the 3D canvas behind shows again.
     expect(t.paint.mock.lastCall).toEqual([]);
-    expect(t.listeners.size).toBe(0);
+    expect(t.listeners.size).toBe(1); // still watching, for another loss
     vi.unstubAllGlobals();
   });
 
@@ -1359,7 +1416,135 @@ describe('title backdrop with the 3D context lost (T-1977)', () => {
     expect(t.host.mountForScene).toHaveBeenCalledOnce();
     expect(t.starLayers).toHaveLength(0);
     expect(t.paint).not.toHaveBeenCalled();
-    expect(t.listeners.size).toBe(0);
+    expect(t.listeners.size).toBe(1); // watching, in case it is lost later
+    vi.unstubAllGlobals();
+  });
+
+  it('fades the star field in after the context stays lost while open (T-2013)', async () => {
+    const t = boot(false);
+    await t.start();
+    t.change(true);
+    expect(t.timers.map((timer) => timer.ms)).toEqual([CONTEXT_LOSS_FALLBACK_MS]);
+    expect(t.starLayers).toHaveLength(0);
+    expect(t.paint).not.toHaveBeenCalled();
+
+    t.wait();
+    expect(t.starLayers).toHaveLength(1);
+    expect(t.starLayers[0]?.alpha).toBe(0); // never cut in
+    expect(t.paint).toHaveBeenLastCalledWith({ r: 11, g: 14, b: 42, a: 0 });
+    expect(t.fades().map((f) => [f.from, f.to, f.duration])).toEqual([[0, 1, 800]]);
+    t.fadeTo(0.5);
+    expect(t.starLayers[0]?.alpha).toBe(0.5);
+    expect(t.paint).toHaveBeenLastCalledWith({ r: 11, g: 14, b: 42, a: 128 });
+    t.fadeTo(1);
+    expect(t.starLayers[0]?.alpha).toBe(1);
+    expect(t.paint).toHaveBeenLastCalledWith(0x0b0e2a);
+    expect(t.host.unmount).not.toHaveBeenCalled(); // the planet waits behind
+    vi.unstubAllGlobals();
+  });
+
+  it('draws nothing for a loss that is over before the wait ends', async () => {
+    const t = boot(false);
+    await t.start();
+    t.change(true);
+    t.change(false);
+    t.wait();
+    expect(t.starLayers).toHaveLength(0);
+    expect(t.paint).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
+  });
+
+  it('keeps one watcher and one star picture over several losses, after either start', async () => {
+    for (const openedLost of [false, true]) {
+      const t = boot(openedLost);
+      await t.start();
+      if (openedLost) t.change(false);
+      for (let loss = 0; loss < 2; loss++) {
+        const before = t.starLayers.length;
+        t.change(true);
+        t.change(true); // a repeat starts no second wait
+        expect(t.timers).toHaveLength(1);
+        t.wait();
+        t.change(true); // and draws no second picture
+        t.wait();
+        expect(t.starLayers).toHaveLength(before + 1);
+        t.change(false);
+        expect(t.fades().at(-1)?.remove).toHaveBeenCalledOnce();
+        expect(t.starLayers.at(-1)?.destroy).toHaveBeenCalledOnce();
+        expect(t.paint.mock.lastCall).toEqual([]);
+        expect(t.listeners.size).toBe(1);
+      }
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('fades faster with reduced motion', async () => {
+    const t = boot(false, false, true);
+    await t.start();
+    t.change(true);
+    t.wait();
+    expect(t.fades().map((f) => f.duration)).toEqual([300]);
+    vi.unstubAllGlobals();
+  });
+
+  it('fades to black in high contrast', async () => {
+    const t = boot(false, true);
+    await t.start();
+    t.change(true);
+    t.wait();
+    t.fadeTo(0.5);
+    expect(t.paint).toHaveBeenLastCalledWith({ r: 0, g: 0, b: 0, a: 128 });
+    t.fadeTo(1);
+    expect(t.paint).toHaveBeenLastCalledWith(0x000000);
+    vi.unstubAllGlobals();
+  });
+
+  it('leaves no wait, fade, listener or picture on shutdown, whenever it comes', async () => {
+    const waiting = boot(false);
+    await waiting.start();
+    waiting.change(true);
+    const [timer] = waiting.timers;
+    waiting.shutdown();
+    expect(timer?.remove).toHaveBeenCalledOnce();
+    expect(waiting.listeners.size).toBe(0);
+    vi.unstubAllGlobals();
+
+    const fading = boot(false);
+    await fading.start();
+    fading.change(true);
+    fading.wait();
+    fading.fadeTo(0.5);
+    fading.shutdown();
+    expect(fading.fades()[0]?.remove).toHaveBeenCalledOnce();
+    expect(fading.starLayers[0]?.destroy).toHaveBeenCalledOnce();
+    expect(fading.listeners.size).toBe(0);
+    vi.unstubAllGlobals();
+
+    const restored = boot(false);
+    await restored.start();
+    restored.change(true);
+    restored.wait();
+    restored.change(false);
+    restored.shutdown();
+    expect(restored.fades()[0]?.remove).toHaveBeenCalledOnce();
+    expect(restored.starLayers[0]?.destroy).toHaveBeenCalledOnce();
+    expect(restored.listeners.size).toBe(0);
+    vi.unstubAllGlobals();
+  });
+
+  it('takes the planet off the host when drawing the stars throws', async () => {
+    const t = boot(true);
+    const add = t.scene['add'] as { graphics: () => unknown };
+    const graphics = add.graphics;
+    add.graphics = () => {
+      add.graphics = graphics;
+      throw new Error('no graphics');
+    };
+    await t.start();
+    expect(t.host.unmount).toHaveBeenCalledExactlyOnceWith(hostMock.stages[0]);
+    expect(t.scene['stage']).toBeUndefined();
+    expect(t.listeners.size).toBe(0); // nothing left to make the camera see-through
+    expect(t.starLayers).toHaveLength(1); // the plain star field instead
     vi.unstubAllGlobals();
   });
 });

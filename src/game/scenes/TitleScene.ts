@@ -19,6 +19,7 @@ import { watchOsReducedMotion } from '../ui/applySettings';
 import type { SettingsPanelOptions } from '../ui/SettingsPanel';
 import { findUiRoot } from '../ui/uiRoot';
 import { SceneKey } from './keys';
+import { CONTEXT_LOSS_FALLBACK_MS, starFallbackFade } from './storyStage';
 import {
   REDUCED_MOTION_REGISTRY_KEY,
   osPrefersReducedMotion,
@@ -840,8 +841,11 @@ export class TitleScene extends Phaser.Scene {
   private osReduced = false;
   private stopOsWatch?: () => void;
   private stars?: Phaser.GameObjects.Graphics;
-  /** Set while the star field stands in for a lost 3D context. */
+  /** Set while the planet is mounted: its 3D context may be lost at any time. */
   private unwatchContext?: () => void;
+  /** Runs while a loss is still too short for the stars. */
+  private starWait?: Phaser.Time.TimerEvent;
+  private starFade?: Phaser.Tweens.Tween;
   private alive = false;
   /** Bumped in init and teardown so a backdrop mount that awaited across a restart bails. */
   private generation = 0;
@@ -877,7 +881,7 @@ export class TitleScene extends Phaser.Scene {
       osPrefersReduced: () => osPrefersReducedMotion(),
       onSettingsChange: () => {
         this.refreshReducedMotion();
-        if (this.stars) this.paintStarBacking();
+        if (this.stars) this.paintStarBacking(this.stars.alpha);
       },
       onNewTry: () => this.cancelNotice(),
     });
@@ -916,21 +920,23 @@ export class TitleScene extends Phaser.Scene {
   private async mountBackdrop(): Promise<void> {
     const gen = this.generation;
     let stage: PlanetStage | undefined;
+    let host: ThreeHost | undefined;
     try {
       if (!webgl2Available()) throw new Error('no webgl2');
-      const host = await getThreeHost(this.game);
+      host = await getThreeHost(this.game);
       if (!this.alive || gen !== this.generation) return;
       stage = new PlanetStage(host.three, { reducedMotion: this.reduced });
       this.stage = stage;
       this.host = host;
       host.mountForScene(this.events, stage);
-      // The host keeps its canvas hidden while the context is lost.
-      if (host.isContextLost) this.drawStarsUntilRestored(host);
+      this.watchContext(host);
     } catch {
       if (stage) {
+        this.stopContextWatch();
         if (this.stage === stage) this.stage = undefined;
         try {
-          stage.dispose();
+          host?.unmount(stage); // it may be on show already
+          stage.dispose(); // safe to repeat
         } catch {
           // already disposed or never mounted: nothing more to free
         }
@@ -985,39 +991,84 @@ export class TitleScene extends Phaser.Scene {
     return osPrefersReducedMotion();
   }
 
-  private drawStars(): void {
+  private drawStars(alpha = 1): void {
     const { width, height } = this.scale;
-    this.paintStarBacking();
+    this.paintStarBacking(alpha);
     const g = this.add.graphics();
+    if (alpha < 1) g.setAlpha(alpha);
     g.fillStyle(0xffffff, 1);
     for (const s of starField(STAR_COUNT)) g.fillCircle(s.x * width, s.y * height, s.r);
     this.stars = g;
   }
 
-  /** Stars stand in for the hidden 3D canvas; they and their opaque backing go on restore. */
-  private drawStarsUntilRestored(host: ThreeHost): void {
-    this.drawStars();
+  /**
+   * The host hides its canvas while the context is lost, and stars stand in: at once when the Title
+   * opens that way, after the story scenes' wait when it is lost later, so a short loss does not
+   * flicker. The watch stays for the next loss.
+   */
+  private watchContext(host: ThreeHost): void {
     this.unwatchContext = host.onContextChange((lost) => {
-      if (lost) return;
-      this.stopContextWatch();
-      this.removeStars();
-      this.cameras.main.setBackgroundColor(); // see-through again: the planet is behind
+      if (!lost) {
+        this.cancelStarWait();
+        if (!this.stars) return;
+        this.removeStars();
+        this.cameras.main.setBackgroundColor(); // see-through again: the planet is behind
+      } else if (!this.stars && !this.starWait) {
+        this.starWait = this.time.delayedCall(CONTEXT_LOSS_FALLBACK_MS, () => {
+          this.starWait = undefined;
+          this.fadeInStars();
+        });
+      }
     });
+    if (host.isContextLost) this.drawStars();
+  }
+
+  /** The stars and their backing come up from nothing: a fade, never a cut. */
+  private fadeInStars(): void {
+    this.drawStars(0);
+    this.starFade = this.tweens.addCounter({
+      from: 0,
+      to: 1,
+      duration: starFallbackFade(this.reduced).durationMs,
+      onUpdate: (tween) => {
+        const alpha = tween.getValue() ?? 1;
+        this.stars?.setAlpha(alpha);
+        this.paintStarBacking(alpha);
+      },
+    });
+  }
+
+  private cancelStarWait(): void {
+    this.starWait?.remove();
+    this.starWait = undefined;
   }
 
   private stopContextWatch(): void {
     this.unwatchContext?.();
     this.unwatchContext = undefined;
+    this.cancelStarWait();
   }
 
   private removeStars(): void {
+    this.starFade?.remove();
+    this.starFade = undefined;
     this.stars?.destroy();
     this.stars = undefined;
   }
 
-  private paintStarBacking(): void {
+  private paintStarBacking(alpha = 1): void {
     const highContrast = document.documentElement?.getAttribute('data-high-contrast') === 'true';
-    this.cameras.main.setBackgroundColor(highContrast ? 0x000000 : PAGE_COLOUR);
+    const colour = highContrast ? 0x000000 : PAGE_COLOUR;
+    this.cameras.main.setBackgroundColor(
+      alpha < 1
+        ? {
+            r: (colour >> 16) & 0xff,
+            g: (colour >> 8) & 0xff,
+            b: colour & 0xff,
+            a: Math.round(alpha * 255),
+          }
+        : colour,
+    );
   }
 
   private setScale(value: number): void {
