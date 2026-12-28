@@ -2,7 +2,7 @@
 id: T-2032
 title: Clicking the small arrow under the story box moves the story on
 kind: bug
-status: ready
+status: dropped
 chapter: all
 parent: T-1933
 priority: normal
@@ -28,3 +28,7 @@ nothing (found by reading the code in the T-2026 review). A click on it should d
 
 - The T-2026 test that expects no pointer events on the arrow changes with this ticket; keep its other checks.
 - Do not change the arrow's look or place, the story words or the box height.
+
+## Dropped
+
+Merged as b2f2362b and reverted as 07989fb1: its `mousedown` listener failed `src/game/minigames/pointerOnly.contract.test.ts`. T-2035 replaces it.

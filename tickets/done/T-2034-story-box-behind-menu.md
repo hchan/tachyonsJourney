@@ -2,7 +2,7 @@
 id: T-2034
 title: Story box stays put behind the Menu, and the arrow gives it the focus
 kind: bug
-status: ready
+status: dropped
 chapter: all
 parent: T-1933
 priority: low
@@ -29,3 +29,7 @@ Two small points from the accessibility review of T-2032. Both were found by rea
 
 - The arrow stays hidden from screen readers and out of the Tab order.
 - No change to the words, the layout or the look.
+
+## Dropped
+
+Folded into T-2035, which changes the same two files.
