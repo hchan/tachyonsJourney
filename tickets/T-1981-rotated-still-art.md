@@ -2,7 +2,7 @@
 id: T-1981
 title: Check that turned still pictures are drawn whole
 kind: spike
-status: draft
+status: ready
 chapter: all
 parent: T-1933
 priority: low

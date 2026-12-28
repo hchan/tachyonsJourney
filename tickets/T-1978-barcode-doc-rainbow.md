@@ -2,7 +2,7 @@
 id: T-1978
 title: Say in MINIGAMES.md that the barcode game shows rainbow starlight
 kind: docs
-status: draft
+status: ready
 chapter: ch04
 parent: T-1933
 priority: low

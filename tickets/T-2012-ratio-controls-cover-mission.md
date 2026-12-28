@@ -2,7 +2,7 @@
 id: T-2012
 title: Ratio mixer controls cover the mission line in a very small window
 kind: bug
-status: draft
+status: ready
 chapter: ch09
 parent: none
 priority: low
