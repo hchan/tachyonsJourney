@@ -2,7 +2,7 @@
 id: T-2055
 title: The sound caption covers the wormhole heart in a small window with largest text
 kind: bug
-status: ready
+status: done
 chapter: ch12
 parent: T-1933
 priority: low
