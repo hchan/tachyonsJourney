@@ -9,7 +9,7 @@ priority: normal
 size: S
 model: sonnet
 depends: [T-1975, T-2021]
-files: [src/story/chapters/ch06-circle-of-life.ts, src/story/miniGameLines.ts, src/story/miniGameLines.test.ts, src/game/minigames/timing/TimingRingGame.test.ts]
+files: [src/story/chapters/ch06-circle-of-life.ts, src/story/miniGameLines.ts, src/story/miniGameLines.test.ts, src/game/minigames/timing/TimingRingGame.test.ts, docs/story/CHAPTERS.md]
 ---
 
 ## Goal
@@ -33,5 +33,7 @@ T-1975 lit the stretch of path where a tap counts, but the words still talk abou
 ## Notes / DO NOT
 
 - The owner's story spec (README, chapter 6) says Tachyon escapes the horizon because he is faster than light. Do not soften that: the mission, "But our story is a what-if...", `ch06.escape.2` and the tachyon fact card stay as they are.
+- `docs/story/CHAPTERS.md` line 78 quotes the ch06 howToPlay line: update it to match.
+- The "as far out as he goes" messages in `src/core/timingRing.ts` and the ch06 hint are still true: leave them.
 - Ids, tags and the hint stay as they are. No code changes beyond the strings.
 - If another file quotes an old line, stop and report it.
