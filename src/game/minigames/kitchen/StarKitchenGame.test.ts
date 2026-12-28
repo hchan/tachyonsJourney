@@ -1166,8 +1166,8 @@ describe('StarKitchenGame in a window too short for a tile', () => {
   });
 });
 
-// A grid as wide as the view cut the focus ring off at the sides of its end columns.
-describe('StarKitchenGame grid as wide as its view', () => {
+// A grid with less than the ring's 5px at its sides had the focus ring cut off at its end columns.
+describe('StarKitchenGame grid with no room for the ring at its sides', () => {
   const find = (attr: string): FakeNode =>
     body()
       .all()
@@ -1218,5 +1218,199 @@ describe('StarKitchenGame grid as wide as its view', () => {
       '[data-kitchen-close="true"]{column-gap:3px !important;margin-inline:5px !important;isolation:isolate}',
     );
     expect(css).toContain('[data-kitchen-close="true"] [data-kitchen-tile]:focus{z-index:1}');
+  });
+});
+
+// The link is fixed at the window's bottom right, over the game.
+describe('StarKitchenGame and the Privacy link', () => {
+  const find = (attr: string): FakeNode =>
+    body()
+      .all()
+      .find((n) => n.attrs[attr] !== undefined)!;
+  const doc = (): { activeElement: FakeNode | undefined } =>
+    (globalThis as unknown as { document: { activeElement: FakeNode | undefined } }).document;
+
+  /** A window as measured in the browser at that size, with its text size. */
+  interface Sizes {
+    height: number;
+    mission: number;
+    tile: number;
+    grid: [left: number, width: number];
+    link: { left: number; right: number; top: number };
+  }
+  const SHORT: Sizes = {
+    height: 270,
+    mission: 90,
+    tile: 96,
+    grid: [5, 455],
+    link: { left: 389.4, right: 472, top: 218 },
+  };
+  const LOW: Sizes = {
+    height: 360,
+    mission: 60,
+    tile: 66,
+    grid: [8.1, 608.8],
+    link: { left: 549.4, right: 632, top: 308 },
+  };
+  const WIDE: Sizes = {
+    height: 720,
+    mission: 21,
+    tile: 46,
+    grid: [415.7, 448.6],
+    link: { left: 1208.9, right: 1272, top: 668 },
+  };
+
+  const rect = (left: number, top: number, width: number, height: number) => () => ({
+    left,
+    top,
+    width,
+    height,
+  });
+
+  let now: Sizes;
+  let line: FakeNode;
+  let view: FakeNode;
+  let home: FakeNode;
+
+  /** Gives the running game the sizes of `now`, and the two ways of moving a node it needs. */
+  function measure(): void {
+    line = find('data-mission');
+    view = find('data-kitchen-ui');
+    home = view.parentElement!;
+    // As in a browser: a moved node drops the focus, and the view's scroll can be clamped.
+    const moveTo = (to: FakeNode, n: FakeNode, at: number): void => {
+      if (doc().activeElement === n) doc().activeElement = undefined;
+      to.append(n);
+      to.children.splice(at, 0, ...to.children.splice(to.children.indexOf(n), 1));
+      (view as unknown as { scrollTop: number }).scrollTop = 0;
+    };
+    Object.assign(view, { prepend: (n: FakeNode) => moveTo(view, n, 0) });
+    Object.assign(home, {
+      getBoundingClientRect: () => rect(0, 0, 800, now.height)(),
+      insertBefore: (n: FakeNode, ref: FakeNode | null) => {
+        n.remove();
+        moveTo(home, n, ref ? home.children.indexOf(ref) : home.children.length);
+      },
+    });
+    Object.defineProperty(home, 'clientHeight', { configurable: true, get: () => now.height });
+    const next = home.children[home.children.indexOf(line) + 1];
+    Object.defineProperty(line, 'nextSibling', { configurable: true, get: () => next });
+    Object.defineProperty(next!, 'parentNode', { configurable: true, get: () => next!.parent });
+    Object.defineProperty(line, 'offsetTop', { configurable: true, get: () => 72 });
+    Object.defineProperty(line, 'offsetHeight', { configurable: true, get: () => now.mission });
+    Object.assign(line, { focus: () => (doc().activeElement = line) });
+    find('data-kitchen-grid').getBoundingClientRect = () =>
+      rect(now.grid[0], 0, now.grid[1], 500)();
+    for (const t of tiles()) {
+      Object.defineProperty(t, 'offsetHeight', { configurable: true, get: () => now.tile });
+    }
+  }
+
+  function open(sizes: Sizes): void {
+    now = sizes;
+    start();
+    Object.assign((globalThis as unknown as { document: object }).document, {
+      getElementById: (id: string) =>
+        id === 'privacy-link' ? { getBoundingClientRect: () => now.link } : null,
+      // The Menu button, level with Hint in a small window.
+      querySelectorAll: () => [{ getBoundingClientRect: rect(16, 16, 76, 66) }],
+    });
+    measure();
+    press('ArrowRight');
+  }
+
+  const inView = (): boolean => line.parentElement === view;
+
+  it('ends the view at the link, and lets the mission line scroll where no tile would fit', () => {
+    open(SHORT);
+    expect(view.style['bottom']).toBe('52px');
+    expect(view.style['paddingBottom']).toBe('0');
+    expect(inView()).toBe(true);
+    expect(view.children[0]).toBe(line);
+    // Under the corner buttons and their ring: 87 to 218 holds a 96px tile and its ring.
+    expect(view.style['top']).toBe('87px');
+    expect(line.style['cssText']).toContain('position:static;');
+  });
+
+  it('gives the same answer each time, with the line in the view only once', () => {
+    open(SHORT);
+    press('ArrowRight');
+    press('ArrowDown');
+    expect(view.children.filter((n) => n === line)).toHaveLength(1);
+    expect(view.children[0]).toBe(line);
+    expect(view.style['bottom']).toBe('52px');
+    expect(view.style['top']).toBe('87px');
+  });
+
+  it('keeps the mission line where it is while it leaves room above the link', async () => {
+    open(LOW);
+    const { MISSION_CLEAR } = await import('../MiniGameScene');
+    expect(view.style['bottom']).toBe('52px');
+    expect(inView()).toBe(false);
+    expect(view.style['top']).toBe(
+      `max(132px, min(calc(${MISSION_CLEAR} - 52px), calc(100% - 128px)))`,
+    );
+  });
+
+  // At 480x270 with normal text the last column ends 5.5px short of the link: room for its ring.
+  it.each([
+    ['a wide window', WIDE, 93, 56],
+    [
+      'columns just short of the link',
+      {
+        ...SHORT,
+        grid: [51.3, 362.4] as [number, number],
+        link: { left: 419.2, right: 472, top: 218 },
+      },
+      162,
+      106,
+    ],
+  ])('leaves %s as it was', async (_, sizes, end, need) => {
+    open(sizes);
+    const { MISSION_CLEAR } = await import('../MiniGameScene');
+    expect(view.style['bottom']).toBe('0');
+    expect(view.style['paddingBottom']).toContain('max(52px');
+    expect(view.style['top']).toBe(`min(${MISSION_CLEAR}, max(${end}px, calc(100% - ${need}px)))`);
+    expect(inView()).toBe(false);
+  });
+
+  it('puts the mission line back as it was when the window grows', () => {
+    open(SHORT);
+    const before = [...home.children];
+    now = WIDE;
+    press('ArrowRight');
+    expect(inView()).toBe(false);
+    expect(home.children.indexOf(line)).toBe(0);
+    expect(home.children.length).toBe(before.length + 1);
+    expect(line.style['cssText']).not.toContain('position:static');
+    expect(view.style['bottom']).toBe('0');
+  });
+
+  it('loses neither the scroll nor the focus on the mission line when it lays out again', () => {
+    open(SHORT);
+    doc().activeElement = line;
+    (view as unknown as { scrollTop: number }).scrollTop = 300;
+    // A pick says something and lays out again, without moving the focus itself.
+    h!.click(tiles()[0]);
+    expect((view as unknown as { scrollTop: number }).scrollTop).toBe(300);
+    expect(doc().activeElement).toBe(line);
+  });
+
+  it('keeps one mission line, in the view, over two restarts', () => {
+    open(SHORT);
+    for (let i = 0; i < 2; i++) {
+      h!.shutdown();
+      expect(line.parentElement).toBeNull();
+      h!.create();
+      measure();
+      press('ArrowRight');
+      expect(
+        body()
+          .all()
+          .filter((n) => n.attrs['data-mission'] !== undefined),
+      ).toHaveLength(1);
+      expect(view.children[0]).toBe(line);
+      expect(view.style['top']).toBe('87px');
+    }
   });
 });

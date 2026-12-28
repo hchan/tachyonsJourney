@@ -1681,3 +1681,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - In the black hole game, Tachyon now moves round his oval as in a real orbit, fastest close to the black hole and slowest far from it, and a lit stretch of path shows when to tap. (T-1975)
 - In a very small window with large text the title now opens with the game's name in view, and an arrow key or Tab brings the buttons into view. (T-2018)
 - In the star barcode game, the corner buttons no longer cover the ends of the mystery star in small windows with the largest text. (T-2019)
+- In small windows with large text, the Privacy link no longer covers the Star Kitchen's right-hand tiles. (T-2016)

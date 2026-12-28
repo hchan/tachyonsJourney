@@ -2,7 +2,7 @@
 id: T-2016
 title: The Privacy link stays off the Star Kitchen's right-hand tiles in small windows
 kind: bug
-status: ready
+status: done
 chapter: ch02
 parent: T-1933
 priority: low
