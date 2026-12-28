@@ -2,7 +2,7 @@
 id: T-2015
 title: Show the whole focus ring on the Star Kitchen's end columns at 640x360 with the largest text
 kind: bug
-status: draft
+status: ready
 chapter: ch02
 parent: T-1933
 priority: low

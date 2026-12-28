@@ -2,7 +2,7 @@
 id: T-2014
 title: Fossil layer names fit at 480x270 with the largest text
 kind: bug
-status: draft
+status: ready
 chapter: ch08
 parent: none
 priority: low
