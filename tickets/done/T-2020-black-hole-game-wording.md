@@ -2,7 +2,7 @@
 id: T-2020
 title: Black hole game words name the lit path
 kind: task
-status: ready
+status: done
 chapter: ch06
 parent: T-1933
 priority: normal

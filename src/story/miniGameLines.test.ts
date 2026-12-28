@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { FUSION_LINES, ZONE_LINES, zoneStrengthLine } from './miniGameLines';
+import { FUSION_LINES, ZONE_LINES, timingOnTimeLine, zoneStrengthLine } from './miniGameLines';
 
 const words = (s: string): number => s.split(/\s+/).filter(Boolean).length;
 
@@ -19,6 +19,10 @@ describe('miniGameLines', () => {
 
   it('keeps the strength read-out wording', () => {
     expect(zoneStrengthLine(5, 15)).toBe('Strength 5 of 15');
+  });
+
+  it('tells a good tap that the lit path gets shorter', () => {
+    expect(timingOnTimeLine(1, 3)).toBe('On time! 1 of 3. The lit path gets shorter.');
   });
 
   it('the scene files no longer hold the moved literals', () => {

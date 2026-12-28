@@ -93,7 +93,7 @@ export const ch06: Chapter = {
         {
           id: 'ch06.escape.1',
           speaker: 'narrator',
-          text: 'Real black holes let nothing out, not even light. But our story is a what-if: Tachyon is faster than light, so he swung free.',
+          text: 'Nothing leaves a real black hole, not even light. But our story is a what-if: Tachyon is faster than light, so he swung free.',
         },
         {
           id: 'ch06.escape.2',
@@ -153,7 +153,7 @@ export const ch06: Chapter = {
     mission:
       "Help Tachyon swing away before he reaches the black hole's horizon, the edge of no return.",
     howToPlay:
-      'In this game, Tachyon circles on an oval path. Each time he is as far out as he goes, tap or press Space; three good taps set him free!',
+      'In this game, Tachyon circles on an oval path. When he is on the lit path at the far end, tap or press Space; three good taps set him free!',
     intro:
       'An orbit is a path around something heavy, like a black hole. On an oval orbit, you move slowest at the far end.',
     hint: 'Wait till Tachyon is as far out as he goes, then tap. It takes three good taps. You can try again as often as you like.',
