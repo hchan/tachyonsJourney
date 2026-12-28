@@ -79,13 +79,18 @@ class FakeEl {
 }
 class FakeDoc {
   activeElement: FakeEl | null = null;
+  modal = false;
+  querySelector(): object | null {
+    return this.modal ? {} : null;
+  }
   createElement(tag: string): FakeEl {
     return new FakeEl(tag, this);
   }
 }
 
-function setup(reducedMotion = false) {
+function setup(reducedMotion = false, modal = false) {
   const doc = new FakeDoc();
+  doc.modal = modal;
   const host = doc.createElement('div');
   const onChoose = vi.fn();
   const q = FATE_QUESTIONS.q1;
@@ -128,6 +133,32 @@ describe('EndingChoicePanel', () => {
     const { root, buttons } = setup();
     expect(buttons[0]?.focusOptions).toEqual({ preventScroll: true });
     expect(root.scrolledIntoView).toEqual({ block: 'start' });
+  });
+
+  it('leaves the focus in an open dialog until takeFocus, once it has closed (T-2037)', () => {
+    const { doc, root, panel, buttons } = setup(false, true);
+    expect(doc.activeElement).toBeNull();
+    // It still opens at its own top.
+    expect(root.scrolledIntoView).toEqual({ block: 'start' });
+    panel.takeFocus();
+    expect(doc.activeElement).toBeNull();
+    doc.modal = false;
+    panel.takeFocus();
+    expect(doc.activeElement).toBe(buttons[0]);
+    expect(buttons[0]?.focusOptions).toEqual({ preventScroll: true });
+  });
+
+  it('takeFocus moves nothing once the focus was taken, or after destroy (T-2037)', () => {
+    const open = setup();
+    open.buttons[0]?.click();
+    const card = open.doc.activeElement;
+    open.panel.takeFocus();
+    expect(open.doc.activeElement).toBe(card);
+    const gone = setup(false, true);
+    gone.panel.destroy();
+    gone.doc.modal = false;
+    gone.panel.takeFocus();
+    expect(gone.doc.activeElement).toBeNull();
   });
 
   it('uses real native buttons, so Enter and Space activate them without extra key code', () => {

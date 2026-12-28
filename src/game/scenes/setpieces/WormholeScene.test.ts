@@ -7,7 +7,7 @@ import type { SceneKey as SceneKeyT } from '../keys';
 vi.mock('phaser', () => ({
   default: {
     Scene: class {},
-    Scenes: { Events: { SHUTDOWN: 'shutdown' } },
+    Scenes: { Events: { SHUTDOWN: 'shutdown', RESUME: 'resume' } },
     Cameras: { Scene2D: { Events: { FADE_OUT_COMPLETE: 'camerafadeoutcomplete' } } },
     Math: {
       Vector2: class {
@@ -42,7 +42,7 @@ describe('wormhole maths', () => {
 });
 
 /** Stand-in for document.activeElement. */
-const docState: { active: unknown } = { active: null };
+const docState: { active: unknown; modal: boolean } = { active: null, modal: false };
 
 function fakeEl(): Record<string, unknown> {
   const el: Record<string, unknown> = {
@@ -67,7 +67,9 @@ function fakeEl(): Record<string, unknown> {
 function build(reduced: boolean) {
   uiRoot.el = { append: vi.fn() };
   const els: Record<string, unknown>[] = [];
+  docState.modal = false;
   vi.stubGlobal('document', {
+    querySelector: () => (docState.modal ? {} : null),
     get activeElement() {
       return docState.active;
     },
@@ -122,6 +124,7 @@ function build(reduced: boolean) {
       if (i >= 0) handlers.splice(i, 1);
     },
   };
+  const resumers = new Set<() => void>();
   Object.assign(scene, {
     scale: { width: 1280, height: 720 },
     cameras: { main: cam },
@@ -133,6 +136,8 @@ function build(reduced: boolean) {
     events: {
       once: (_e: string, f: () => void, c: unknown) => (shutdown = f.bind(c)),
       emit: vi.fn(),
+      on: (e: string, f: () => void) => void (e === 'resume' && resumers.add(f)),
+      off: (e: string, f: () => void) => void (e === 'resume' && resumers.delete(f)),
     },
   });
   const change = (v: boolean): void => handlers.forEach((h) => h.fn.call(h.ctx, {}, v));
@@ -148,6 +153,8 @@ function build(reduced: boolean) {
     handlers,
     change,
     shutdown: () => shutdown?.(),
+    resumers,
+    resume: (): void => resumers.forEach((f) => f()),
   };
 }
 
@@ -291,6 +298,43 @@ describe('WormholeScene', () => {
     t.scene.create();
     expect(docState.active).toBe(t.els.at(-1));
     t.shutdown();
+    expect(docState.active).toBeNull();
+  });
+
+  it('leaves the focus in an open Menu and takes it when the scene resumes (T-2037)', () => {
+    const t = build(false);
+    const menu = {};
+    docState.modal = true;
+    docState.active = menu;
+    t.scene.init({});
+    t.scene.create();
+    expect(docState.active).toBe(menu);
+    // Still under a dialog: nothing moves.
+    t.resume();
+    expect(docState.active).toBe(menu);
+    docState.modal = false;
+    t.resume();
+    expect(docState.active).toBe(t.els.at(-1));
+    // Taken once: a later pause and resume leaves the focus where the Menu put it back.
+    docState.active = menu;
+    t.resume();
+    expect(docState.active).toBe(menu);
+  });
+
+  it('removes the resume listener on teardown, across two restarts (T-2037)', () => {
+    const t = build(false);
+    docState.modal = true;
+    for (let round = 0; round < 2; round++) {
+      t.scene.init({});
+      t.scene.create();
+      expect(t.resumers.size).toBe(1);
+      t.shutdown();
+      expect(t.resumers.size).toBe(0);
+    }
+    // A scene ended from the Menu takes no focus.
+    docState.modal = false;
+    docState.active = null;
+    t.resume();
     expect(docState.active).toBeNull();
   });
 

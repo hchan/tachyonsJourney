@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('phaser', () => ({
-  default: { Scene: class {}, Scenes: { Events: { SHUTDOWN: 'shutdown' } } },
+  default: { Scene: class {}, Scenes: { Events: { SHUTDOWN: 'shutdown', RESUME: 'resume' } } },
 }));
 
 const uiRoot = vi.hoisted(() => ({ el: undefined as unknown }));
@@ -21,6 +21,7 @@ const lists: { parent: unknown; found: unknown; destroy: ReturnType<typeof vi.fn
 vi.mock('../ui/EndingChoicePanel', () => ({
   EndingChoicePanel: class {
     destroy = vi.fn();
+    takeFocus = vi.fn();
     constructor(
       public parent: unknown,
       public q: never,
@@ -68,10 +69,10 @@ async function setup(active: unknown = null) {
   const scene = new EndingChoiceScene() as unknown as {
     create(d: unknown): void;
     game: unknown;
-    events: { once: ReturnType<typeof vi.fn>; off: ReturnType<typeof vi.fn> };
+    events: { once: ReturnType<typeof vi.fn>; on: ReturnType<typeof vi.fn>; off: ReturnType<typeof vi.fn> };
   };
   scene.game = {};
-  scene.events = { once: vi.fn(), off: vi.fn() };
+  scene.events = { once: vi.fn(), on: vi.fn(), off: vi.fn() };
   (scene as unknown as { registry: unknown }).registry = noReg();
   const data = { onDone: vi.fn(), onEnding: vi.fn(), found: ['big-rip'], reducedMotion: true };
   scene.create(data);
@@ -150,10 +151,10 @@ describe('EndingChoiceScene', () => {
     const scene = new EndingChoiceScene() as unknown as {
       create(d: unknown): void;
       game: unknown;
-      events: { once: ReturnType<typeof vi.fn>; off: ReturnType<typeof vi.fn> };
+      events: { once: ReturnType<typeof vi.fn>; on: ReturnType<typeof vi.fn>; off: ReturnType<typeof vi.fn> };
     };
     scene.game = {};
-    scene.events = { once: vi.fn(), off: vi.fn() };
+    scene.events = { once: vi.fn(), on: vi.fn(), off: vi.fn() };
     (scene as unknown as { registry: unknown }).registry = noReg();
     scene.create({ onDone: vi.fn(), onEnding: vi.fn(), found: [], reducedMotion: false });
     (scene.events.once.mock.calls[0]![1] as () => void).call(scene);
@@ -180,10 +181,10 @@ describe('EndingChoiceScene', () => {
     const scene = new EndingChoiceScene() as unknown as {
       create(d: unknown): void;
       game: unknown;
-      events: { once: ReturnType<typeof vi.fn>; off: ReturnType<typeof vi.fn> };
+      events: { once: ReturnType<typeof vi.fn>; on: ReturnType<typeof vi.fn>; off: ReturnType<typeof vi.fn> };
     };
     scene.game = {};
-    scene.events = { once: vi.fn(), off: vi.fn() };
+    scene.events = { once: vi.fn(), on: vi.fn(), off: vi.fn() };
     (scene as unknown as { registry: unknown }).registry = noReg();
     const data = { onDone: vi.fn(), onEnding: vi.fn(), found: [], reducedMotion: false };
     scene.create(data);
@@ -241,11 +242,11 @@ describe('EndingChoiceScene', () => {
         create(d: unknown): void;
         game: unknown;
         registry: unknown;
-        events: { once: ReturnType<typeof vi.fn>; off: ReturnType<typeof vi.fn> };
+        events: { once: ReturnType<typeof vi.fn>; on: ReturnType<typeof vi.fn>; off: ReturnType<typeof vi.fn> };
       };
       scene.game = {};
       scene.registry = registry;
-      scene.events = { once: vi.fn(), off: vi.fn() };
+      scene.events = { once: vi.fn(), on: vi.fn(), off: vi.fn() };
       const data = { onDone: vi.fn(), onEnding: vi.fn(), found: [], reducedMotion: dataRM };
       return { scene, data };
     }
@@ -290,6 +291,109 @@ describe('EndingChoiceScene', () => {
     });
   });
 
+  describe('the Menu (T-2037)', () => {
+    /** The scene's events, holding the resume listeners the way an emitter does. */
+    function events() {
+      const resumers: { fn: () => void; ctx: unknown }[] = [];
+      return {
+        resumers,
+        once: vi.fn(),
+        on: vi.fn((e: string, fn: () => void, ctx: unknown) => {
+          if (e === 'resume') resumers.push({ fn, ctx });
+        }),
+        off: vi.fn((e: string, fn: () => void) => {
+          const i = resumers.findIndex((r) => e === 'resume' && r.fn === fn);
+          if (i >= 0) resumers.splice(i, 1);
+        }),
+        resume: (): void => resumers.forEach((r) => r.fn.call(r.ctx)),
+      };
+    }
+    const data = () => ({ onDone: vi.fn(), onEnding: vi.fn(), found: [], reducedMotion: false });
+
+    it('asks the panel to take the focus on resume, and removes the listener on teardown', async () => {
+      uiRoot.el = fakeEl();
+      (globalThis as { document?: unknown }).document = {
+        createElement: () => fakeEl(),
+        activeElement: null,
+      };
+      panels.length = 0;
+      const ev = events();
+      const scene = new EndingChoiceScene() as unknown as {
+        create(d: unknown): void;
+        game: unknown;
+        events: unknown;
+        registry: unknown;
+      };
+      Object.assign(scene, { game: {}, events: ev, registry: noReg() });
+      for (let round = 0; round < 2; round++) {
+        panels.length = 0;
+        scene.create(data());
+        // The Menu can close while the panel is still loading.
+        expect(() => ev.resume()).not.toThrow();
+        await vi.waitFor(() => expect(panels).toHaveLength(1));
+        expect(ev.resumers).toHaveLength(1);
+        ev.resume();
+        const take = (panels[0] as unknown as { takeFocus: ReturnType<typeof vi.fn> }).takeFocus;
+        expect(take).toHaveBeenCalledOnce();
+        (ev.once.mock.calls.at(-1)![1] as () => void).call(scene);
+        expect(ev.resumers).toHaveLength(0);
+      }
+    });
+
+    it('opened while the panel is still loading: the Menu keeps the focus until it closes', async () => {
+      vi.resetModules();
+      vi.doUnmock('../ui/EndingChoicePanel');
+      const { EndingChoiceScene: Real } = await import('./EndingChoiceScene');
+      const doc = {
+        activeElement: null as unknown,
+        modal: false,
+        querySelector: () => (doc.modal ? {} : null),
+        createElement: (tag: string) => domEl(tag),
+      };
+      const made: Record<string, unknown>[] = [];
+      function domEl(tag: string): Record<string, unknown> {
+        const el: Record<string, unknown> = {
+          tag,
+          ownerDocument: doc,
+          style: {},
+          dataset: {},
+          append: () => undefined,
+          appendChild: (c: unknown) => c,
+          remove: () => undefined,
+          setAttribute: () => undefined,
+          addEventListener: () => undefined,
+          removeEventListener: () => undefined,
+          focus: () => {
+            doc.activeElement = el;
+          },
+        };
+        made.push(el);
+        return el;
+      }
+      (globalThis as { document?: unknown }).document = doc;
+      uiRoot.el = domEl('div');
+      const ev = events();
+      const scene = new Real() as unknown as {
+        create(d: unknown): void;
+        game: unknown;
+        events: unknown;
+        registry: unknown;
+      };
+      Object.assign(scene, { game: {}, events: ev, registry: noReg() });
+      scene.create(data());
+      const menu = {};
+      doc.modal = true;
+      doc.activeElement = menu;
+      const choice = () => made.find((el) => el.tag === 'button');
+      await vi.waitFor(() => expect(choice()).toBeDefined());
+      expect(doc.activeElement).toBe(menu);
+      doc.modal = false;
+      ev.resume();
+      expect(doc.activeElement).toBe(choice());
+      (ev.once.mock.calls.at(-1)![1] as () => void).call(scene);
+    });
+  });
+
   it('carries on with the story when the pieces fail to load', async () => {
     vi.resetModules();
     vi.doMock('../ui/EndingChoicePanel', () => {
@@ -300,10 +404,10 @@ describe('EndingChoiceScene', () => {
     const scene = new Fresh() as unknown as {
       create(d: unknown): void;
       game: unknown;
-      events: { once: ReturnType<typeof vi.fn>; off: ReturnType<typeof vi.fn> };
+      events: { once: ReturnType<typeof vi.fn>; on: ReturnType<typeof vi.fn>; off: ReturnType<typeof vi.fn> };
     };
     scene.game = {};
-    scene.events = { once: vi.fn(), off: vi.fn() };
+    scene.events = { once: vi.fn(), on: vi.fn(), off: vi.fn() };
     (scene as unknown as { registry: unknown }).registry = noReg();
     const data = { onDone: vi.fn(), onEnding: vi.fn(), found: [], reducedMotion: false };
     scene.create(data);

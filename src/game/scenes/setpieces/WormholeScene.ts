@@ -4,6 +4,7 @@ import type { WormholeCueId } from '../../../core/audio/wormholeCue';
 import { FLASH_COLOUR, canFlash, flashAlpha, isSaturatedRed } from '../../../core/bigbangBeats';
 import { HIT_CSS, uiFont } from '../../../core/uiScale';
 import { displayFontStack } from '../../ui/fonts';
+import { otherModalOpen } from '../../ui/modalOpen';
 import { uiRootFor } from '../../ui/uiRoot';
 import { SceneKey } from '../keys';
 import { REDUCED_MOTION_REGISTRY_KEY, endFadeMs } from './BigBangScene';
@@ -63,6 +64,14 @@ export class WormholeScene extends Phaser.Scene {
   private skipButton?: HTMLButtonElement;
   /** Set by a fresh non-repeat keydown on Skip; a key held from the previous screen never arms it (T-1099). */
   private skipArmed = false;
+  /** Set when a dialog was open at the start, so Skip still has to take the focus (T-2037). */
+  private focusOwed = false;
+  /** The pause menu has closed: give Skip the focus it did not take at the start. */
+  private readonly onResume = (): void => {
+    if (!this.focusOwed || otherModalOpen(document)) return;
+    this.focusOwed = false;
+    this.skipButton?.focus();
+  };
   private readonly onSkip = (): void => {
     // Only a skip cuts the sound short; the natural end lets the heart chord fade with the scene.
     if (!this.finished) this.refs?.events.emit(SOUND_CUE_STOP_EVENT);
@@ -259,8 +268,12 @@ export class WormholeScene extends Phaser.Scene {
     skip.addEventListener('keyup', this.onSkipActivate);
     this.skipArmed = false;
     parent.append(caption, skip);
-    // Keyboard users land on Skip at once instead of tabbing while the animation runs.
-    skip.focus();
+    // Keyboard users land on Skip at once instead of tabbing while the animation runs, unless a
+    // dialog is already open (a pause pressed while the scene loaded): its focus stays put.
+    this.events.off(Phaser.Scenes.Events.RESUME, this.onResume);
+    this.focusOwed = otherModalOpen(document);
+    if (this.focusOwed) this.events.on(Phaser.Scenes.Events.RESUME, this.onResume);
+    else skip.focus();
     this.caption = caption;
     this.skipButton = skip;
   }
@@ -275,6 +288,7 @@ export class WormholeScene extends Phaser.Scene {
     this.refs = undefined;
     this.finished = true;
     refs?.events.emit(SOUND_CUE_STOP_EVENT);
+    this.events.off(Phaser.Scenes.Events.RESUME, this.onResume);
     this.caption?.remove();
     this.skipButton?.removeEventListener('click', this.onSkip);
     this.skipButton?.removeEventListener('keydown', this.onSkipKey);
