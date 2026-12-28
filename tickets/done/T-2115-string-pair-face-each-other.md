@@ -2,7 +2,7 @@
 id: T-2115
 title: Tachyon and Tera face each other across the chapter 12 string
 kind: art
-status: ready
+status: done
 chapter: ch12
 parent: T-1933
 priority: normal

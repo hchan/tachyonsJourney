@@ -739,6 +739,115 @@ describe('StringStage in a small window', () => {
   });
 });
 
+describe('StringStage faces', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  /**
+   * A point of a face, given by the shader's x and y on a ball of radius 1, as the camera sees it:
+   * from the middle of the ball in ball radii (right and up are positive), and how squarely that
+   * patch meets the camera (1 head on, 0 edge on).
+   */
+  function seen(stage: StringStage, name: string, x: number, y: number) {
+    const box = faceBox(stage, name);
+    const orb = named(stage, name);
+    const at = orb.localToWorld(new THREE.Vector3(x, y, Math.sqrt(1 - x * x - y * y)));
+    const out = at.clone().sub(orb.getWorldPosition(new THREE.Vector3())).normalize();
+    const facing = out.dot(stage.camera.position.clone().sub(at).normalize());
+    at.project(stage.camera);
+    const r = (box.right - box.left) / 2;
+    return {
+      x: ((at.x + 1) * 640 - (box.left + box.right) / 2) / r,
+      y: ((box.top + box.bottom) / 2 - (1 - at.y) * 360) / r,
+      facing,
+    };
+  }
+
+  /** From the cast shader: the eyes, then the outer reach of eyes, blush and smile. */
+  const FACES = [
+    {
+      name: 'cast-tachyon',
+      towardOther: 1,
+      eyes: [[0, 0.2]],
+      edges: [
+        [-0.37, 0.2],
+        [0.37, 0.2],
+        [0, 0.57],
+        [-0.24, -0.27],
+        [0.24, -0.27],
+        [0, -0.35],
+      ],
+    },
+    {
+      name: 'cast-tera',
+      towardOther: -1,
+      eyes: [
+        [-0.3, 0.2],
+        [0.3, 0.2],
+      ],
+      edges: [
+        [-0.5, 0.2],
+        [0.5, 0.2],
+        [-0.3, 0.45],
+        [0.3, 0.45],
+        [-0.62, -0.02],
+        [0.62, -0.02],
+        [-0.24, -0.27],
+        [0.24, -0.27],
+        [0, -0.35],
+      ],
+    },
+  ] as const;
+
+  // Where placePair() can put the two: the usual place, raised, and moved in from the corner.
+  const PLACES = [
+    ['normal', 1280],
+    ['normal', 640],
+    ['normal', 480],
+    ['large', 640],
+    ['huge', 640],
+    ['max', 1280],
+    ['max', 640],
+    ['max', 480],
+    ['max', 320],
+  ] as const;
+
+  for (const [size, width] of PLACES) {
+    it(`turns each face towards the other, all of it in view, at ${size} text, ${width} px wide`, () => {
+      vi.stubGlobal('document', {
+        documentElement: {
+          getAttribute: (name: string) => (name === 'data-text-size' ? size : null),
+        },
+      });
+      const stage = new StringStage(THREE);
+      stage.resize(width, (width * 9) / 16);
+      // A whole bob.
+      run(
+        stage,
+        0,
+        2600,
+        () => IDLE,
+        () => {
+          for (const { name, towardOther, eyes, edges } of FACES) {
+            const at = eyes.map(([x, y]) => seen(stage, name, x, y));
+            const eyeX = at.reduce((sum, p) => sum + p.x, 0) / at.length;
+            const eyeY = at.reduce((sum, p) => sum + p.y, 0) / at.length;
+            // Well to the other one's side of the middle, but not round in profile.
+            expect(eyeX * towardOther, name).toBeGreaterThan(0.18);
+            expect(eyeX * towardOther, name).toBeLessThan(0.4);
+            expect(Math.abs(eyeY), name).toBeLessThan(0.3);
+            for (const [x, y] of edges) {
+              expect(seen(stage, name, x, y).facing, `${name} at ${x}, ${y}`).toBeGreaterThan(0.45);
+            }
+          }
+        },
+      );
+      stage.dispose();
+    });
+  }
+});
+
 describe('StringStage reduced motion', () => {
   it('keeps a flat, still string and shows a tug as a steady brighter colour', () => {
     const stage = new StringStage(THREE, { reducedMotion: true });

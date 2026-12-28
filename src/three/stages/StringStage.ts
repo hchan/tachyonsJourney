@@ -3,7 +3,7 @@
  * (right) with a rider bead at `progress` (gone while it would touch a face), in front of the
  * wormhole backdrop (whose own thin line is hidden here). It sits high and far back, so it is
  * not taken for the 2D string the player steers. Shape and glow come from core/stringResonance; this stage adds the clock,
- * the smoothing and the meshes. At the largest Text size, and at every other size in a small
+ * the smoothing and the meshes. The two faces are turned to meet each other's eyes. At the largest Text size, and at every other size in a small
  * window, the pair and its string are drawn higher and smaller, clear of the DOM text and
  * buttons. In smaller windows still the two also move in from Keep going's corner, and where
  * the words are near a tug only pulls the string down. The stage never mounts itself: ThreeHost
@@ -92,6 +92,11 @@ const KEEP_REACH_CSS = 48;
 const KEEP_GAP_CSS = 2;
 /** The two never come nearer the middle than this (world units): a tiny canvas has no room. */
 const MIN_ORB_X = 1.5;
+/**
+ * How far each face turns on from the camera towards the other: a step this long towards the
+ * other is added to a step of 1 towards the camera. About 17 degrees: more reads as a profile.
+ */
+const FACE_LEAN = 0.35;
 /**
  * A canvas narrower than this (CSS px) keeps its words at the same size while the picture
  * shrinks, so in the usual place a tugged string would swing up into the mission line.
@@ -315,8 +320,33 @@ export class StringStage extends ThreeStage {
     const room = DESIGN_WIDTH / 2 - (keep * DESIGN_WIDTH) / this.canvasWidth;
     const most = room / (scale * PX_PER_WORLD) - ORB_SCALE;
     this.orbX = Math.min(ORB_X, Math.max(MIN_ORB_X, most));
-    for (const [i, orb] of this.orbs.entries()) orb.mesh.position.x = (2 * i - 1) * this.orbX;
+    for (const [i, orb] of this.orbs.entries()) {
+      const side = 2 * i - 1;
+      orb.mesh.position.x = side * this.orbX;
+      this.turnFace(orb.mesh, side, side * this.orbX * scale, y);
+    }
     for (const part of this.thread) part.scale.x = this.stringScale();
+  }
+
+  /**
+   * Turns a face (+Z) to the camera and then a little towards the other one, so that the two
+   * meet each other's eyes. `side` is -1 for the left one and 1 for the right; `x` and `y` are
+   * where it rests in the world, at depth STRING_Z whatever the pair's scale. The bob is left
+   * out, so a face does not nod.
+   */
+  private turnFace(face: THREE.Object3D, side: number, x: number, y: number): void {
+    const depth = CAMERA_Z - STRING_Z;
+    const distance = Math.hypot(x, y, depth);
+    const across = -x / distance - side * FACE_LEAN;
+    const up = -y / distance;
+    const ahead = depth / distance;
+    // Turned, then tipped: never rolled, so the eyes stay level.
+    face.rotation.set(
+      Math.atan2(-up, Math.hypot(across, ahead)),
+      Math.atan2(across, ahead),
+      0,
+      'YXZ',
+    );
   }
 
   /** The string ends as far inside each face as it does with the two fully apart. */
