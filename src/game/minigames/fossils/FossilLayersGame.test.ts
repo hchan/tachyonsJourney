@@ -1235,6 +1235,214 @@ describe('FossilLayersGame cards in a very short window (T-1907)', () => {
       expect(css(deck())).toBe('');
     });
   });
+
+  describe('the wrong-stack hint in the one scroll (T-2029)', () => {
+    /** The one scroll on screen: its top edge, and about the 100px it shows at 480x270. */
+    const TOP = 136;
+    let view = 100;
+    const realFocus = FakeNode.prototype.focus;
+    type Scroller = FakeNode & { scrollTop?: number };
+    type Keys = Patched & {
+      focus: (this: FakeNode) => void;
+      removeAttribute?: (name: string) => void;
+    };
+    const keys = FakeNode.prototype as unknown as Keys;
+    const words = (): FakeNode => nodes().find((n) => n.attrs['data-fossil-status'] !== undefined)!;
+    const scrollY =(): number => (ui() as Scroller).scrollTop ?? 0;
+    const beside = (): boolean => ofLabel('Rock layers').style['cssText']!.includes('sticky');
+    /** Where a node is on screen: the hint first, the layers under it unless they stick beside. */
+    const place2029 = (n: FakeNode): { top: number; height: number } => {
+      const hint = Math.ceil(words().textContent.length / 24) * 28;
+      if (n === words()) return { top: TOP - scrollY(), height: hint };
+      const i = layers().indexOf(n);
+      if (!beside()) return { top: TOP + hint + 6 + i * 71 - scrollY(), height: 67 };
+      const height = n.textContent.includes('mammoth') ? 150 : 95;
+      return { top: TOP + i * 154, height };
+    };
+    const seen = (n: FakeNode): boolean => {
+      const r = n.getBoundingClientRect() as { top: number; height: number };
+      return r.top >= TOP && r.top + r.height <= TOP + view;
+    };
+    /** scrollIntoView({ block: 'nearest' }), or the centring focus() does for one out of sight. */
+    const bring = (n: FakeNode, centre = false): void => {
+      const { top, height } = place2029(n);
+      let by = 0;
+      if (centre) by = top - TOP - (view - height) / 2;
+      else if (top < TOP) by = top - TOP;
+      else if (top + height > TOP + view) by = top + height - TOP - view;
+      (ui() as Scroller).scrollTop = Math.max(0, scrollY() + by);
+    };
+
+    beforeEach(() => {
+      room = bare = 9;
+      layersView = 100;
+      view = 100;
+      vi.spyOn(FakeNode.prototype, 'getBoundingClientRect').mockImplementation(function (
+        this: FakeNode,
+      ) {
+        const rect = (top: number, height: number) =>
+          ({ left: 0, top, bottom: top + height, width: 480, height }) as ReturnType<
+            FakeNode['getBoundingClientRect']
+          >;
+        if (this.attrs['data-mission'] !== undefined) return rect(0, missionBottom);
+        if (this.attrs['data-fossil-ui'] !== undefined) {
+          return this.style['cssText']!.includes(';top:')
+            ? rect(TOP, view)
+            : rect(columnTop, 348 - columnTop);
+        }
+        if (this.attrs['data-fossil-status'] !== undefined) {
+          const at = place2029(this);
+          return rect(at.top, at.height);
+        }
+        if (this.attrs['data-fossil-layer'] !== undefined) {
+          const at = place2029(this);
+          return rect(at.top, at.height);
+        }
+        return rect(0, 44);
+      });
+      keys.removeAttribute = function (this: FakeNode, name: string): void {
+        delete this.attrs[name];
+      };
+      // As Chrome does: nothing for the focused node, and only a node out of sight is scrolled to.
+      keys.focus = function (this: FakeNode): void {
+        if (doc().activeElement === this) return;
+        realFocus.call(this);
+        if (this.attrs['data-fossil-layer'] !== undefined && !beside()) {
+          const { top, height } = place2029(this);
+          if (top + height <= TOP || top >= TOP + view) bring(this, true);
+        }
+        for (const fn of this.listeners['focus'] ?? []) (fn as () => void)();
+      };
+      keys.scrollIntoView = function (this: FakeNode): void {
+        scrolled.push(this.attrs['aria-label'] ?? '');
+        if (this.attrs['data-fossil-layer'] !== undefined && !beside()) bring(this);
+      };
+    });
+    afterEach(() => {
+      keys.focus = realFocus;
+      delete keys.removeAttribute;
+    });
+
+    const topLayer = (): FakeNode => layers()[0]!;
+    /** Places all five wrongly; the last one by key, with `repeats` of a held Enter. */
+    const wrongByKey = (repeats = 0): void => {
+      const order = [...byAge(mk())].reverse();
+      order.slice(0, -1).forEach((name, i) => place(name, i));
+      h!.click(card(order.at(-1)!));
+      topLayer().focus();
+      h!.press('Enter', repeats);
+    };
+    const arrow = (name: string): boolean => {
+      let prevented = false;
+      priv().input.keyboard.emit(`keydown-${name}`, {
+        preventDefault: () => (prevented = true),
+      });
+      return prevented;
+    };
+
+    it('puts the focus on the hint and starts at its first line, after a mouse miss', () => {
+      start();
+      proto.matches = () => false;
+      wrong();
+      expect(doc().activeElement).toBe(words());
+      expect(words().attrs['tabindex']).toBe('-1');
+      expect(scrollY()).toBe(0);
+      expect(words().textContent).toContain('Not quite.');
+      // Room for the ring inside the scroll's edges, in high contrast too.
+      expect(words().style['padding']).toBe('0 5px');
+      expect(words().style['cssText']).toContain('outline-offset:-3px!important;');
+      expect(nodes().filter((n) => n.attrs['aria-live'] === 'polite')).toEqual([words()]);
+    });
+
+    it('does so when the top layer already had the focus, which would be out of sight', () => {
+      start();
+      wrongByKey();
+      expect(doc().activeElement).toBe(words());
+      expect(scrollY()).toBe(0);
+      expect(seen(topLayer())).toBe(false);
+    });
+
+    it.each([
+      ['Enter', 'Enter'],
+      ['Space', ' '],
+    ])('goes on to the top layer, seen whole, with %s and lifts nothing', (_, key) => {
+      start();
+      wrong();
+      h!.press(key);
+      expect(doc().activeElement).toBe(topLayer());
+      expect(seen(topLayer())).toBe(true);
+      expect(cards().every((b) => b.attrs['aria-disabled'] === 'true')).toBe(true);
+      // Then keys alone lift a fossil.
+      h!.press(key);
+      expect(topLayer().textContent).toContain('empty');
+      expect(words().attrs['tabindex']).toBeUndefined();
+      expect(words().style['padding']).toBe('');
+    });
+
+    it('stays on the hint while the Enter that placed the last fossil is held', () => {
+      start();
+      wrongByKey(4);
+      expect(doc().activeElement).toBe(words());
+      expect(cards().every((b) => b.attrs['aria-disabled'] === 'true')).toBe(true);
+    });
+
+    it('leaves the arrows to the browser, which scrolls the hint', () => {
+      start();
+      wrong();
+      for (const name of ['UP', 'DOWN', 'LEFT', 'RIGHT']) expect(arrow(name)).toBe(false);
+      expect(doc().activeElement).toBe(words());
+      h!.press('Enter');
+      expect(arrow('DOWN')).toBe(true);
+      expect(doc().activeElement).toBe(layers()[1]);
+    });
+
+    it('moves between buttons with the arrows again once the window has grown', () => {
+      start();
+      wrong();
+      missionBottom = 69;
+      columnTop = 200;
+      resized();
+      expect(arrow('DOWN')).toBe(true);
+      expect(doc().activeElement).toBe(topLayer());
+    });
+
+    it.each([
+      ['the hint and the layer both fit', () => (view = 400)],
+      ['the layers stick beside the words', () => (layersView = 220)],
+      ['the words have a scroll of their own', () => (room = bare = 96)],
+      ['there is one column', () => ((missionBottom = 69), (columnTop = 200))],
+    ])('keeps the focus on the top layer where %s', (_, set) => {
+      set();
+      start();
+      wrong();
+      expect(doc().activeElement).toBe(topLayer());
+      expect(words().attrs['tabindex']).toBeUndefined();
+      expect(arrow('DOWN')).toBe(true);
+    });
+
+    it('leaves a second miss to the Try again panel', () => {
+      start();
+      wrong();
+      missAgain();
+      expect(doc().activeElement).toBe(h!.panelButton('Try again'));
+      expect(words().attrs['tabindex']).toBeUndefined();
+      h!.click(h!.panelButton('Try it easier'));
+      expect(doc().activeElement?.attrs['aria-label']).toMatch(/^Fossil: /);
+    });
+
+    it('holds over two restarts', () => {
+      start();
+      for (let run = 0; run < 2; run++) {
+        h!.shutdown();
+        h!.create();
+        expect(words().attrs['tabindex']).toBeUndefined();
+        wrong();
+        expect(doc().activeElement).toBe(words());
+        expect(words().listeners['keydown']).toHaveLength(1);
+        expect(nodes().filter((n) => n.attrs['tabindex'] !== undefined)).toEqual([words()]);
+      }
+    });
+  });
 });
 
 describe('FossilLayersGame and the Privacy link (T-1816)', () => {

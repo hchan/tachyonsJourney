@@ -830,6 +830,9 @@ export class FossilLayersGame extends MiniGameScene {
 
   private say(text: string): void {
     if (!this.status) return;
+    // New words: the hint is no longer a focus stop (see holdHint).
+    this.status.removeAttribute?.('tabindex');
+    this.status.style.padding = '';
     this.status.textContent = text;
     // Read from the top, whichever box scrolls the words.
     if (this.textBox) this.textBox.scrollTop = 0;
@@ -895,6 +898,7 @@ export class FossilLayersGame extends MiniGameScene {
       this.freeTryUsed = true;
       this.say(`${hint} ${LIFT_HINT}`);
       this.focusFirstCard();
+      this.holdHint();
       return;
     }
     this.awaitingRetry = true;
@@ -1041,6 +1045,27 @@ export class FossilLayersGame extends MiniGameScene {
     else this.layerBtns[0]?.focus();
   }
 
+  /**
+   * In a very short window the words and the layers share one scroll, where the focused layer can
+   * leave no room for the hint, or be out of sight itself. The focus then waits on the hint, from
+   * its first line: the arrows scroll it, and Tab, Enter or Space goes on to that layer.
+   */
+  private holdHint(): void {
+    const { root, status } = this;
+    const next = this.layerBtns[0];
+    if (!this.oneScroll || !root || !status || !next) return;
+    const view = root.getBoundingClientRect();
+    const fits =
+      status.getBoundingClientRect().top >= view.top - 1 &&
+      next.getBoundingClientRect().bottom <= view.bottom + 1;
+    if (fits) return;
+    status.setAttribute('tabindex', '-1');
+    // The focus ring is drawn inside the hint; this keeps the words clear of it.
+    status.style.padding = '0 5px';
+    status.focus();
+    root.scrollTop = 0;
+  }
+
   private makeButton(): HTMLButtonElement {
     const b = document.createElement('button');
     b.type = 'button';
@@ -1091,6 +1116,14 @@ export class FossilLayersGame extends MiniGameScene {
     how.textContent = this.miniInit.spec.howToPlay;
     this.status = para('data-fossil-status');
     this.status.setAttribute('aria-live', 'polite');
+    // Inside its edges, or the scroll clips the ring (high contrast sets the offset too).
+    this.status.style.cssText += 'outline-offset:-3px!important;';
+    // Focused by script only (holdHint). A held Enter from the last placement must not leave.
+    this.status.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      e.preventDefault();
+      if (!e.repeat) this.focusFirstCard();
+    });
     this.factEl = para('data-fossil-fact', `font-size:${uiFont(1)};`);
     this.factEl.hidden = true;
     this.factEl.setAttribute('id', FACT_ID);
@@ -1397,6 +1430,8 @@ export class FossilLayersGame extends MiniGameScene {
     const handlers: [string, (e?: KeyboardEvent) => void][] = KEYS.map(([name, step]) => [
       `keydown-${name}`,
       (e) => {
+        // On the hint in a scrolling layout, the arrows are the browser's: they scroll it.
+        if (this.compactFor !== null && document.activeElement === this.status) return;
         // Arrows move focus here, so the page must not scroll.
         e?.preventDefault?.();
         this.moveFocus(step);
