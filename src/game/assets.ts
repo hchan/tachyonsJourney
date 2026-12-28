@@ -6,11 +6,10 @@
 
 export const IMAGE_KEYS = ['redBall', 'blueBall'] as const;
 export const SPRITESHEET_KEYS = ['tachyonWatching', 'tachyonScreaming'] as const;
-export const FONT_KEYS = ['tangerineRegular', 'tangerineBold'] as const;
+export const FONT_KEYS = [] as const;
 
 export type ImageKey = (typeof IMAGE_KEYS)[number];
 export type SpritesheetKey = (typeof SPRITESHEET_KEYS)[number];
-export type FontKey = (typeof FONT_KEYS)[number];
 
 export const IMAGES: Record<ImageKey, string> = {
   redBall: 'assets/img/redBall.png',
@@ -42,10 +41,8 @@ export const SPRITESHEETS: Record<SpritesheetKey, SpritesheetAsset> = {
 /** No audio files ship: sound is made in code (src/core/audio). Dropped unlicensed files: T-0092. */
 export const AUDIO: Readonly<Record<string, string>> = {};
 
-export const FONTS: Record<FontKey, string> = {
-  tangerineRegular: 'assets/fonts/Tangerine_Regular.ttf',
-  tangerineBold: 'assets/fonts/Tangerine_Bold.ttf',
-};
+/** No font files ship: text uses fonts the system already has (src/game/ui/fonts.ts). */
+export const FONTS: Readonly<Record<string, string>> = {};
 
 /** Every manifest path, for tests and preloaders. */
 export function allAssetPaths(): string[] {

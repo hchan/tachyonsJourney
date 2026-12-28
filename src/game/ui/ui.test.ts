@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { visibleChars } from './DialogueBox';
 import { tagHint, tagLabel } from './FactCardView';
-import { fontUrl } from './fonts';
 
 describe('ui helpers', () => {
   it('labels every tag', () => {
@@ -19,10 +18,5 @@ describe('ui helpers', () => {
 
   it('reduced motion shows the whole line at once', () => {
     expect(visibleChars(10, 0, 40, true)).toBe(10);
-  });
-
-  it('builds font urls with or without a trailing slash', () => {
-    expect(fontUrl('tangerineBold', '/')).toBe('/assets/fonts/Tangerine_Bold.ttf');
-    expect(fontUrl('tangerineBold', '/x')).toBe('/x/assets/fonts/Tangerine_Bold.ttf');
   });
 });
