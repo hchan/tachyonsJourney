@@ -9,6 +9,7 @@ priority: low
 size: S
 model: sonnet
 depends: [T-1990]
+files: [src/game/minigames/barcode/StarBarcodeGame.ts, src/game/minigames/barcode/StarBarcodeGame.test.ts]
 ---
 
 ## Goal
