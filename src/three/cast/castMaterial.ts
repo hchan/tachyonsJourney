@@ -3,17 +3,14 @@
  * by maths in the fragment shader (no texture). The face looks down +Z in object space.
  */
 import type { ThreeModule } from '../ThreeStage';
-import { CAST_LOOKS, type CastLook } from './castLooks';
+import type { CastLook } from './castLooks';
 
 /**
- * Harry's bow tie in 3D: the style bible's dark tie, edged with white in the shader. The shader
- * writes gl_FragColor without colorspace_fragment, so the uniform is built with
- * LinearSRGBColorSpace to pass these raw values through unconverted.
+ * Harry's bow tie: the style bible's dark tie, edged with white in the 3D shader and in the 2D
+ * glyph (castGlyph.ts). The shader writes gl_FragColor without colorspace_fragment, so the
+ * uniform is built with LinearSRGBColorSpace to pass these raw values through unconverted.
  */
 export const BOWTIE_NAVY = 0x2b3a67;
-
-/** The violet of the 2D tie, which castGlyph.ts still draws; its test reads this. */
-export const BOWTIE_COLOUR: number = CAST_LOOKS.garry.body;
 
 /**
  * How far a speaking body mixes towards white (at uGlow = 1). Below 1, so the body mix itself
