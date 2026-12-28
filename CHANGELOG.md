@@ -1762,3 +1762,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - In the last chapter's string game, in a very small window with the largest text, the words that describe a sound no longer cover the two friends at the top. (T-2098)
 - In a very small window with the largest text, the mission now takes fewer lines, so more of each mini-game can be seen. (T-2092)
 - In a very small window with the largest text, the motor push game no longer covers the second line of its Mission. (T-2107)
+- In the fusion game, a small window with the largest text no longer draws the game's words over the mission line; they scroll under it, with the arrow keys too. (T-2108)

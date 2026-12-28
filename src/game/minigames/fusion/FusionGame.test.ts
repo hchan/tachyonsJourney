@@ -1066,3 +1066,139 @@ describe('FusionGame high contrast switched mid-game', () => {
     },
   );
 });
+
+describe('FusionGame words under the mission line', () => {
+  type Node = NonNullable<ReturnType<typeof h.panelButton>>;
+  interface Box {
+    offsetTop: number;
+    offsetHeight: number;
+    scrollHeight: number;
+    clientHeight: number;
+    scrollTop: number;
+  }
+  const box = (node: Node): Node & Box => node as Node & Box;
+  const fake = (node: Node, props: Record<string, () => number>): void => {
+    for (const [name, get] of Object.entries(props))
+      Object.defineProperty(node, name, { get, configurable: true });
+  };
+
+  /**
+   * The boxes as measured at 480x270 with the largest text (or with a taller stage). The words are
+   * six lines. In round 2 the two long names stack, and sharing a row take three lines, or two with
+   * slimmer sides.
+   */
+  function layOut(bottom = 258) {
+    const harry = h.panelButton('Launch Harry')!;
+    const row = harry.parent!;
+    const root = row.parent!;
+    const words = root.children[0]!;
+    const mission = root.parent!.querySelector('[data-mission]')!;
+    const rowHeight = (): number => {
+      if (harry.textContent === 'Launch Harry') return 66;
+      if (row.style['display'] !== 'flex') return 132;
+      return harry.style['padding'] === '0 8px' ? 66 : 97;
+    };
+    const height = (): number =>
+      Math.min(183, Number.parseFloat(words.style['maxHeight'] || '183'));
+    fake(mission as Node, { offsetTop: () => 82, offsetHeight: () => 60 });
+    fake(root, {
+      offsetTop: () => bottom - height() - rowHeight(),
+      offsetHeight: () => height() + rowHeight(),
+    });
+    fake(row, { offsetHeight: rowHeight });
+    fake(words, { scrollHeight: () => 183, clientHeight: height });
+    (h.scene as unknown as { game: { scale: { emit(n: string): void } } }).game.scale.emit(
+      'resize',
+    );
+    return {
+      row,
+      root,
+      words: box(words),
+      wordsTop: (): number => bottom - rowHeight() - height(),
+      rowTop: (): number => bottom - rowHeight(),
+    };
+  }
+
+  function key(root: Node, name: string, mods: Record<string, boolean> = {}): boolean {
+    let prevented = false;
+    for (const fn of root.listeners['keydown'] ?? [])
+      fn({ key: name, ...mods, preventDefault: () => (prevented = true) });
+    return prevented;
+  }
+
+  it('starts the how-to under the mission line, in a box that scrolls', () => {
+    start();
+    const { words, wordsTop } = layOut();
+    expect(wordsTop()).toBeGreaterThanOrEqual(142);
+    expect(words.style['overflowY']).toBe('auto');
+    expect(words.style['pointerEvents']).toBe('auto');
+    expect(words.all().filter((n) => n.attrs['aria-live'] !== undefined)).toHaveLength(1);
+    // Outside the Tab order: the focus order is as before.
+    expect(words.attrs['tabindex']).toBe('-1');
+  });
+
+  it('after a launch and a win, both buttons share a row under the mission line', () => {
+    start();
+    Object.assign(document, {
+      getElementById: (id: string) =>
+        id === 'privacy-link'
+          ? { getBoundingClientRect: () => ({ left: 389, top: 218, right: 472, bottom: 262 }) }
+          : null,
+    });
+    const { row, wordsTop, rowTop, words } = layOut();
+    const at = (node: Node, left: number, right: number): void => {
+      node.getBoundingClientRect = () =>
+        ({ left, top: 192, right, bottom: 258 }) as unknown as ReturnType<
+          Node['getBoundingClientRect']
+        >;
+    };
+    at(row, 0, 480);
+    at(h.panelButton('Launch Harry')!, 81, 236);
+    at(h.panelButton('Launch Helen')!, 244, 399);
+    for (const round of [1, 2]) {
+      attempt(500);
+      expect(row.style['display'], `${round}`).toBe('flex');
+      expect(row.style['paddingRight']).toBe('91px');
+      expect(rowTop()).toBeGreaterThanOrEqual(142);
+      expect(wordsTop()).toBeGreaterThanOrEqual(142);
+      expect(words.style['overflowY']).toBe('auto');
+    }
+    expect(message()).toContain('Fusion again!');
+    // The win focuses Keep going: the arrows scroll from there too.
+    words.scrollTop = 0;
+    const keep = row.parent!.parent!.querySelector('[data-keep-going]') as Node;
+    expect(key(keep, 'ArrowDown')).toBe(true);
+    expect(words.scrollTop).toBeGreaterThan(0);
+  });
+
+  it('scrolls the words with the arrow keys from the buttons, and a new message starts at its top', () => {
+    start();
+    const { root, words } = layOut();
+    words.scrollTop = 0;
+    expect(key(root, 'ArrowDown')).toBe(true);
+    const step = words.scrollTop;
+    expect(step).toBeGreaterThan(0);
+    // Under the visible height less a line (29px), so no line is skipped.
+    expect(step).toBeLessThanOrEqual(words.clientHeight - 29);
+    key(root, 'ArrowDown');
+    key(root, 'ArrowUp');
+    expect(words.scrollTop).toBe(step);
+    expect(key(root, 'ArrowDown', { ctrlKey: true })).toBe(false);
+    expect(key(root, 'h')).toBe(false);
+    expect(words.scrollTop).toBe(step);
+    attempt(0); // a miss: the hint
+    expect(words.scrollTop).toBe(0);
+  });
+
+  it('changes nothing where the words and buttons fit', () => {
+    start();
+    const { row, root, words } = layOut(600);
+    expect(words.style['maxHeight']).toBe('');
+    expect(words.style['overflowY']).toBe('');
+    expect(words.style['pointerEvents']).toBe('');
+    expect(key(root, 'ArrowDown')).toBe(false);
+    attempt(500);
+    expect(row.style['display']).toBe('');
+    expect(words.style['maxHeight']).toBe('');
+  });
+});
