@@ -39,6 +39,7 @@ uniform float uOpen;
 uniform float uAccessory;
 uniform vec3 uBowtie;
 uniform float uGlow;
+uniform float uAnimal;
 varying vec3 vObj;
 varying vec3 vNormalView;
 varying vec3 vViewDir;
@@ -64,7 +65,8 @@ void main() {
   col += vec3(0.55, 0.7, 1.0) * rim * 0.45;
 
   vec3 p = normalize(vObj);
-  float front = step(0.0, p.z);
+  // An ear (uAnimal 2) has no face of its own.
+  float front = step(0.0, p.z) * (1.0 - step(1.5, uAnimal));
   vec2 f = p.xy;
   float open = max(uOpen, 0.08);
   vec3 ink = vec3(0.082, 0.063, 0.122);
@@ -99,6 +101,8 @@ void main() {
   float toEnd = length(q - vec2(0.24, -0.32));
   float toArc = abs(length(q) - 0.4);
   float smile = (1.0 - smoothstep(0.032, 0.05, 0.8 * q.x > -0.6 * q.y ? toEnd : toArc)) * front;
+  // An animal face has a muzzle and a smaller mouth of its own.
+  smile *= 1.0 - step(0.5, uAnimal);
   col = mix(col, ink, smile);
   // Blush (Tera).
   float blush = max(ellipse(f, vec2(-0.5, -0.02), vec2(0.12, 0.07)),
@@ -118,16 +122,42 @@ void main() {
     float veil = smoothstep(hem - 0.03, hem + 0.03, p.y);
     col = mix(col, vec3(0.96, 0.94, 1.0), veil * 0.7);
   }
+  // Animal face (Molly): a soft pale tummy and muzzle, a small dark nose and a little smile.
+  if (uAnimal > 0.5 && uAnimal < 1.5) {
+    vec3 cream = vec3(0.97, 0.86, 0.68) * shade;
+    float tummy = ellipse(f, vec2(0.0, -0.84), vec2(0.5, 0.33)) * front;
+    col = mix(col, cream, tummy * 0.75);
+    // Two cheek puffs side by side, as on a mouse.
+    float muzzle = ellipse(vec2(abs(f.x), f.y), vec2(0.13, -0.27), vec2(0.23, 0.2)) * front;
+    col = mix(col, cream, muzzle);
+    float nose = ellipse(f, vec2(0.0, -0.13), vec2(0.085, 0.062)) * front;
+    col = mix(col, ink, nose);
+    col = mix(col, vec3(1.0), ellipse(f, vec2(-0.027, -0.11), vec2(0.025, 0.018)) * front * 0.8);
+    vec2 s = vec2(abs(f.x), f.y + 0.21);
+    float mouthEnd = length(s - vec2(0.107, -0.09));
+    float mouthArc = abs(length(s) - 0.14);
+    float mouth = 0.09 * s.x > -0.107 * s.y ? mouthEnd : mouthArc;
+    col = mix(col, ink, (1.0 - smoothstep(0.022, 0.036, mouth)) * front);
+  }
+  // The pale inside of an ear.
+  if (uAnimal > 1.5) {
+    float inner = ellipse(p.xy, vec2(0.0), vec2(0.7)) * step(0.0, p.z);
+    col = mix(col, vec3(0.95, 0.7, 0.62) * shade, inner);
+  }
   // Speaking: a little extra rim.
   col += vec3(0.55, 0.7, 1.0) * rim * 0.25 * uGlow;
   gl_FragColor = vec4(col, 1.0);
 }
 `;
 
-/** Builds the material for one cast member. The caller owns it and must dispose it. */
+/**
+ * Builds the material for one cast member. The caller owns it and must dispose it. `ear` builds
+ * the one for an animal's ears: the same fur and light, a pale inside and no face.
+ */
 export function createCastMaterial(
   three: ThreeModule,
   look: CastLook,
+  part: 'body' | 'ear' = 'body',
 ): InstanceType<ThreeModule['ShaderMaterial']> {
   return new three.ShaderMaterial({
     vertexShader: CAST_VERTEX_SHADER,
@@ -141,6 +171,8 @@ export function createCastMaterial(
       uOpen: { value: 1 },
       uGlow: { value: 0 },
       uAccessory: { value: look.accessory === 'bowtie' ? 1 : look.accessory === 'veil' ? 2 : 0 },
+      // 0 a plain orb, 1 an animal face, 2 an animal's ear.
+      uAnimal: { value: part === 'ear' ? 2 : look.animal ? 1 : 0 },
     },
   });
 }

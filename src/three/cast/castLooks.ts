@@ -19,6 +19,8 @@ export interface CastLook {
   readonly phaseMs: number;
   /** Worn extra drawn in the cast shader: Harry's bowtie, Helen's veil. */
   readonly accessory?: 'bowtie' | 'veil';
+  /** Round ears and a furry animal face (Molly). */
+  readonly animal?: 'mouse';
 }
 
 export const CAST_LOOKS: Readonly<Record<CastId, CastLook>> = {
@@ -31,7 +33,7 @@ export const CAST_LOOKS: Readonly<Record<CastId, CastLook>> = {
   // Infrared: warm ember amber (hue about 31, outside the saturated-red band), slow glow phase.
   ingrid: { id: 'ingrid', body: 0xe08a2e, eyes: 2, blush: false, phaseMs: 3700 },
   // Molly the mammal: warm acorn brown (hue about 30, sat 0.6, not saturated red), own phase.
-  molly: { id: 'molly', body: 0x9c6b3c, eyes: 2, blush: false, phaseMs: 4300 },
+  molly: { id: 'molly', body: 0x9c6b3c, eyes: 2, blush: false, phaseMs: 4300, animal: 'mouse' },
 };
 
 /** Motion scale when reduced motion is on. */

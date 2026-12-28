@@ -27,7 +27,8 @@ describe('CastOrb', () => {
     expect(geo.index!.count / 3).toBeLessThanOrEqual(3200);
     for (const o of orbs) {
       expect(o.mesh).toBeInstanceOf(THREE.Mesh);
-      expect(o.mesh.children).toHaveLength(0);
+      // Only Molly has parts beyond the sphere: her two ears.
+      expect(o.mesh.children).toHaveLength(o.id === 'molly' ? 2 : 0);
       expect(o.mesh.geometry).toBe(geo);
     }
     expect(new Set(orbs.map((o) => o.mesh.material)).size).toBe(orbs.length);
@@ -106,6 +107,89 @@ describe('CastOrb', () => {
     orb.setBaseScale(0.7);
     expect(orb.mesh.scale.x).toBeCloseTo(0.7);
     orb.dispose();
+  });
+
+  describe("Molly's ears", () => {
+    const uniforms = (mesh: unknown): THREE.ShaderMaterial['uniforms'] =>
+      ((mesh as THREE.Mesh).material as THREE.ShaderMaterial).uniforms;
+
+    it('are two child meshes above the body, on its sphere and one material of their own', () => {
+      const orb = new CastOrb(THREE, 'molly');
+      const [left, right] = orb.mesh.children as THREE.Mesh[];
+      expect(left!.position.x).toBeLessThan(0);
+      expect(right!.position.x).toBe(-left!.position.x);
+      for (const ear of [left!, right!]) {
+        expect(ear.name).toBe('cast-molly-ear');
+        expect(ear.geometry).toBe(orb.mesh.geometry);
+        expect(ear.material).toBe(left!.material);
+        expect(ear.material).not.toBe(orb.mesh.material);
+        // It sticks out of the unit body, but not so far that neighbours or boxes are crowded.
+        const reach = Math.hypot(ear.position.x, ear.position.y) + ear.scale.x;
+        expect(reach).toBeGreaterThan(1.2);
+        expect(Math.abs(ear.position.x) + ear.scale.x).toBeLessThan(1.2);
+        expect(ear.position.y).toBeGreaterThan(0.5);
+      }
+      expect(sharedCastGeometryRefs()).toBe(1);
+      orb.dispose();
+    });
+
+    it('bob, grow and light up with the body', () => {
+      const orb = new CastOrb(THREE, 'molly');
+      orb.setBaseScale(0.5);
+      orb.update(0, false);
+      const ear = orb.mesh.children[0] as THREE.Mesh;
+      const before = ear.getWorldPosition(new THREE.Vector3());
+      orb.setSpeaking(true);
+      orb.update(1000, false);
+      orb.mesh.updateMatrixWorld(true);
+      expect(uniforms(ear)['uGlow']!.value).toBe(1);
+      expect(ear.getWorldScale(new THREE.Vector3()).x).toBeCloseTo(
+        ear.scale.x * 0.5 * SPEAK_SCALE,
+      );
+      const after = ear.getWorldPosition(new THREE.Vector3());
+      expect(after.y - orb.mesh.position.y).toBeCloseTo(ear.position.y * orb.mesh.scale.y);
+      expect(after.y).not.toBeCloseTo(before.y);
+      orb.dispose();
+    });
+
+    it('are freed with her, once', () => {
+      const orb = new CastOrb(THREE, 'molly');
+      let freed = 0;
+      (orb.mesh.children[0] as THREE.Mesh<THREE.BufferGeometry, THREE.Material>).material.addEventListener(
+        'dispose',
+        () => freed++,
+      );
+      orb.dispose();
+      orb.dispose();
+      expect(freed).toBe(1);
+      expect(sharedCastGeometryRefs()).toBe(0);
+    });
+
+    it('leave nothing behind when the second ear cannot be built', () => {
+      let meshes = 0;
+      let made = 0;
+      let freed = 0;
+      const broken = {
+        ...THREE,
+        Mesh: class extends THREE.Mesh {
+          constructor(g: THREE.BufferGeometry, m: THREE.Material) {
+            super(g, m);
+            if (++meshes === 3) throw new Error('ear failed');
+          }
+        },
+        ShaderMaterial: class extends THREE.ShaderMaterial {
+          constructor(p: THREE.ShaderMaterialParameters) {
+            super(p);
+            made++;
+            this.addEventListener('dispose', () => freed++);
+          }
+        },
+      } as unknown as typeof THREE;
+      expect(() => new CastOrb(broken, 'molly')).toThrow('ear failed');
+      expect(made).toBe(2);
+      expect(freed).toBe(2);
+      expect(sharedCastGeometryRefs()).toBe(0);
+    });
   });
 
   it('frees the material and the geometry ref when the constructor throws', () => {

@@ -34,6 +34,25 @@ describe('castMaterial', () => {
     expect(CAST_FRAGMENT_SHADER).toContain('uniform float uAccessory');
   });
 
+  it('sets uAnimal: 1 for Molly, 2 for her ears, 0 for everyone else', () => {
+    for (const look of Object.values(CAST_LOOKS)) {
+      const m = createCastMaterial(THREE, look);
+      expect(m.uniforms['uAnimal']!.value, look.id).toBe(look.id === 'molly' ? 1 : 0);
+      m.dispose();
+    }
+    const ear = createCastMaterial(THREE, CAST_LOOKS.molly, 'ear');
+    expect(ear.uniforms['uAnimal']!.value).toBe(2);
+    ear.dispose();
+  });
+
+  it('gates every animal feature behind uAnimal, so a plain orb shades as before', () => {
+    expect(CAST_FRAGMENT_SHADER).toContain('if (uAnimal > 0.5 && uAnimal < 1.5) {');
+    expect(CAST_FRAGMENT_SHADER).toContain('if (uAnimal > 1.5) {');
+    // Both factors are exactly 1 when uAnimal is 0.
+    expect(CAST_FRAGMENT_SHADER).toContain('(1.0 - step(1.5, uAnimal))');
+    expect(CAST_FRAGMENT_SHADER).toContain('smile *= 1.0 - step(0.5, uAnimal);');
+  });
+
   it('passes the bowtie colour as a uBowtie uniform, not a literal in the shader', () => {
     const m = createCastMaterial(THREE, CAST_LOOKS.harry);
     const c = m.uniforms['uBowtie']!.value as THREE.Color;

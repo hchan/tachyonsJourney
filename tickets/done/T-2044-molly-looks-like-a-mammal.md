@@ -2,7 +2,7 @@
 id: T-2044
 title: Molly has round ears and a friendly furry face
 kind: feature
-status: ready
+status: done
 chapter: ch08
 parent: T-1933
 priority: high
