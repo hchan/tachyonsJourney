@@ -7,6 +7,7 @@
 import type * as THREE from 'three';
 import type { ThreeModule } from '../ThreeStage';
 import {
+  STAR_HEART_Y,
   TAU,
   airPixels,
   bangPixels,
@@ -354,15 +355,16 @@ function starfield(three: ThreeModule, id: string): THREE.Points {
 }
 
 /**
- * A backdrop for the id: a starfield always, plus a dedicated look for the ids in
- * BACKDROP_IDS. Textures are at most 512 px, smoothly filtered, and owned by the materials,
- * so the stage's resource collection frees them. The group's `userData.update(elapsedSeconds)`
- * applies a slow fade (held at full brightness when its second argument, reducedMotion, is
- * true); the stage may call it, and without it the look is simply static.
+ * A backdrop for the id: a starfield (but not inside a star, where there is no sky), plus a
+ * dedicated look for the ids in BACKDROP_IDS. Textures are at most 512 px, smoothly filtered,
+ * and owned by the materials, so the stage's resource collection frees them. The group's
+ * `userData.update(elapsedSeconds)` applies a slow fade (held at full brightness when its second
+ * argument, reducedMotion, is true); the stage may call it, and without it the look is simply
+ * static.
  */
 export function buildBackdrop(three: ThreeModule, id: string): THREE.Object3D {
   const group = new three.Group();
-  group.add(starfield(three, id));
+  if (id !== 'star-core') group.add(starfield(three, id));
 
   const seed = hashId(id);
   const fading: { material: THREE.Material & { opacity: number }; base: number; period: number }[] =
@@ -448,9 +450,17 @@ export function buildBackdrop(three: ThreeModule, id: string): THREE.Object3D {
       fade(m, 10 + i * 3);
     });
   } else if (id === 'star-core') {
-    const map = roundTexture(three, starCorePixels(seed, 384));
-    const m = addBillboard(three, group, map, 0, 4, 58, 0.95);
-    fade(m, 6);
+    // Solid gas, bigger than the view, so there is no edge and no sky; then the breathing heart.
+    const gas = new three.Mesh(
+      new three.PlaneGeometry(80, 45),
+      new three.MeshBasicMaterial({
+        map: dataTexture(three, starCorePixels(seed, 384, 216), 384, 216),
+      }),
+    );
+    gas.position.z = -47;
+    group.add(gas);
+    const heart = roundTexture(three, glowPixels(128, [222, 238, 255]));
+    fade(addBillboard(three, group, heart, 0, 45 * STAR_HEART_Y, 30, 0.45, 22), 8);
   } else if (id === 'star-system') {
     const m = addBillboard(three, group, roundTexture(three, sunPixels(seed, 256)), 0, 0, 26, 1);
     fade(m, 7);

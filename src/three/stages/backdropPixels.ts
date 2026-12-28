@@ -126,7 +126,7 @@ function paintRound(
   });
 }
 
-const colour = (out: Ink, from: number[], to: number[], t: number): void => {
+const colour = (out: Ink, from: readonly number[], to: readonly number[], t: number): void => {
   for (let k = 0; k < 3; k++) out[k] = mix(from[k]!, to[k]!, t);
 };
 
@@ -199,17 +199,95 @@ export function bangPixels(seed: number, size: number): Uint8Array {
   });
 }
 
-/** The heart of a star: blue-white, with slow-looking convection cells and a soft halo. */
-export function starCorePixels(seed: number, size: number): Uint8Array {
-  return paintRound(size, (u, v, d, out) => {
-    const wob = fbm(u * 4, v * 4, seed, 3) - 0.5;
-    const cells = fbm(u * 19 + wob, v * 19 - wob, seed + 5, 3);
-    const body = 1 - smoothstep(0.2, 0.34, d + wob * 0.06);
-    const heart = 1 - smoothstep(0.02, 0.3, d);
-    const bright = 0.4 * smoothstep(0.3, 0.7, cells) + 0.75 * heart;
-    colour(out, [142, 180, 255], [248, 252, 255], body * Math.min(1, bright));
-    const halo = 0.55 * bell(d, 0.36) * (0.75 + 0.5 * cells) + 0.14 * bell(d, 0.65);
-    out[3] = (body + (1 - body) * halo) * (1 - smoothstep(0.75, 0.98, d));
+/** How high the heart of the star sits, in picture heights above the middle: over the heads. */
+export const STAR_HEART_Y = 0.18;
+
+/** The gas inside a star by heat: deep violet-brown, amber, gold, then warm white. */
+const STAR_RAMP = [
+  [0, [50, 24, 56]],
+  [0.2, [90, 40, 50]],
+  [0.4, [140, 79, 44]],
+  [0.6, [222, 146, 54]],
+  [0.76, [255, 208, 112]],
+  [0.9, [255, 242, 208]],
+] as const;
+
+/** How bright a round cell of gas is at (x, y): one soft bubble to each grid square. */
+function bubble(x: number, y: number, seed: number): number {
+  const x0 = Math.floor(x);
+  const y0 = Math.floor(y);
+  let near = 9;
+  let next = 9;
+  for (let j = y0 - 1; j <= y0 + 1; j++) {
+    for (let i = x0 - 1; i <= x0 + 1; i++) {
+      const dx = i + 0.15 + 0.7 * hash2(i, j, seed) - x;
+      const dy = j + 0.15 + 0.7 * hash2(i, j, seed + 1) - y;
+      const d = Math.sqrt(dx * dx + dy * dy);
+      if (d < near) {
+        next = near;
+        near = d;
+      } else if (d < next) next = d;
+    }
+  }
+  return 0.8 * (1 - smoothstep(0.26, 0.76, near)) + 0.2 * smoothstep(0, 0.7, next - near);
+}
+
+/**
+ * The inside of a star, filling the picture: round cells of glowing gas that churn round a
+ * blue-white heart above the middle. It is deepest at the edges, and calmer and deeper low
+ * in the middle, where the characters stand. Every pixel is solid.
+ */
+export function starCorePixels(seed: number, width: number, height: number): Uint8Array {
+  const w = Math.min(width, MAX_BACKDROP_TEXTURE);
+  const h = Math.min(height, MAX_BACKDROP_TEXTURE);
+  return paint(w, h, (px, py, out) => {
+    // Picture heights from the middle, y up (texture row 0 is the bottom).
+    const x = (px / (w - 1) - 0.5) * (w / h);
+    const y = py / (h - 1) - 0.5;
+    const wx = fbm(x * 3 + 5, y * 3 + 5, seed + 1, 3) - 0.5;
+    const wy = fbm(x * 3 + 11, y * 3 + 9, seed + 2, 3) - 0.5;
+
+    // Seen from inside: the cells swirl round the heart and grow towards the viewer.
+    const hx = x + wx * 0.07;
+    const hy = y - STAR_HEART_Y + wy * 0.07;
+    const r = Math.hypot(hx, hy);
+    const turn = 0.3 * bell(r, 0.55);
+    const grow = (r + 0.6) ** -0.2;
+    const sx = (hx * Math.cos(turn) - hy * Math.sin(turn)) * grow;
+    const sy = (hx * Math.sin(turn) + hy * Math.cos(turn)) * grow;
+    const churn =
+      0.75 * bubble(sx * 6.5, sy * 6.5, seed + 3) +
+      0.25 * bubble(sx * 13, sy * 13, seed + 5) -
+      0.45;
+
+    const d = Math.hypot(x + wx * 0.04, (y - STAR_HEART_Y) * 1.15 + wy * 0.04);
+    const cast = bell(Math.hypot(x / 1.5, y + 0.09), 0.26);
+    const heart = bell(d, 0.12);
+    const billow = fbm(x * 3.5 + wy * 2, y * 3.5 + wx * 2, seed + 7, 3) - 0.5;
+    const heat =
+      0.14 + 0.5 * bell(d, 0.6) + 0.14 * bell(d, 0.22) - 0.3 * cast + 0.5 * billow * (1 - cast);
+    const tone = Math.min(
+      0.9,
+      Math.max(0, heat + churn * (0.34 - 0.13 * cast - 0.16 * bell(d, 0.3))),
+    );
+
+    let k = 1;
+    while (k < STAR_RAMP.length - 1 && STAR_RAMP[k]![0] < tone) k++;
+    const [lo, from] = STAR_RAMP[k - 1]!;
+    const [hi, to] = STAR_RAMP[k]!;
+    colour(out, from, to, (tone - lo) / (hi - lo));
+    // A smooth warm halo, then the blue-white heart, so the middle glows with no hard shape.
+    colour(out, [out[0], out[1], out[2]], STAR_RAMP[5][1], 0.7 * bell(d, 0.23) * (1 - cast) ** 2);
+    colour(
+      out,
+      [out[0], out[1], out[2]],
+      [208, 230, 255],
+      Math.min(1, heart * (0.9 + 0.2 * churn)),
+    );
+    // Dither the colour: the picture is solid, so dithered alpha would not hide its bands.
+    const dither = (hash2(px, py, 9002) - 0.5) * 1.5;
+    for (let c = 0; c < 3; c++) out[c] = Math.max(0, out[c]! + dither);
+    out[3] = 1;
   });
 }
 
