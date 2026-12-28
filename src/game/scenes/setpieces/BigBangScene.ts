@@ -309,6 +309,13 @@ export class BigBangScene extends Phaser.Scene {
   }
 
   private createSky(): void {
+    // The Canvas renderer draws no tint: the layers would stay white. The plain sky still cools.
+    // (No renderer only in a test double.)
+    const renderer = this.game.renderer as { type: number } | undefined;
+    if (renderer && renderer.type === Phaser.CANVAS) {
+      this.paintSky();
+      return;
+    }
     const textures = this.textures;
     const cx = DESIGN_WIDTH / 2;
     const cy = DESIGN_HEIGHT / 2;
@@ -549,7 +556,9 @@ export class BigBangScene extends Phaser.Scene {
     this.mottle = undefined;
     for (const p of this.puffs) p.image.destroy();
     this.puffs = [];
-    for (const key of [MOTTLE_KEY, PUFF_KEY]) refs?.textures?.remove?.(key);
+    for (const key of [MOTTLE_KEY, PUFF_KEY]) {
+      if (refs?.textures?.exists?.(key)) refs.textures.remove?.(key);
+    }
     refs?.cam?.off(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, this.complete, this);
     refs?.cam?.resetFX?.();
     refs?.tweens?.killAll();

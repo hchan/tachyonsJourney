@@ -3,6 +3,8 @@ import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('phaser', () => ({
   default: {
+    CANVAS: 1,
+    WEBGL: 2,
     Scene: class {},
     Scenes: { Events: { SHUTDOWN: 'shutdown' } },
     Cameras: { Scene2D: { Events: { FADE_OUT_COMPLETE: 'camerafadeoutcomplete' } } },
@@ -544,7 +546,10 @@ describe('BigBangScene young universe (T-2043)', () => {
     speedY: { onEmit(p: { y: number }): number };
   }
 
-  function build(reduced = false, scale = { width: 1280, height: 720 }) {
+  const CANVAS = 1;
+  const WEBGL = 2;
+
+  function build(reduced = false, scale = { width: 1280, height: 720 }, renderer = WEBGL) {
     const root = { append: vi.fn() };
     uiRoot.el = root;
     vi.stubGlobal('document', { activeElement: null, createElement: () => fakeEl() });
@@ -554,6 +559,7 @@ describe('BigBangScene young universe (T-2043)', () => {
     let flash: FakeImage | undefined;
     const background = { colour: 0 };
     const reg = makeRegistry();
+    const removed: string[] = [];
     let shutdown: () => void = () => {};
     const scene = new BigBangScene() as unknown as {
       init(d: unknown): void;
@@ -601,7 +607,10 @@ describe('BigBangScene young universe (T-2043)', () => {
             refresh: vi.fn(),
           };
         },
-        remove: (k: string) => void textures.delete(k),
+        remove: (k: string) => {
+          removed.push(k);
+          textures.delete(k);
+        },
       },
       make: {
         graphics: () => ({
@@ -611,7 +620,7 @@ describe('BigBangScene young universe (T-2043)', () => {
           destroy: vi.fn(),
         }),
       },
-      game: { events: { emit: vi.fn() } },
+      game: { events: { emit: vi.fn() }, renderer: { type: renderer } },
       tweens: { killAll: vi.fn() },
       time: { removeAllEvents: vi.fn() },
       registry: { get: () => reduced, events: reg.events },
@@ -646,6 +655,7 @@ describe('BigBangScene young universe (T-2043)', () => {
       flash: () => flash!,
       background,
       reg,
+      removed,
       shutdown: () => shutdown(),
     };
   }
@@ -821,6 +831,64 @@ describe('BigBangScene young universe (T-2043)', () => {
     expect([t.emitters[0]!.x, t.emitters[0]!.y]).toEqual([640, 360]);
     expect(shape(t)).toEqual(expected);
     t.shutdown();
+    vi.unstubAllGlobals();
+  });
+
+  it('WebGL: one tinted sky and 24 tinted clumps', () => {
+    const t = build();
+    t.runTo(2000);
+    expect(t.of('bigbang-mottle')).toHaveLength(1);
+    expect(t.of('bigbang-puff')).toHaveLength(24);
+    for (const i of [...t.of('bigbang-mottle'), ...t.of('bigbang-puff')])
+      expect(i.tint).not.toBe(0xffffff);
+    t.shutdown();
+    vi.unstubAllGlobals();
+  });
+
+  it('Canvas renderer, which draws no tint: no tinted layer is made', () => {
+    for (const reduced of [false, true]) {
+      const t = build(reduced, undefined, CANVAS);
+      t.runTo(12600);
+      expect(t.of('bigbang-mottle')).toEqual([]);
+      expect(t.of('bigbang-puff')).toEqual([]);
+      expect([...t.textures]).toEqual([]);
+      // The sparks are white dots already, so they stay (and are still left out in reduced motion).
+      expect(t.emitters).toHaveLength(reduced ? 0 : 1);
+      t.shutdown();
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('Canvas renderer: the plain sky still rises once and then only cools', () => {
+    const t = build(false, undefined, CANVAS);
+    const colours: number[] = [];
+    let lowest = Infinity;
+    t.runTo(12600, (at) => {
+      if (at < 500) return;
+      colours.push(t.background.colour);
+      const now = luminance(channels(t.background.colour));
+      expect(now).toBeGreaterThan(0.003);
+      // 0.0005 is one 8-bit rounding step of green here; against the lowest so far, so it cannot add up.
+      expect(now).toBeLessThanOrEqual(lowest + 0.0005);
+      lowest = Math.min(lowest, now);
+    });
+    expect(new Set(colours).size).toBeGreaterThan(20);
+    t.shutdown();
+    vi.unstubAllGlobals();
+  });
+
+  it('Canvas renderer: leaving and restarting is clean, with no missing texture removed', () => {
+    const t = build(false, undefined, CANVAS);
+    for (let round = 0; round < 2; round++) {
+      if (round > 0) t.scene.create();
+      t.scene.update(0, 0);
+      t.scene.update(0, 2000);
+      t.shutdown();
+      expect(t.removed).toEqual([]);
+      expect(t.images.filter((i) => i.live)).toEqual([]);
+      expect(t.emitters.filter((e) => e.live)).toEqual([]);
+      expect(t.reg.count()).toBe(0);
+    }
     vi.unstubAllGlobals();
   });
 });
