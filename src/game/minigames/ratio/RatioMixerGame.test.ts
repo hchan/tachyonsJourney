@@ -1002,3 +1002,218 @@ describe('RatioMixerGame announces the counts', () => {
     expect(heard()).toEqual(['Try 4 dark matter and 10 dark energy.', counts(0, 0, 2)]);
   });
 });
+
+describe('RatioMixerGame high contrast switched mid-game', () => {
+  interface Img {
+    key: string;
+    x: number;
+    y: number;
+    scale: number;
+    visible: boolean;
+    alpha: number;
+    destroyed: boolean;
+  }
+  let images: Img[] = [];
+  /** What is painted on each live texture: the calls made on the Graphics that baked it. */
+  let textures = new Map<string, string>();
+
+  function startIn(hc: boolean, reducedMotion = true): void {
+    images = [];
+    textures = new Map();
+    h = createSceneHarness(RatioMixerGame, { init: { ...init, reducedMotion } });
+    const scene = h.scene as unknown as { add: Record<string, unknown>; textures: unknown };
+    scene.textures = {
+      exists: (k: string) => textures.has(k),
+      remove: (k: string) => textures.delete(k),
+    };
+    scene.add.graphics = () => {
+      const calls: unknown[] = [];
+      const g: unknown = new Proxy(() => g, {
+        get: (_t, m) =>
+          m === 'then'
+            ? undefined
+            : (...a: unknown[]) => {
+                if (m === 'generateTexture') textures.set(a[0] as string, JSON.stringify(calls));
+                else if (m !== 'destroy') calls.push([m, a]);
+                return g;
+              },
+      });
+      return g;
+    };
+    scene.add.image = (x: number, y: number, key: string) => {
+      const img = { key, x, y, scale: 1, visible: true, alpha: 1, destroyed: false };
+      const set = (change: Partial<Img>) => Object.assign(img, change);
+      const image = Object.assign(img, {
+        setPosition: (px: number, py: number) => set({ x: px, y: py }),
+        setScale: (scale: number) => set({ scale }),
+        setVisible: (visible: boolean) => set({ visible }),
+        setAlpha: (alpha: number) => set({ alpha }),
+        setDisplayOrigin: () => img,
+        setTexture: () => img,
+        destroy: () => set({ destroyed: true }),
+      });
+      images.push(image);
+      return image;
+    };
+    (document as unknown as { documentElement: unknown }).documentElement = {
+      getAttribute: (k: string) => (k === 'data-high-contrast' && hc ? 'true' : null),
+    };
+    h.create();
+  }
+
+  const switchTo = (on: boolean) => h.scene['onHighContrastChange'](on);
+  const live = () => images.filter((i) => !i.destroyed);
+  /** Every picture, in draw order. A hidden arrow may differ only in where it last was. */
+  const look = () =>
+    live().map((i) => {
+      const paint = textures.get(i.key);
+      return i.visible
+        ? { key: i.key, x: i.x, y: i.y, scale: i.scale, alpha: i.alpha, paint }
+        : { key: i.key, hidden: true, paint: i.key.includes('ratio-arrow-') ? '' : paint };
+    });
+  const text = (key: 'msg' | 'counts' | 'countsSaid') =>
+    (h.scene[key] as unknown as { textContent: string }).textContent;
+  /** What a switch must leave alone. */
+  const kept = () => ({
+    mix: { ...h.scene['mix'] },
+    round: h.scene['round'],
+    msg: text('msg'),
+    counts: text('counts'),
+    said: text('countsSaid'),
+    focus: (document as unknown as { activeElement: unknown }).activeElement,
+    controlsHidden: (h.scene['controls'] as unknown as { hidden?: boolean }).hidden,
+    retryHidden: h.panelButton('Try again')?.hidden,
+    results: h.results.length,
+    cues: [...h.cues],
+    tweens: h.tweens.length,
+    nodes: h.liveDomNodes(),
+  });
+
+  const press = (key: string, n: number) => {
+    for (let i = 0; i < n; i++) h.scene.input.keyboard?.emit(key);
+  };
+  const toRound2 = () => {
+    press('keydown-M', 2);
+    press('keydown-E', 5);
+    press('keydown-ENTER', 1);
+  };
+  const win = () => {
+    toRound2();
+    press('keydown-M', 4);
+    press('keydown-E', 10);
+    press('keydown-ENTER', 1);
+  };
+
+  const STATES: [string, () => void][] = [
+    ['before the first input', () => undefined],
+    [
+      'with the pull winning',
+      () => {
+        press('keydown-M', 4);
+        press('keydown-E', 3);
+      },
+    ],
+    [
+      'with the push winning',
+      () => {
+        press('keydown-M', 1);
+        press('keydown-E', 9);
+      },
+    ],
+    [
+      'balanced in round 2, not yet mixed',
+      () => {
+        toRound2();
+        press('keydown-M', 4);
+        press('keydown-E', 10);
+      },
+    ],
+    ['with the miss panel open', wrongMix],
+    ['with the hint open', () => h.click(h.panelButton('Hint'))],
+    ['after a win', win],
+  ];
+
+  it.each(STATES)('%s: on and off match a game started in that mode', (_name, play) => {
+    const fresh = (hc: boolean) => {
+      startIn(hc);
+      play();
+      const seen = look();
+      h.restore();
+      return seen;
+    };
+    const plain = fresh(true);
+    const soft = fresh(false);
+    expect(plain).not.toEqual(soft);
+    for (const start of [false, true]) {
+      startIn(start);
+      play();
+      const before = kept();
+      for (const on of [!start, start]) {
+        switchTo(on);
+        expect(look(), `started ${start}, now ${on}`).toEqual(on ? plain : soft);
+        expect(kept()).toEqual(before);
+      }
+      h.restore();
+    }
+  });
+
+  it('restyles the hidden arrows too, so no picture keeps the old look', () => {
+    startIn(false);
+    press('keydown-M', 4);
+    press('keydown-E', 3); // the pull wins: matter-blue arrows
+    press('keydown-M', 2);
+    press('keydown-E', 12); // 6 : 15 is balanced: the arrows hide
+    switchTo(true);
+    const arrows = [...textures].filter(([key]) => key.includes('ratio-arrow-'));
+    expect(arrows).toHaveLength(6);
+    for (const [, paint] of arrows) expect(paint).toContain(`["fillStyle",[${0xffffff},1]]`);
+  });
+
+  it('switches in the middle of the lean without touching the tween', () => {
+    startIn(false, false);
+    press('keydown-M', 1);
+    const tweens = h.tweens.length;
+    const killed = h.killedTweenTargets.length;
+    const lean = h.scene['shown'].lean;
+    h.scene['draw'](); // the tween's last frame before the Menu paused it
+    const at = live().map((i) => [i.x, i.y, i.scale, i.visible]);
+    switchTo(true);
+    expect(h.tweens).toHaveLength(tweens);
+    expect(h.killedTweenTargets).toHaveLength(killed);
+    expect(h.scene['shown'].lean).toBe(lean);
+    expect(live().map((i) => [i.x, i.y, i.scale, i.visible])).toEqual(at);
+    expect(textures.get([...textures.keys()].find((k) => k.endsWith('ratio-ring'))!)).toContain(
+      `["lineStyle",[4,${0xffffff},1]]`,
+    );
+  });
+
+  it('after a win, many switches add nothing, and shutdown removes everything', () => {
+    startIn(false);
+    win();
+    const counts = () => ({
+      pictures: images.length,
+      live: live().length,
+      textures: textures.size,
+      nodes: h.liveDomNodes(),
+      window: h.windowListeners(),
+      scene: h.sceneListeners(),
+      keys: (h.scene.input.keyboard as unknown as { listenerCount(): number }).listenerCount(),
+      tweens: h.tweens.length,
+      timers: h.timers.length,
+    });
+    const before = counts();
+    for (let i = 0; i < 5; i++) {
+      switchTo(true);
+      switchTo(false);
+      expect(counts()).toEqual(before);
+    }
+    h.shutdown();
+    expect(live()).toHaveLength(0);
+    expect(textures.size).toBe(0);
+    expect(h.liveDomNodes()).toBe(0);
+    // A late call finds nothing to paint.
+    switchTo(true);
+    expect(textures.size).toBe(0);
+    expect(images).toHaveLength(before.pictures);
+  });
+});
