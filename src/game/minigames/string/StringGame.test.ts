@@ -1024,6 +1024,9 @@ describe('StringGame text block over the stars and the string (T-1810)', () => {
       }
       // Steered all the way down: resting on the block, not stuck on the string.
       expect(game.balls[0]).toBeCloseTo(top - TACHYON);
+      // The judged point, which keys and pointer move, keeps its own limit however big he is drawn.
+      const judged = (h!.scene as unknown as { tachyonY(): number }).tachyonY();
+      expect(judged).toBeCloseTo(top - 19);
       run(h!, STRING_MAX_DURATION_MS);
       expect(h!.results).toHaveLength(1);
       const sc = h!.scene as unknown as { count: { textContent: string } };
@@ -1341,12 +1344,20 @@ describe('StringGame text block on a short screen (T-1821)', () => {
     s.measure();
     s.resize();
     // Game px are twice the CSS px here. A waiting friend reaches 31 px from the string.
-    for (const y of s.beads) {
-      expect(y - 31).toBeGreaterThanOrEqual(132 * 2);
-      expect(y + 31).toBeLessThanOrEqual(s.blockTop() * 2);
-    }
-    expect(s.balls[0]! - TACHYON).toBeGreaterThanOrEqual(s.beads[0]! + 29);
-    expect(s.balls[0]! + TACHYON).toBeLessThanOrEqual(s.blockTop() * 2);
+    const clear = (under: number): void => {
+      for (const y of s.beads) {
+        expect(y - 31).toBeGreaterThanOrEqual(132 * 2);
+        expect(y + 31).toBeLessThanOrEqual(s.blockTop() * 2);
+      }
+      expect(s.balls[0]! - TACHYON).toBeGreaterThanOrEqual(s.beads[0]! + under);
+      expect(s.balls[0]! + TACHYON).toBeLessThanOrEqual(s.blockTop() * 2);
+    };
+    // During the tugs no friend has a ring yet: under the friend itself (19 px).
+    clear(19);
+    // After them, under the ring a reached friend gets.
+    skipOpening(h!);
+    s.resize();
+    clear(29);
   });
 
   it('scrolls back to each new message, and otherwise leaves the scroll alone', () => {

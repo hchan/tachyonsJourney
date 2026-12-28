@@ -55,6 +55,8 @@ const FRIEND_LIFT_PX = 38;
 const THREAD_PX = 8;
 /** Tachyon is a friend's full size, with a pale rim so that he is easy to find among them. */
 const TACHYON_PX = FRIEND_R + 3;
+/** How close steering brings his judged point to an edge; his picture stops TACHYON_PX short. */
+const STEER_EDGE_PX = 19;
 const TACHYON_RIM = 0xfff6dc;
 /** How far below the string Tachyon rides under risen friends: clear of the beads they left. */
 const TACHYON_HANG_PX = 40;
@@ -78,9 +80,10 @@ const liftRoom = (css: number): number =>
   friendReach(css);
 /**
  * The least a capped text block leaves for the string, under the mission line: a friend's reach
- * above it, and below it Tachyon under a friend's ring.
+ * above it, and below it Tachyon under a friend. No friend has a ring during the tugs.
  */
-const capClear = (css: number): number => 2 * (friendReach(css) + TACHYON_PX);
+const capClear = (css: number, opening: boolean): number =>
+  friendReach(css) + (opening ? FRIEND_SMALL_R : friendReach(css)) + 2 * TACHYON_PX;
 
 /** Kept between a button and the progress bar, or the ring of an end friend. */
 const BUTTON_GAP_PX = 8;
@@ -553,7 +556,7 @@ export class StringGame extends MiniGameScene {
     // Less room under a raised string (keep Tachyon on screen) or above the text block (keep it clear).
     const floor = this.glideTop ?? this.blockTop;
     const room = this.state.offset > 0 ? this.midY - this.sway : floor - y;
-    const range = Math.max(0, Math.min(STEER_RANGE_PX, room - TACHYON_PX));
+    const range = Math.max(0, Math.min(STEER_RANGE_PX, room - STEER_EDGE_PX));
     return y - this.state.offset * range;
   }
 
@@ -567,7 +570,10 @@ export class StringGame extends MiniGameScene {
     const below = this.rise() < 1 ? friendReach(this.cssPx) + TACHYON_PX : TACHYON_HANG_PX;
     const floor = this.glideTop ?? this.blockTop;
     const hang = Math.max(0, Math.min(below, floor - TACHYON_PX - y));
-    return this.tachyonY() + hang * (1 - Math.abs(this.state.offset));
+    const drawn = this.tachyonY() + hang * (1 - Math.abs(this.state.offset));
+    // His picture is wider than the judged point: it stays on screen and off the block.
+    const lowest = Math.max(y, floor - TACHYON_PX);
+    return Math.max(Math.min(y, TACHYON_PX), Math.min(drawn, lowest));
   }
 
   private stringAt(x: number): number {
@@ -855,7 +861,7 @@ export class StringGame extends MiniGameScene {
     const room =
       overlay.clientHeight -
       BLOCK_BOTTOM_PX -
-      Math.max(missionEnd + capClear(cssPx) * cssPx, buttonsEnd);
+      Math.max(missionEnd + capClear(cssPx, this.opening) * cssPx, buttonsEnd);
     // All of the block but the box: its padding and, during the tugs, the Skip button.
     const around = root.offsetHeight - box.offsetHeight - (this.blockPad - BLOCK_PAD_PX);
     const full = around + box.scrollHeight;
