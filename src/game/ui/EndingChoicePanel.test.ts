@@ -1,6 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 import { FATE_QUESTIONS } from '../../story/endingChoices';
-import { ENDING_CHOICE_TEXT, EndingChoicePanel } from './EndingChoicePanel';
+import {
+  ENDING_CHOICE_PANEL_CSS,
+  ENDING_CHOICE_TEXT,
+  EndingChoicePanel,
+} from './EndingChoicePanel';
 import { textScale } from '../../core/settings';
 
 // Minimal fake DOM: vitest runs in node here and jsdom is not a dependency.
@@ -19,6 +23,7 @@ class FakeEl {
   disabled = false;
   tabIndex = 0;
   textContent = '';
+  innerHTML = '';
   constructor(
     public tag: string,
     public ownerDocument: FakeDoc,
@@ -327,5 +332,99 @@ describe('EndingChoicePanel', () => {
     panel.destroy();
     expect(opt.key('Enter', true)).toBe(false);
     expect(next.key('Enter', true)).toBe(false);
+  });
+
+  describe('the drawings (T-2050)', () => {
+    const questions = Object.values(FATE_QUESTIONS);
+    const draw = (q: (typeof questions)[number]) => {
+      const host = new FakeDoc().createElement('div');
+      const panel = new EndingChoicePanel(host as unknown as HTMLElement, q, { onChoose: vi.fn() });
+      const options = host.all().filter((e) => e.dataset.optionId);
+      return { host, panel, options };
+    };
+    const arts = (e: FakeEl) => e.all().filter((k) => k.className === 'ending-choice-panel__art');
+
+    it('gives every choice its own inline SVG, hidden from readers and free of ids', () => {
+      const seen: string[] = [];
+      for (const q of questions) {
+        const { options } = draw(q);
+        expect(options).toHaveLength(q.options.length);
+        for (const [i, b] of options.entries()) {
+          expect(arts(b)).toHaveLength(1);
+          const art = arts(b)[0]!;
+          expect(art.attrs['aria-hidden']).toBe('true');
+          expect(art.innerHTML).toMatch(/^<svg viewBox="0 0 120 56" focusable="false">.+<\/svg>$/);
+          expect(art.innerHTML).not.toMatch(/\bid=|url\(|<text|<animate|<image|href/);
+          // The label is the whole name of the button: the art adds no words to it. This fake
+          // textContent ignores children, so the art itself is checked too.
+          expect(b.textContent).toBe(q.options[i]?.label);
+          expect(art.innerHTML).not.toMatch(/<(text|tspan|title|desc|foreignObject)\b|aria-label/);
+          expect(art.innerHTML.replace(/<[^>]*>/g, '')).toBe('');
+          seen.push(art.innerHTML);
+        }
+      }
+      expect(new Set(seen).size).toBe(seen.length);
+    });
+
+    it('takes the drawings off the page with the panel, twice over', () => {
+      for (let round = 0; round < 2; round++) {
+        const { host, panel } = draw(FATE_QUESTIONS.q1);
+        expect(arts(host)).toHaveLength(3);
+        panel.destroy();
+        expect(arts(host)).toHaveLength(0);
+      }
+    });
+
+    it('keeps the three cards side by side in a short, wide window', () => {
+      expect(ENDING_CHOICE_PANEL_CSS).toMatch(
+        /@media \(min-width: 560px\) and \(max-height: 420px\) \{[^}]*flex-basis: 11\.5em/,
+      );
+    });
+
+    it('shrinks the drawings in a very short window, after the other size rules', () => {
+      const rules = ENDING_CHOICE_PANEL_CSS.split('\n');
+      const short = rules.findIndex((l) => l.startsWith('@media (max-height: 300px)'));
+      expect(rules[short]).toContain('--ending-art: min(4.2em, 11vh, 6rem)');
+      expect(short).toBeGreaterThan(
+        rules.findIndex((l) => l.startsWith('@media (min-width: 560px)')),
+      );
+    });
+
+    it('draws each idea so that it matches its label', () => {
+      const art = (id: string) =>
+        questions
+          .flatMap((q) => draw(q).options)
+          .find((b) => b.dataset.optionId === id)!
+          .all()
+          .find((k) => k.className === 'ending-choice-panel__art')!.innerHTML;
+      const widths = (svg: string) =>
+        [...svg.matchAll(/stroke-width="([\d.]+)"/g)].map((m) => Number(m[1]));
+      // Stronger: three pushes, each thicker than the one to its left.
+      expect(widths(art('fate.q1.stronger'))).toEqual([3, 5, 8]);
+      // Calm and quiet: only cool colours, nothing like a bedtime sky.
+      expect(art('fate.q2.calm')).not.toContain('#ffd866');
+      // Forever: its stars stay small beside the other drawings.
+      expect(Math.max(...widths(art('fate.q2.forever')).filter((w) => w < 4))).toBeLessThan(2);
+    });
+
+    it('is grey on black in high contrast', () => {
+      const rule = ENDING_CHOICE_PANEL_CSS.split('\n').find(
+        (l) =>
+          l.startsWith('html[data-high-contrast="true"]') &&
+          l.includes('.ending-choice-panel__art {'),
+      );
+      expect(rule).toContain('background: #000000');
+      expect(rule).toContain('filter: grayscale(1)');
+    });
+
+    it("draws them still, out of the pointer's way, and fades the drawing rather than the button", () => {
+      expect(ENDING_CHOICE_PANEL_CSS).toMatch(
+        /\.ending-choice-panel__art \{[^}]*pointer-events: none/,
+      );
+      expect(ENDING_CHOICE_PANEL_CSS).not.toMatch(/animation|transition|@keyframes/);
+      const faded = ENDING_CHOICE_PANEL_CSS.split('\n').filter((l) => l.includes('opacity'));
+      expect(faded.length).toBeGreaterThan(0);
+      for (const rule of faded) expect(rule.split('{')[0]).toMatch(/\.ending-choice-panel__art $/);
+    });
   });
 });

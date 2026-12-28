@@ -2,7 +2,7 @@
 id: T-2050
 title: The chapter 12 choice screen looks like part of the story
 kind: task
-status: ready
+status: done
 chapter: ch12
 parent: T-1933
 priority: high
