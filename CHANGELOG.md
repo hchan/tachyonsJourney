@@ -1666,3 +1666,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The redshift cards now stay inside a tiny window at large text sizes, and a missed Check no longer shifts them. (T-1987)
 - In the dark matter and dark energy mixer, the drawing returns to its place when the hint closes, and the win sparkle lands on it. (T-1982)
 - The title screen shows its star field, not an empty backdrop, when it opens while the browser has lost the 3D graphics context. (T-1977)
+- With very high browser zoom and the largest text, the fossil game now shows the fossil card you are on, with its picture and name, instead of a thin sliver. (T-2002)

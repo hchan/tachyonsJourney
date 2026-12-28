@@ -864,6 +864,7 @@ describe('FossilLayersGame cards in a very short window (T-1907)', () => {
   const DECK_BESIDE_NOTE = 59;
   const DECK_WITHOUT_NOTE = 121;
   let room = DECK_BESIDE_NOTE;
+  let bare = DECK_WITHOUT_NOTE;
   let resized: () => void = () => {};
   let missionBottom = 132;
   let columnTop = -196;
@@ -871,10 +872,11 @@ describe('FossilLayersGame cards in a very short window (T-1907)', () => {
     clientHeight?: number;
     insertBefore?: (n: FakeNode, ref: FakeNode) => void;
     matches?: (selector: string) => boolean;
-    scrollIntoView?: () => void;
+    scrollIntoView?: (to?: { block: string }) => void;
   };
   const proto = FakeNode.prototype as unknown as Patched;
   const scrolled: string[] = [];
+  const blocks: string[] = [];
   const ofLabel = (label: string): FakeNode =>
     nodes().find((n) => n.attrs['aria-label'] === label)!;
   const deck = (): FakeNode => ofLabel('Fossil cards');
@@ -889,9 +891,11 @@ describe('FossilLayersGame cards in a very short window (T-1907)', () => {
 
   beforeEach(() => {
     room = DECK_BESIDE_NOTE;
+    bare = DECK_WITHOUT_NOTE;
     missionBottom = 132;
     columnTop = -196;
     scrolled.length = 0;
+    blocks.length = 0;
     vi.stubGlobal(
       'ResizeObserver',
       class {
@@ -921,7 +925,7 @@ describe('FossilLayersGame cards in a very short window (T-1907)', () => {
       configurable: true,
       get(this: FakeNode) {
         if (this.attrs['aria-label'] !== 'Fossil cards') return 0;
-        return note().parentElement === this.parentElement ? room : DECK_WITHOUT_NOTE;
+        return note().parentElement === this.parentElement ? room : bare;
       },
     });
     proto.insertBefore = function (this: FakeNode, n: FakeNode, ref: FakeNode): void {
@@ -930,8 +934,9 @@ describe('FossilLayersGame cards in a very short window (T-1907)', () => {
       this.children.splice(this.children.indexOf(ref), 0, n);
     };
     proto.matches = () => true;
-    proto.scrollIntoView = function (this: FakeNode): void {
+    proto.scrollIntoView = function (this: FakeNode, to?: { block: string }): void {
       scrolled.push(this.attrs['aria-label'] ?? '');
+      blocks.push(to?.block ?? '');
     };
   });
   afterEach(() => {
@@ -1050,6 +1055,102 @@ describe('FossilLayersGame cards in a very short window (T-1907)', () => {
       missionBottom = 140;
       resized();
       expect(scrolled).toEqual([bottom.attrs['aria-label']]);
+    });
+  });
+
+  describe('shorter still: 480x270 at the largest text (T-2002)', () => {
+    /** The cards' box as Chrome measured it there, with or without the note beside it. */
+    const SLIVER = 9;
+    const rocks = (): FakeNode => ofLabel('Rock layers');
+    const words = (): FakeNode[] => [...textBox().children];
+    const css = (n: FakeNode): string => n.style['cssText'] ?? '';
+    const scrollTop = (n: FakeNode): { scrollTop?: number } => n as unknown as { scrollTop: number };
+    const focusByKey = (b: FakeNode): void => {
+      for (const fn of b.listeners['focus'] ?? []) (fn as () => void)();
+    };
+
+    beforeEach(() => {
+      room = SLIVER;
+      bare = SLIVER;
+    });
+
+    it('scrolls the words and the cards as one, so a card gets the whole height', () => {
+      start();
+      expect(css(ui())).toMatch(/overflow:hidden auto;pointer-events:auto;/);
+      expect(css(textBox())).toBe('display:contents;');
+      // The cards follow the status line and the fact, ahead of the rest of the words.
+      expect(css(deck())).toContain('order:-1;');
+      expect(css(deck())).not.toContain('overflow');
+      expect(words().map((n) => n.style['gridColumn'])).toEqual(words().map(() => '2'));
+      // The layers stay in view beside them.
+      expect(css(rocks())).toContain('position:sticky;top:0;');
+      expect(css(rocks())).toContain('height:100cqh;');
+      // Room enough between cards that the one at the top stands alone.
+      expect(cards().every((b) => b.style['margin'] === '4px 2px')).toBe(true);
+    });
+
+    it('keeps the Tab order: layers, then cards, and one live region', () => {
+      start();
+      expect(ui().children).toEqual([textBox(), rocks(), deck()]);
+      expect(deck().children).toEqual(cards());
+      expect(nodes().filter((n) => n.attrs['aria-live'] !== undefined)).toHaveLength(1);
+    });
+
+    it('brings a card reached by keyboard to the top, a layer only as far as needed', () => {
+      start();
+      scrolled.length = blocks.length = 0;
+      focusByKey(cards().at(-1)!);
+      focusByKey(layers()[0]!);
+      expect(blocks).toEqual(['start', 'nearest']);
+    });
+
+    it('shows the focused card again after the window changes', () => {
+      start();
+      const card = cards()[1]!;
+      card.focus();
+      scrolled.length = blocks.length = 0;
+      missionBottom = 140;
+      resized();
+      expect(scrolled).toEqual([card.attrs['aria-label']]);
+      expect(blocks).toEqual(['start']);
+    });
+
+    it('shows new words from the top', () => {
+      start();
+      scrollTop(ui()).scrollTop = 80;
+      (cards()[0]!.listeners['click']![0] as () => void)();
+      expect(scrollTop(ui()).scrollTop).toBe(0);
+    });
+
+    it('keeps separate scrolling boxes when moving the note is enough', () => {
+      bare = TWO_LINES + 10;
+      start();
+      expect(css(textBox())).toContain('flex-direction:column;');
+      expect(css(ui())).not.toContain('overflow');
+      expect(css(deck())).toContain('overflow:hidden auto;');
+    });
+
+    it('goes back to one column when the window grows', () => {
+      start();
+      missionBottom = 69;
+      columnTop = 200;
+      resized();
+      expect(css(ui())).not.toContain('overflow');
+      expect(css(textBox())).toBe('');
+      expect(css(deck())).toBe('');
+      expect(css(rocks())).toBe('');
+      expect(words().every((n) => !n.style['gridColumn'])).toBe(true);
+      expect(ui().children).toEqual([textBox(), rocks(), note(), deck()]);
+    });
+
+    it('holds over two restarts', () => {
+      start();
+      for (let run = 0; run < 2; run++) {
+        h!.shutdown();
+        h!.create();
+        expect(css(textBox())).toBe('display:contents;');
+        expect(cards()).toHaveLength(5);
+      }
     });
   });
 });
