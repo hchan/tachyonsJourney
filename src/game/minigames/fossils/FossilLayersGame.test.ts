@@ -492,6 +492,158 @@ describe('FossilLayersGame high contrast', () => {
   });
 });
 
+describe('FossilLayersGame high contrast switched in the pause menu (T-1996)', () => {
+  type Call = { m: string; a: unknown[] };
+  let bakes: Call[][] = [];
+  let images: Call[][] = [];
+  let textures = new Set<string>();
+
+  function open(hc: boolean): NonNullable<typeof h> {
+    h?.restore();
+    bakes = [];
+    images = [];
+    textures = new Set();
+    const fake = (calls: Call[]): unknown => {
+      const proxy: unknown = new Proxy(() => proxy, {
+        get: (_t, m) =>
+          m === 'then'
+            ? undefined
+            : (...a: unknown[]) => {
+                calls.push({ m: String(m), a });
+                if (m === 'generateTexture') textures.add(a[0] as string);
+                return proxy;
+              },
+      });
+      return proxy;
+    };
+    h = createSceneHarness(FossilLayersGame, { init: mk() });
+    if (hc)
+      (document as unknown as { documentElement: unknown }).documentElement = {
+        getAttribute: (k: string) => (k === 'data-high-contrast' ? 'true' : null),
+      };
+    const scene = h.scene as unknown as { add: Record<string, unknown>; textures: unknown };
+    scene.textures = {
+      exists: (key: string) => textures.has(key),
+      remove: (key: string) => textures.delete(key),
+    };
+    scene.add['graphics'] = () => {
+      const calls: Call[] = [];
+      bakes.push(calls);
+      return fake(calls);
+    };
+    scene.add['image'] = () => {
+      const calls: Call[] = [];
+      images.push(calls);
+      return fake(calls);
+    };
+    h.create();
+    return h;
+  }
+  /** The latest painting of the layers. */
+  const picture = (): string => JSON.stringify(bakes.at(-1));
+  /** The menu's switch, as MiniGameScene calls it; no update() runs while the menu is open. */
+  const contrast = (on: boolean): void =>
+    (h!.scene as unknown as { onHighContrastChange(on: boolean): void }).onHighContrastChange(on);
+  /** What a switch must leave alone. */
+  const kept = (): unknown[] => [
+    h!.domSnapshot(),
+    status(),
+    doc().activeElement,
+    images.map((i) =>
+      i.map((c) => c.m).filter((m) => m !== 'setTexture' && m !== 'setDisplayOrigin'),
+    ),
+    h!.liveDomNodes(),
+    h!.sceneListeners(),
+    h!.windowListeners(),
+    h!.timers.length,
+    h!.tweens.length,
+    h!.results.length,
+  ];
+  const dig = (): void => {
+    (h!.scene as unknown as { dig: { k: number } }).dig.k = 1;
+    runTimers();
+  };
+  const stages: [string, () => void][] = [
+    ['before the first pick', () => {}],
+    [
+      'after two placed fossils',
+      () => {
+        byAge(mk())
+          .slice(0, 2)
+          .forEach((name, i) => place(name, i));
+      },
+    ],
+    ['with the hint showing', () => wrong()],
+    [
+      'with the Try again panel open',
+      () => {
+        wrong();
+        missAgain();
+      },
+    ],
+    [
+      'after the win',
+      () => {
+        solve();
+        dig();
+      },
+    ],
+  ];
+
+  it.each(stages)('matches a fresh build in each mode %s', (_name, play) => {
+    const built = [false, true].map((hc) => {
+      open(hc);
+      play();
+      return picture();
+    });
+    expect(built[1]).not.toBe(built[0]);
+    for (const from of [false, true]) {
+      open(from);
+      play();
+      const before = kept();
+      contrast(!from);
+      expect(picture()).toBe(built[from ? 0 : 1]);
+      expect(kept()).toEqual(before);
+      contrast(from);
+      expect(picture()).toBe(built[from ? 1 : 0]);
+      expect(kept()).toEqual(before);
+    }
+  });
+
+  it('keeps the new look when the layers are painted again', () => {
+    open(true);
+    solve();
+    dig();
+    const want = picture();
+    open(false);
+    contrast(true);
+    solve();
+    dig();
+    expect(picture()).toBe(want);
+  });
+
+  it('adds no picture or texture however often it switches, and shutdown takes all', () => {
+    open(false);
+    solve();
+    dig();
+    const count = () => [
+      images.length,
+      textures.size,
+      h!.liveDomNodes(),
+      h!.sceneListeners(),
+      h!.windowListeners(),
+    ];
+    const before = count();
+    expect(before.slice(0, 2)).toEqual([1, 1]);
+    for (let i = 0; i < 6; i++) contrast(i % 2 === 0);
+    expect(count()).toEqual(before);
+    h!.shutdown();
+    expect(textures.size).toBe(0);
+    expect(images[0]!.map((c) => c.m)).toContain('destroy');
+    expect([h!.liveDomNodes(), h!.sceneListeners(), h!.windowListeners()]).toEqual([0, 0, 0]);
+  });
+});
+
 describe('FossilLayersGame at large text (T-1805)', () => {
   /** Where the fake browser puts the mission line, and the top of the one-column game. */
   let screen = { width: 1280, missionBottom: 69, columnTop: 247 };

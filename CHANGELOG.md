@@ -1651,3 +1651,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Turning high contrast on or off from the pause menu now changes a running dodge or string game at once, and in high contrast the friends not yet reached on the string have a white outline. (T-1993)
 - Turning high contrast on or off from the pause menu now changes the timing ring and spin pair games straight away. (T-1994)
 - Turning high contrast on or off from the pause menu now changes the ratio mixer game at once. (T-1995)
+- Turning high contrast on or off from the pause menu now changes the force and fossil layers games at once. (T-1996)

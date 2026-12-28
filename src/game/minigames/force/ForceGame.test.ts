@@ -64,6 +64,15 @@ function start(init: MiniGameInit = mk()): NonNullable<typeof h> {
   h.create();
   return h;
 }
+/** The menu's switch, as MiniGameScene calls it; no update() runs while the menu is open. */
+const contrast = (on: boolean): void =>
+  (h!.scene as unknown as { onHighContrastChange(on: boolean): void }).onHighContrastChange(on);
+/** The page as it is when a game is built with high contrast already on. */
+const pageInHighContrast = (): void => {
+  (document as unknown as { documentElement: unknown }).documentElement = {
+    getAttribute: (k: string) => (k === 'data-high-contrast' ? 'true' : null),
+  };
+};
 const answers = (): string[] => makeRound(7, 5).map((q) => q.answer);
 const wrongFor = (answer: string): string => DIRS.find((d) => d !== answer)!;
 /** Lets the wobble run to its end: the fake scene never runs a tween itself. */
@@ -586,7 +595,7 @@ describe('ForceGame', () => {
       });
       return proxy;
     };
-    function show(init: MiniGameInit = mk()): NonNullable<typeof h> {
+    function show(init: MiniGameInit = mk(), hc = false): NonNullable<typeof h> {
       graphics = [];
       images = [];
       removedTextures = [];
@@ -606,6 +615,7 @@ describe('ForceGame', () => {
         images.push({ key, calls });
         return fake(calls);
       };
+      if (hc) pageInHighContrast();
       h.create();
       return h;
     }
@@ -707,6 +717,124 @@ describe('ForceGame', () => {
         expect(Math.max(...across)).toBeGreaterThan(Math.max(...thick) / 2 + 8);
       });
       expect(seen.size).toBe(6);
+    });
+
+    describe('when high contrast is switched in the pause menu (T-1996)', () => {
+      /** Everything on the canvas: both paintings, and where each image is and whether it shows. */
+      const look = (): string =>
+        JSON.stringify([
+          painted('force-mark'),
+          painted('force-wire'),
+          // The wire image is never shown or hidden, so some calls are missing.
+          images.map((i) =>
+            ['setVisible', 'setPosition', 'setScale'].map(
+              (m) => i.calls.filter((c) => c.m === m).at(-1)?.a,
+            ),
+          ),
+        ]);
+      /** What a switch must leave alone. */
+      const kept = (): unknown[] => [
+        h!.domSnapshot(),
+        status(),
+        (document as unknown as { activeElement?: unknown }).activeElement,
+        images.length,
+        h!.liveDomNodes(),
+        h!.sceneListeners(),
+        h!.windowListeners(),
+        h!.timers.length,
+        h!.tweens.length,
+        h!.results.length,
+      ];
+      const wrong = (): string => wrongFor(answers()[0]!);
+      const stages: [string, () => void][] = [
+        ['before the first pick', () => {}],
+        [
+          'after two right picks',
+          () => {
+            for (const a of answers().slice(0, 2)) pick(a);
+          },
+        ],
+        [
+          'with the hint showing',
+          () => {
+            h!.click(dirBtn(wrong()));
+          },
+        ],
+        [
+          'with the Try again panel open',
+          () => {
+            h!.click(dirBtn(wrong()));
+            h!.click(dirBtn(wrong()));
+          },
+        ],
+        [
+          'after the win',
+          () => {
+            for (const a of answers()) pick(a);
+          },
+        ],
+      ];
+
+      it.each(stages)('matches a fresh build in each mode %s', (_name, play) => {
+        const built = [false, true].map((hc) => {
+          show(mk(), hc);
+          play();
+          const now = look();
+          h!.restore();
+          return now;
+        });
+        expect(built[1]).not.toBe(built[0]);
+        for (const from of [false, true]) {
+          show(mk(), from);
+          play();
+          const before = kept();
+          contrast(!from);
+          expect(look()).toBe(built[from ? 0 : 1]);
+          expect(kept()).toEqual(before);
+          contrast(from);
+          expect(look()).toBe(built[from ? 1 : 0]);
+          expect(kept()).toEqual(before);
+          h!.restore();
+        }
+      });
+
+      it('keeps the new look for the next question', () => {
+        const second = (hc: boolean): string => {
+          show(mk(), hc);
+          pick(answers()[0]!);
+          const now = look();
+          h!.restore();
+          return now;
+        };
+        const want = second(true);
+        show();
+        contrast(true);
+        pick(answers()[0]!);
+        expect(look()).toBe(want);
+      });
+
+      it('adds no picture or texture however often it switches, and shutdown takes all', () => {
+        show();
+        for (const a of answers()) pick(a);
+        const count = [images.length, h!.liveDomNodes(), h!.sceneListeners(), h!.windowListeners()];
+        for (let i = 0; i < 6; i++) contrast(i % 2 === 0);
+        expect([
+          images.length,
+          h!.liveDomNodes(),
+          h!.sceneListeners(),
+          h!.windowListeners(),
+        ]).toEqual(count);
+        const keys = graphics.map((g) => String(last(g, 'generateTexture')[0]));
+        expect(new Set(keys).size).toBe(2);
+        h!.shutdown();
+        for (const i of images) expect(i.calls.map((c) => c.m)).toContain('destroy');
+        for (const key of new Set(keys))
+          // Once before each bake, and once more on the way out.
+          expect(removedTextures.filter((k) => k === key)).toHaveLength(
+            keys.filter((k) => k === key).length + 1,
+          );
+        expect([h!.liveDomNodes(), h!.sceneListeners(), h!.windowListeners()]).toEqual([0, 0, 0]);
+      });
     });
 
     describe('while the answered wire wobbles', () => {
@@ -848,6 +976,42 @@ describe('ForceGame', () => {
         expect(h!.timers.every((t) => t.removed)).toBe(true);
       });
 
+      it.each([false, true])(
+        'repaints the wobbling picture on a contrast switch, and the wobble still ends (from %s)',
+        (from) => {
+          /** The picture of the first two questions, built in one mode. */
+          const built = (hc: boolean): string[] => {
+            show(mk({ seed, reducedMotion: true }), hc);
+            const first = picture();
+            h!.click(dirBtn(question(0)));
+            const both = [first, picture()];
+            h!.restore();
+            return both;
+          };
+          const here = built(from);
+          const there = built(!from);
+          expect(there[0]).not.toBe(here[0]);
+          show(mk({ seed }), from);
+          h!.click(dirBtn(question(0)));
+          (h!.scene as unknown as { wobble: { k: number } }).wobble.k = 1;
+          tween().onUpdate();
+          const nudged = last(wire().calls, 'setPosition');
+          expect(nudged).not.toEqual([640, 250]);
+          const said = status();
+          contrast(!from);
+          expect(picture()).toBe(there[0]);
+          expect(last(wire().calls, 'setPosition')).toEqual(nudged);
+          expect(h!.tweens.map((t) => t.removed)).toEqual([false]);
+          contrast(from);
+          expect(picture()).toBe(here[0]);
+          contrast(!from);
+          expect(status()).toBe(said);
+          finishWobble();
+          expect(picture()).toBe(there[1]);
+          atRest();
+        },
+      );
+
       it('leaves no tween, timer or texture on shutdown, and restarts on its own picture', () => {
         const want = midWobble();
         h!.shutdown();
@@ -961,6 +1125,56 @@ describe('ForceGame', () => {
         h.create();
         window_(270, 72, 120, 132);
         expect(mission().style['background']).toBe('#000');
+      });
+
+      it.each([false, true])('recolours the back of the line on a contrast switch (%s)', (from) => {
+        const back = (hc: boolean): string => (hc ? '#000' : '#0b0e2a');
+        show(mk(), from);
+        // As a real style does: writing the `background` shorthand resets background-clip.
+        const style = mission().style as Record<string, string>;
+        let shorthand = '';
+        Object.defineProperty(style, 'background', {
+          get: () => shorthand,
+          set: (value: string) => {
+            shorthand = value;
+            style['backgroundClip'] = '';
+          },
+        });
+        window_(270, 72, 120, 132);
+        const drawn = place(wire());
+        for (const to of [!from, from]) {
+          contrast(to);
+          expect(mission().style['background']).toBe(back(to));
+          expect(mission().style['backgroundClip']).toBe('content-box');
+          expect(place(wire())).toEqual(drawn);
+        }
+        // Measuring again keeps the colour of the switch.
+        contrast(!from);
+        window_(270, 72, 120, 132);
+        expect(mission().style['background']).toBe(back(!from));
+      });
+
+      it('gives no back on a contrast switch to a line, or a panel, that has none', () => {
+        show();
+        window_(720, 48, 21, 401);
+        for (const to of [true, false]) {
+          contrast(to);
+          expect(mission().style['background']).toBeFalsy();
+          expect(node('data-force-ui').style['background']).toBeFalsy();
+        }
+      });
+
+      it.each([false, true])('recolours the cramped panel on a contrast switch (%s)', (from) => {
+        vi.stubGlobal('getComputedStyle', () => ({ fontSize: '24px' }));
+        const back = (hc: boolean): string => (hc ? '#000' : '#0b0e2a');
+        show(mk(), from);
+        Object.assign(node('data-force-text'), { scrollHeight: 600, clientHeight: 0 });
+        resized();
+        expect(node('data-force-ui').style['background']).toBe(back(from));
+        for (const to of [!from, from]) {
+          contrast(to);
+          expect(node('data-force-ui').style['background']).toBe(back(to));
+        }
       });
 
       it('ends a wobble only when the picture has to move, not on every measuring', () => {
