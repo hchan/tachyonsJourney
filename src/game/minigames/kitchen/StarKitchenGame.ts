@@ -28,6 +28,10 @@ export const KITCHEN_SCENE_KEY = 'minigame-kitchen';
 const FADE_MS = 350;
 /** How far the shared win sparkle reaches from its middle, in world px: its drift and half a spark. */
 const SPARK_REACH = 130;
+/** Half a spark: the part of that reach which is not drift. */
+const SPARK_HALF = 10;
+/** The smallest reach that still shows: a little over the one still spark of reduced motion. */
+const SPARK_LEAST = 60;
 /** Scroll room under the last line, so it can be moved above the fixed Privacy link. */
 const LINK_CLEAR = 'max(52px, calc(1.25rem * var(--ui-scale,1) + 8px))';
 /**
@@ -123,6 +127,8 @@ const GLOW_CSS =
   'position:absolute;pointer-events:none;border-radius:999px;opacity:0;will-change:transform,opacity;background:radial-gradient(ellipse closest-side,rgba(255,246,214,.95),rgba(255,184,80,.6) 55%,rgba(255,140,50,0));';
 
 type Box = { x: number; y: number; w: number; h: number };
+/** Where the win sparkle goes, in world px, with its drift where that must be less than usual. */
+type Spot = { x: number; y: number; spread?: number };
 const boxOf = (n: HTMLElement): Box => ({
   x: n.offsetLeft || 0,
   y: n.offsetTop || 0,
@@ -394,16 +400,19 @@ export class StarKitchenGame extends MiniGameScene {
     this.handScrolled = false;
     this.showWinLine();
     // Placed after that scroll, by what is then on screen.
-    const { x, y } = this.sparkleSpot();
-    winSparkle(this, x, y, !!this.miniInit.reducedMotion);
+    const { x, y, spread } = this.sparkleSpot();
+    const reduced = !!this.miniInit.reducedMotion;
+    if (spread === undefined) winSparkle(this, x, y, reduced);
+    else winSparkle(this, x, y, reduced, spread);
   }
 
   /**
    * Where the win sparkle shows, in world px. It is drawn on the canvas, under this board, so it
    * goes left of the tiles, level with the middle of what shows of them, and below any words that
-   * reach that far left. With no room there it stays mid-world.
+   * reach that far left. With no room there it goes above the words, and failing that it stays
+   * mid-world.
    */
-  private sparkleSpot(): { x: number; y: number } {
+  private sparkleSpot(): Spot {
     const middle = { x: DESIGN_WIDTH / 2, y: DESIGN_HEIGHT / 2 };
     const { grid, status } = this;
     const canvas = this.game.canvas.getBoundingClientRect();
@@ -415,18 +424,50 @@ export class StarKitchenGame extends MiniGameScene {
     const words = status.getBoundingClientRect();
     const boardLeft = board.left - canvas.left;
     // A narrow strip will do: the sparks are still close together while they are bright.
-    if (boardLeft < reach) return middle;
+    if (boardLeft < reach) return this.skySpot(canvas) ?? middle;
     const x = boardLeft / 2;
     const under =
       words.left - canvas.left < x + reach
         ? Math.max(0, words.top + words.height - canvas.top)
         : 0;
-    if (canvas.height - under < 2 * reach) return middle;
+    if (canvas.height - under < 2 * reach) return this.skySpot(canvas) ?? middle;
     const boardTop = board.top - canvas.top;
     const top = Math.max(under, boardTop);
     const foot = Math.min(canvas.height, boardTop + board.height);
     const y = Math.min(canvas.height - reach, Math.max(under + reach, (top + foot) / 2));
     return { x: Math.round(x * toWorld), y: Math.round(y * toWorld) };
+  }
+
+  /**
+   * The strip of sky above the view and the mission line, between the corner buttons: with the
+   * largest text in a small window it is the only canvas left. A thin strip gets a tighter burst,
+   * and one too thin to show it gets none.
+   */
+  private skySpot(canvas: DOMRect): Spot | null {
+    const { root } = this;
+    if (!root) return null;
+    let ceiling = root.getBoundingClientRect().top;
+    // A mission line in the scrolling view is under the view's top already, wherever it has got to.
+    const line = this.moved ? undefined : this.missionText();
+    if (line) ceiling = Math.min(ceiling, line.getBoundingClientRect().top);
+    let left = 0;
+    let right = canvas.width;
+    for (const b of Array.from(document.querySelectorAll?.(CORNER_BUTTONS) ?? [])) {
+      const box = b.getBoundingClientRect();
+      if (!box.height || box.top >= ceiling) continue;
+      const from = box.left - canvas.left;
+      if (from + box.width / 2 < canvas.width / 2) left = Math.max(left, from + box.width);
+      else right = Math.min(right, from);
+    }
+    const height = ceiling - canvas.top;
+    const toWorld = DESIGN_WIDTH / canvas.width;
+    const reach = Math.floor((Math.min(height, right - left) / 2) * toWorld);
+    if (reach < SPARK_LEAST) return null;
+    // Mid-window where the buttons allow.
+    const half = reach / toWorld;
+    const x = Math.min(right - half, Math.max(left + half, canvas.width / 2));
+    const spot = { x: Math.round(x * toWorld), y: Math.round((height / 2) * toWorld) };
+    return reach < SPARK_REACH ? { ...spot, spread: reach - SPARK_HALF } : spot;
   }
 
   private finish(): void {

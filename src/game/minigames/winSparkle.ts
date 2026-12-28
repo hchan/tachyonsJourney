@@ -25,13 +25,15 @@ export type SparkleScene = Pick<
 /**
  * A gentle win sparkle: soft sparks drift outward from (x, y) and fade out within 1 s. No
  * flashing, no red (white sparks). With `reduced` it is a single spark that fades in and out
- * in place. Removed on scene shutdown, or earlier when it finishes.
+ * in place. Removed on scene shutdown, or earlier when it finishes. `spread` is how far the
+ * sparks drift, for a game with less room than usual.
  */
 export function winSparkle(
   scene: SparkleScene,
   x: number,
   y: number,
   reduced: boolean,
+  spread = SPREAD,
 ): WinSparkle {
   const key = ensureParticleTexture(scene);
   const count = reduced ? 1 : SPARKLE_COUNT;
@@ -82,8 +84,8 @@ export function winSparkle(
     } else {
       scene.tweens.add({
         targets: spark,
-        x: x + Math.cos(a) * SPREAD,
-        y: y + Math.sin(a) * SPREAD,
+        x: x + Math.cos(a) * spread,
+        y: y + Math.sin(a) * spread,
         alpha: 0,
         duration: SPARKLE_MS,
         ease: 'Quad.easeOut',
