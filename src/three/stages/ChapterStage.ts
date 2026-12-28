@@ -171,6 +171,7 @@ export class ChapterStage extends ThreeStage {
           (t) => {
             orb = new CastOrb(t, id as CastId);
             orb.setBaseScale(scale);
+            orb.setMood(art?.moods?.[id]);
             this.orbs.push(orb);
             return orb.mesh;
           },

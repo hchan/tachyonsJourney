@@ -21,7 +21,12 @@ export const ch12: Chapter = {
   beats: [
     {
       id: 'ch12.intro',
-      art: { backdrop: 'cosmic-web', props: [], cast: ['tachyon'] },
+      art: {
+        backdrop: 'cosmic-web',
+        props: [],
+        cast: ['tachyon'],
+        moods: { tachyon: 'sad' },
+      },
       lines: [
         {
           id: 'ch12.intro.1',

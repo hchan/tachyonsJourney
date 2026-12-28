@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { CAST_LOOKS } from './castLooks';
 import {
-  BOWTIE_COLOUR,
+  BOWTIE_NAVY,
   CAST_FRAGMENT_SHADER,
   createCastMaterial,
   SPEAK_LIFT,
@@ -53,28 +53,54 @@ describe('castMaterial', () => {
     expect(CAST_FRAGMENT_SHADER).toContain('smile *= 1.0 - step(0.5, uAnimal);');
   });
 
-  it('passes the bowtie colour as a uBowtie uniform, not a literal in the shader', () => {
+  it('passes the bowtie navy as a uBowtie uniform, not a literal in the shader', () => {
     const m = createCastMaterial(THREE, CAST_LOOKS.harry);
     const c = m.uniforms['uBowtie']!.value as THREE.Color;
-    // Raw values reach the shader (no colorspace_fragment), so no sRGB-to-linear conversion.
-    expect(c.r).toBeCloseTo(0.541, 3);
-    expect(c.g).toBeCloseTo(0.302, 3);
-    expect(c.b).toBeCloseTo(1.0, 3);
-    expect(BOWTIE_COLOUR).toBe(0x8a4dff);
+    // The style bible's dark tie, raw: no colorspace_fragment, so no sRGB-to-linear conversion.
+    expect(BOWTIE_NAVY).toBe(0x2b3a67);
+    expect(c.r).toBeCloseTo(0.169, 3);
+    expect(c.g).toBeCloseTo(0.227, 3);
+    expect(c.b).toBeCloseTo(0.404, 3);
     expect(CAST_FRAGMENT_SHADER).toContain('uniform vec3 uBowtie');
-    expect(CAST_FRAGMENT_SHADER).not.toContain('0.541');
+    expect(CAST_FRAGMENT_SHADER).not.toContain('0.169');
     m.dispose();
+  });
+
+  it('edges the bow tie with white, under the dark blue', () => {
+    const white = CAST_FRAGMENT_SHADER.indexOf('col = mix(col, vec3(1.0), tieEdge * front);');
+    const navy = CAST_FRAGMENT_SHADER.indexOf('col = mix(col, uBowtie, tie * front);');
+    expect(white).toBeGreaterThan(-1);
+    expect(navy).toBeGreaterThan(white);
   });
 
   it('passes the body colour raw, matching how uBowtie is built', () => {
     const m = createCastMaterial(THREE, CAST_LOOKS.garry);
     const body = m.uniforms['uBody']!.value as THREE.Color;
-    const bow = m.uniforms['uBowtie']!.value as THREE.Color;
     expect(body.r).toBeCloseTo(0.541, 3);
     expect(body.g).toBeCloseTo(0.302, 3);
     expect(body.b).toBeCloseTo(1.0, 3);
-    expect([body.r, body.g, body.b]).toEqual([bow.r, bow.g, bow.b]);
     m.dispose();
+  });
+
+  it('starts every face in the default mood, with moods as uniforms of the one shader', () => {
+    for (const look of Object.values(CAST_LOOKS)) {
+      const m = createCastMaterial(THREE, look);
+      expect(m.uniforms['uSad']!.value, look.id).toBe(0);
+      expect(m.fragmentShader).toBe(CAST_FRAGMENT_SHADER);
+      m.dispose();
+    }
+    expect(CAST_FRAGMENT_SHADER).toContain('uniform float uSad;');
+    // Blended, so at uSad 0 each value is exactly the default one.
+    expect(CAST_FRAGMENT_SHADER).toContain('smile = mix(smile, frown, uSad);');
+    expect(CAST_FRAGMENT_SHADER).toContain('mix(1.0, under, uSad)');
+  });
+
+  it('draws a curved lid only for a nearly closed eye, so an open one is as before', () => {
+    // Exactly 0 from uOpen 0.4 up.
+    expect(CAST_FRAGMENT_SHADER).toContain('float closed = 1.0 - smoothstep(0.3, 0.4, uOpen);');
+    expect(CAST_FRAGMENT_SHADER).toContain('float lidCurve(vec2 p');
+    // Once for Tachyon's one eye, once for the pair.
+    expect(CAST_FRAGMENT_SHADER.match(/col = mix\(col, ink, lidCurve\(/g)).toHaveLength(2);
   });
 
   it('gives each member its own material', () => {
