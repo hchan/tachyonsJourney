@@ -2,7 +2,7 @@
 id: T-1998
 title: Fusion game follows high contrast mid-game
 kind: bug
-status: ready
+status: done
 chapter: all
 parent: T-1970
 priority: normal
