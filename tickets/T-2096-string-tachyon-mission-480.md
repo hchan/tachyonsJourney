@@ -2,13 +2,13 @@
 id: T-2096
 title: Tachyon steered fully up touches the mission line at 480x270 with normal text
 kind: bug
-status: draft
+status: ready
 chapter: ch12
 parent: T-1933
 priority: low
 size: S
 model: sonnet
-depends: [T-2089, T-2093]
+depends: [T-2089, T-2093, T-2105]
 files: [src/game/minigames/string/StringGame.ts, src/game/minigames/string/StringGame.test.ts]
 ---
 
@@ -25,4 +25,8 @@ while building T-2089. At this size the mission line also lies across the string
 
 ## Notes / DO NOT
 
+- Measure again first: T-2092, T-2098 and T-2105 have since moved the mission line and the sound caption. If nothing is
+  covered any more, stop and report instead of changing code.
+- T-2105 may let Tachyon, steered fully up at mid-string, pass under the sound caption at 641 to 800px wide (normal
+  text) and 1280px (large text). Measure it and report it; do not fix it here.
 - The fix probably needs the string or the mission line to move, not a smaller Tachyon. Check what T-2093 changed first.
