@@ -22,7 +22,13 @@ const WIDTH = 1280;
 const HEIGHT = 720;
 /** Card width: five cards are a little narrower so the row fits the stage. */
 const cardW = (count: number): number => (count >= 5 ? 232 : 260);
+/** A card's width in its row, in the normal layout and the column. */
+const cardWidth = (count: number): string => `${(cardW(count) / WIDTH) * 100}%`;
 const CARD_GAP = 20;
+/** Between cards in a very short window, in px. */
+const SHORT_GAP = 4;
+/** Above and below a card's content in the column, in px. */
+const CARD_PAD = 4;
 const CARD_Y = 250;
 const STRIP_H = 24;
 const STRIP_Y = CARD_Y + 120;
@@ -33,7 +39,8 @@ const CARD_FILL = '#1e2859';
 /** The page colour, behind the pinned buttons and the scrollbar; black in high contrast. */
 const PAGE = '#0b0e2a';
 /** The thickest card border: thick and dashed, on the two cards a miss hint names. */
-const MARKED_BORDER = '6px dashed #ffd23f';
+const MARK_PX = 6;
+const MARKED_BORDER = `${MARK_PX}px dashed #ffd23f`;
 
 /** What high contrast changes in the DOM, for new cards and for a switch while they are up. */
 const domLook = (plain: boolean) => {
@@ -551,20 +558,35 @@ export class RedshiftGame extends MiniGameScene {
   }
 
   /**
+   * Stacked only: a mark's thicker border moves neither a card's words nor the cards beside it.
+   * The column's cards give up padding for it. A short window's cards have none to give, so there
+   * each card keeps the difference free around itself.
+   */
+  private keepRoom(card: HTMLElement, i: number, marked: boolean, chosen: boolean): void {
+    if (!this.stacked) return;
+    // The page's high-contrast rule draws every unmarked card's border 2px.
+    const unmarked = chosen && !this.highContrast ? 4 : 2;
+    if (this.short) card.style.margin = `${marked ? 0 : MARK_PX - unmarked}px`;
+    else card.style.padding = `${marked ? CARD_PAD + unmarked - MARK_PX : CARD_PAD}px 0`;
+  }
+
+  /**
    * Measures a card as chosen and marked, its fullest, then puts it back: choosing, moving or a
    * miss must not switch the layout.
    */
-  private asFullest<T>(card: HTMLElement, i: number, measure: () => T): T {
+  private asFullest<T>(card: HTMLElement, i: number, measure: () => T, chosen = true): T {
     const text = card.firstElementChild;
     const galaxy = this.order[i];
     if (!text || !galaxy) return measure();
     const words = text.textContent;
     const border = card.style.border;
-    text.textContent = this.cardText(galaxy, true);
+    text.textContent = this.cardText(galaxy, chosen);
     setBorder(card, MARKED_BORDER, true);
+    this.keepRoom(card, i, true, chosen);
     const result = measure();
     text.textContent = words;
     setBorder(card, border, this.marked.includes(i));
+    this.keepRoom(card, i, this.marked.includes(i), i === this.selected);
     return result;
   }
 
@@ -591,11 +613,13 @@ export class RedshiftGame extends MiniGameScene {
       el.style.cssText = on ? base + extra : base;
     }
     // Property by property: a whole cssText would wipe the border that refresh() sets.
-    for (const card of this.cards) {
+    this.cards.forEach((card, i) => {
       Object.assign(card.style, {
         position: on ? 'static' : 'absolute',
+        width: cardWidth(this.cards.length),
+        margin: '0',
         height: on ? 'auto' : '100%',
-        padding: on ? '4px 0' : '10px 16px',
+        padding: on ? `${CARD_PAD}px 0` : '10px 16px',
         display: on ? 'flex' : '',
         flexDirection: on ? 'column' : '',
         justifyContent: on ? 'space-between' : '',
@@ -609,7 +633,8 @@ export class RedshiftGame extends MiniGameScene {
       if (text) text.style.marginBottom = on ? 'auto' : '';
       const galaxy = card.children[2] as SVGElement | undefined;
       if (galaxy) galaxy.style.cssText = on ? GALAXY.above : GALAXY.beside;
-    }
+      this.keepRoom(card, i, this.marked.includes(i), i === this.selected);
+    });
   }
 
   /** The fixed Privacy link sits bottom right, above the game: end the column above it if a button would be under it. */
@@ -625,7 +650,8 @@ export class RedshiftGame extends MiniGameScene {
   /**
    * In a very short window the column can be lower than a card, so that no scrolling shows one
    * whole. Then it runs from just under the mission line to the foot of the window, all of it left
-   * of the Privacy link. The cards share that width, none narrower than its longest word.
+   * of the Privacy link. The cards share that width, none narrower than its longest word, on more
+   * than one line if need be.
    */
   private holdWholeCard(): void {
     const scroll = this.part('scroll');
@@ -639,17 +665,51 @@ export class RedshiftGame extends MiniGameScene {
     const spare = mission ? Math.floor(view.top - bottomOf(mission)) - 2 : 0;
     if (spare > 0) scroll.style.top = `calc(${MISSION_CLEAR} - ${spare}px)`;
     scroll.style.bottom = '0px';
-    for (const card of this.cards) {
-      Object.assign(card.style, { flex: '1 1 0', padding: '0', minWidth: 'min-content' });
-    }
-    row.style.gap = '4px';
+    this.cards.forEach((card, i) => {
+      const style = { flex: '1 1 0', padding: '0', minWidth: 'min-content', width: 'auto' };
+      Object.assign(card.style, style);
+      this.keepRoom(card, i, this.marked.includes(i), i === this.selected);
+    });
+    row.style.gap = `${SHORT_GAP}px`;
     const link = document.getElementById?.('privacy-link')?.getBoundingClientRect();
     if (link) {
       const across = row.getBoundingClientRect();
       scroll.style.paddingRight = `${Math.ceil(across.left + across.width - link.left) + 4}px`;
     }
+    this.setColumns(row);
     // Narrower cards can be taller.
     this.cardHeight = this.tallestCard();
+  }
+
+  /**
+   * One line of cards if their words allow it, else two lines, else more. All lines share the same
+   * columns, so the cards read in order, left to right and line after line.
+   */
+  private setColumns(row: HTMLElement): void {
+    const n = this.cards.length;
+    const columns = (count: number, width: string): void => {
+      row.style.gridTemplateColumns = `repeat(${count},${width})`;
+    };
+    row.style.display = 'grid';
+    row.style.gridAutoRows = '1fr';
+    columns(n, 'min-content');
+    const widths = (chosen: boolean): number[] =>
+      this.cards.map((card, i) =>
+        this.asFullest(card, i, () => card.getBoundingClientRect().width, chosen),
+      );
+    const plain = widths(false);
+    const full = widths(true);
+    const room = row.getBoundingClientRect().width;
+    const gaps = (count: number): number => SHORT_GAP * (count - 1);
+    // Only one card is chosen at a time: one line has to hold the widest "Chosen", not all.
+    const extra = Math.max(0, ...full.map((w, i) => w - plain[i]!));
+    let count = n;
+    if (plain.reduce((sum, w) => sum + w, extra + gaps(n)) > room) {
+      const widest = Math.max(0, ...full);
+      count = Math.ceil(n / 2);
+      while (count > 1 && count * widest + gaps(count) > room) count--;
+    }
+    columns(count, 'minmax(min-content,1fr)');
   }
 
   /**
@@ -862,7 +922,7 @@ export class RedshiftGame extends MiniGameScene {
     for (let i = 0; i < n; i++) {
       const b = this.makeButton(
         '',
-        `position:absolute;left:${((rowLeft(n) + i * (cardW(n) + CARD_GAP)) / WIDTH) * 100}%;width:${(cardW(n) / WIDTH) * 100}%;height:100%;background:${look.cardFill};${this.highContrast ? 'border:3px solid #fff;' : ''}color:#fff;touch-action:none;margin:0;`,
+        `position:absolute;left:${((rowLeft(n) + i * (cardW(n) + CARD_GAP)) / WIDTH) * 100}%;width:${cardWidth(n)};height:100%;background:${look.cardFill};${this.highContrast ? 'border:3px solid #fff;' : ''}color:#fff;touch-action:none;margin:0;`,
         () => this.select(i),
       );
       const text = document.createElement('span');
@@ -904,7 +964,7 @@ export class RedshiftGame extends MiniGameScene {
     // Released above or below the row: a cancelled drag, nothing moves.
     if (ev.clientY < r.top || ev.clientY > r.top + r.height) return;
     const x = ((ev.clientX - r.left) / (r.width || 1)) * WIDTH;
-    const to = this.short ? this.cardAt(ev.clientX) : slotAtX(x, this.order.length);
+    const to = this.short ? this.cardAt(ev.clientX, ev.clientY) : slotAtX(x, this.order.length);
     if (to === from) return; // a tap: the click that follows selects the card
     this.suppressClick = true;
     this.marked = [];
@@ -914,12 +974,22 @@ export class RedshiftGame extends MiniGameScene {
   }
 
   /** In a short window the cards do not sit at the design's slots: ask the cards themselves. */
-  private cardAt(clientX: number): number {
-    const at = this.cards.findIndex((card) => {
-      const b = card.getBoundingClientRect();
-      return clientX < b.left + b.width;
+  private cardAt(clientX: number, clientY: number): number {
+    const boxes = this.cards.map((card) => card.getBoundingClientRect());
+    // Margins differ, so the cards of one line need not share a top. They do overlap in height,
+    // and no two lines do: a card that starts below a whole line starts the next one.
+    const lines: { bottom: number; slots: number[] }[] = [];
+    boxes.forEach((b, i) => {
+      const last = lines.at(-1);
+      if (last && b.top < last.bottom) {
+        last.slots.push(i);
+        last.bottom = Math.max(last.bottom, bottomOf(b));
+      } else lines.push({ bottom: bottomOf(b), slots: [i] });
     });
-    return at < 0 ? this.cards.length - 1 : at;
+    // The line under the pointer: the first that ends below it.
+    const slots = (lines.find((l) => clientY < l.bottom) ?? lines.at(-1))?.slots ?? [];
+    const at = slots.find((i) => clientX < boxes[i]!.left + boxes[i]!.width);
+    return at ?? slots.at(-1) ?? 0;
   }
 
   private bindInput(): void {

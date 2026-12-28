@@ -1663,3 +1663,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - A new test checks that every mini-game with its own high-contrast drawing follows the setting when it changes mid-game. (T-2001)
 - In small windows the spin pair ring now sits clear of the Hint button and no longer jumps aside on her first move. (T-2009)
 - In a very small or highly zoomed window, the starlight barcode game's buttons now fit in one row, so its text no longer covers the element rows. (T-1990)
+- The redshift cards now stay inside a tiny window at large text sizes, and a missed Check no longer shifts them. (T-1987)
