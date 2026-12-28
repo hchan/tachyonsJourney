@@ -8,8 +8,8 @@ vi.mock('../winSparkle', () => ({ winSparkle: vi.fn() }));
 const { winSparkle } = await import('../winSparkle');
 const { createSceneHarness, FakeEmitter: FakeEmitterCtor } =
   await import('../testing/sceneHarness');
-const { StarBarcodeGame, layoutLines, spectrumColour, DOUBLET_GAP_PX, INK } =
-  await import('./StarBarcodeGame');
+const { StarBarcodeGame, layoutLines, DOUBLET_GAP_PX, INK } = await import('./StarBarcodeGame');
+const { spectrumColour } = await import('../spectrum');
 const { createSoundCaption, CAPTION_CLEAR } = await import('../../ui/SoundCaption');
 const { ELEMENT_IDS, ELEMENT_LINES_NM, makeRound, mysteryLines } =
   await import('../../../core/spectralLines');

@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { MiniGameInit, MiniGameSpec } from '../../../story/types';
 import type { FakeEmitter, FakeNode } from '../testing/sceneHarness';
+import { contrastRatio } from '../../../core/contrast';
 import { HIT_CSS } from '../../../core/uiScale';
 
 vi.mock('phaser', async () => (await import('../testing/sceneHarness')).phaserMock());
@@ -11,7 +12,7 @@ const { RedshiftGame, moveCard, slotAtX } = await import('./RedshiftGame');
 const { winSparkle } = await import('../winSparkle');
 const { judgeOrder, makeRound } = await import('../../../core/redshift');
 const { MISSION_CLEAR } = await import('../MiniGameScene');
-const { spectrumColour } = await import('../barcode/StarBarcodeGame');
+const { spectrumColour } = await import('../spectrum');
 
 const spec: MiniGameSpec = {
   id: 'ch10.redshift',
@@ -1700,4 +1701,119 @@ describe('RedshiftGame high contrast switched mid-game', () => {
     h!.shutdown();
     expect([live().length, textures.size]).toEqual([0, 0]);
   });
+});
+
+describe('RedshiftGame strip picture', () => {
+  /** A painted strip picture: its width, and the left edge and width of every strip in it. */
+  type Picture = { width: number; strips: [x: number, w: number][] };
+  let textures = new Map<string, Picture>();
+  let images: { shown: Picture | undefined; destroyed: boolean }[] = [];
+
+  function startRecorded(): void {
+    textures = new Map();
+    images = [];
+    h = createSceneHarness(RedshiftGame, { init: mk() });
+    const scene = h.scene as unknown as { add: Record<string, unknown>; textures: unknown };
+    scene.textures = {
+      exists: (k: string) => textures.has(k),
+      remove: (k: string) => textures.delete(k),
+    };
+    scene.add.graphics = () => {
+      const strips: Picture['strips'] = [];
+      const g: unknown = new Proxy(() => g, {
+        get: (_t, m) =>
+          m === 'then'
+            ? undefined
+            : (...a: unknown[]) => {
+                // Only a strip's shadow is a rounded rect with its top at 374.
+                if (m === 'fillRoundedRect' && a[1] === 374)
+                  strips.push([a[0] as number, a[2] as number]);
+                if (m === 'generateTexture')
+                  textures.set(a[0] as string, { width: a[1] as number, strips: [...strips] });
+                return g;
+              },
+      });
+      return g;
+    };
+    scene.add.image = (_x: number, _y: number, key: string) => {
+      const image = {
+        shown: textures.get(key),
+        destroyed: false,
+        setVisible: () => image,
+        setDisplayOrigin: () => image,
+        setTexture: (next: string) => ((image.shown = textures.get(next)), image),
+        destroy: () => (image.destroyed = true),
+      };
+      images.push(image);
+      return image;
+    };
+    h.create();
+  }
+
+  const picture = (width: number, n: number, x: number, step: number, w: number): Picture => ({
+    width,
+    strips: Array.from({ length: n }, (_, i) => [x + step * i, w]),
+  });
+  const round1 = picture(1080, 4, 100, 280, 240);
+  const round2 = picture(1220, 5, 30, 252, 212);
+  /** The textures now held, and what each Image not destroyed shows. */
+  const held = () => ({
+    textures: [...textures.values()],
+    images: images.filter((i) => !i.destroyed).map((i) => i.shown),
+  });
+  const only = (p: Picture) => ({ textures: [p], images: [p] });
+
+  it('is repainted in round 2 with one more strip, in place of the first', () => {
+    startRecorded();
+    expect(held()).toEqual(only(round1));
+    finishRound1();
+    expect(held()).toEqual(only(round2));
+  });
+
+  it('is removed on shutdown, and painted and removed again over two restarts', () => {
+    startRecorded();
+    for (let run = 0; run < 3; run++) {
+      if (run) h!.create();
+      expect(held()).toEqual(only(round1));
+      finishRound1();
+      h!.shutdown();
+      expect(held()).toEqual({ textures: [], images: [] });
+    }
+  });
+});
+
+describe('RedshiftGame card contrast', () => {
+  it.each([false, true])(
+    'card text is 4.5:1 or more on the fill, and every border 3:1 (high contrast %s)',
+    (hc) => {
+      h = createSceneHarness(RedshiftGame, { init: mk() });
+      (document as unknown as { documentElement: unknown }).documentElement = {
+        getAttribute: (k: string) => (k === 'data-high-contrast' && hc ? 'true' : null),
+      };
+      h.create();
+      const colour = (card: FakeNode, prop: string): string =>
+        new RegExp(`(?:^|;)${prop}:(#[0-9a-f]+);`).exec(card.style.cssText!)![1]!;
+      const borders = new Set<string>();
+      const check = (): void => {
+        for (const card of cards()) {
+          const fill = colour(card, 'background');
+          const border = card.style.border!;
+          borders.add(border);
+          expect(contrastRatio(colour(card, 'color'), fill)).toBeGreaterThanOrEqual(4.5);
+          // The words take the card's colour.
+          expect(card.firstElementChild!.style.cssText).not.toContain('color:');
+          expect(contrastRatio(border.split(' ').at(-1)!, fill)).toBeGreaterThanOrEqual(3);
+        }
+      };
+      check();
+      emit('keydown-ENTER'); // a miss marks two cards
+      check();
+      // All three borders were seen: unchosen, chosen and marked.
+      expect([...borders].sort()).toEqual([
+        '2px solid #888',
+        '4px solid #fff',
+        '6px dashed #ffd23f',
+      ]);
+    },
+  );
 });

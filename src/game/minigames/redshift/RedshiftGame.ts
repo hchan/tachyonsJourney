@@ -15,7 +15,7 @@ import { winSparkle } from '../winSparkle';
 import { introLine } from '../introLine';
 import { SceneKey } from '../../scenes/keys';
 import { MiniGameScene, MISSION_CLEAR } from '../MiniGameScene';
-import { spectrumColour } from '../barcode/StarBarcodeGame';
+import { spectrumColour } from '../spectrum';
 import { stillArt, type StillArt, type StillBox } from '../stillArt';
 
 const WIDTH = 1280;
