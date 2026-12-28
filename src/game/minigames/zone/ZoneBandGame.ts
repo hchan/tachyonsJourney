@@ -250,7 +250,7 @@ export class ZoneBandGame extends MiniGameScene {
   /** Non-colour cue: DOM text while the planet is inside the band. */
   private zoneEl!: HTMLElement;
   private reduced = false;
-  /** html[data-high-contrast="true"], read at build. */
+  /** html[data-high-contrast="true"], read at build and kept up to date while running. */
   private highContrast = false;
   private clock = 0;
   private wasInside = false;
@@ -712,6 +712,14 @@ export class ZoneBandGame extends MiniGameScene {
   protected override onReducedMotionChange(on: boolean): void {
     this.reduced = on;
     if (this.gfx && this.zone) this.draw();
+  }
+
+  /** The Menu pauses the scene, so the look is changed and drawn here and now. */
+  protected override onHighContrastChange(on: boolean): void {
+    this.highContrast = on;
+    if (on) for (const art of Object.values(this.art ?? {})) art.destroy();
+    this.art = on ? null : this.paintArt();
+    this.draw();
   }
 
   /** Announce only on entry, at least ZONE_ANNOUNCE_GAP_MS apart; clear on exit. */

@@ -1832,3 +1832,212 @@ describe('ZoneBandGame pictures (T-1944)', () => {
     expect(images.length).toBe(0);
   });
 });
+
+describe('ZoneBandGame follows high contrast mid-game (T-1997)', () => {
+  const push = { ...init05, spec: { ...init05.spec, id: 'ch07.game' } } as MiniGameInit;
+  type Live = Record<string, unknown>;
+  type Game = {
+    zone: { position: number; status: string };
+    steer: number;
+    clock: number;
+    strength: number;
+    announcedAt: number | null;
+    wasInside: boolean;
+    noteUntil: number;
+    failed: boolean;
+    onHighContrastChange(on: boolean): void;
+  };
+
+  /**
+   * Builds the game in a mode. What is on screen is kept: what each texture was painted with, every
+   * live picture with its place, and every live Graphics with its paint since the last clear.
+   */
+  function open(hc: boolean, which: MiniGameInit) {
+    h = createSceneHarness(ZoneBandGame, { init: which, holdWin: true });
+    (document as unknown as { documentElement: unknown }).documentElement = {
+      getAttribute: (k: string) => (k === 'data-high-contrast' && hc ? 'true' : null),
+    };
+    const textures = new Map<string, unknown[]>();
+    const images = new Set<Live>();
+    const layers = new Set<{ depth: number; calls: unknown[] }>();
+    const scene = h.scene as unknown as { textures: unknown; add: Live };
+    scene.textures = {
+      exists: (key: string) => textures.has(key),
+      remove: (key: string) => void textures.delete(key),
+    };
+    scene.add.graphics = () => {
+      const layer = { depth: 0, calls: [] as unknown[] };
+      layers.add(layer);
+      const g: unknown = new Proxy(() => g, {
+        get: (_t, m) =>
+          m === 'then'
+            ? undefined
+            : (...a: unknown[]) => {
+                if (m === 'generateTexture')
+                  textures.set(String(a[0]), [...layer.calls, a.slice(1)]);
+                else if (m === 'destroy') layers.delete(layer);
+                else if (m === 'clear') layer.calls.length = 0;
+                else if (m === 'setDepth') layer.depth = a[0] as number;
+                else layer.calls.push([m, ...a]);
+                return g;
+              },
+      });
+      return g;
+    };
+    scene.add.image = (_x: number, _y: number, key: string) => {
+      const one: Live = { key };
+      images.add(one);
+      const node: unknown = new Proxy(
+        {},
+        {
+          get: (_t, m) =>
+            m === 'then' || m === 'once'
+              ? undefined
+              : (...a: unknown[]) => {
+                  if (m === 'destroy') images.delete(one);
+                  // A repaint re-sets the texture the picture already shows.
+                  else if (m === 'setTexture') one.key = a[0];
+                  else one[String(m)] = a;
+                  return node;
+                },
+        },
+      );
+      return node;
+    };
+    h.create();
+    const game = h.scene as unknown as Game;
+    // A repaint after "Try it easier" works the band's width out from the screen edges, a hair off
+    // a fresh bake: numbers are rounded, and the band's canvas size is left out, as that hair can
+    // round its width up by one clear pixel.
+    const snapshot = (): { images: unknown[] } =>
+      JSON.parse(
+        JSON.stringify(
+          {
+            textures: Object.fromEntries(
+              [...textures]
+                .sort(([a], [b]) => a.localeCompare(b))
+                .map(([key, paint]) => [key, key.endsWith(':band') ? paint.slice(0, -1) : paint]),
+            ),
+            images: [...images],
+            layers: [...layers],
+            // Each baked picture listens for the scene's end, so this too depends on the mode.
+            listeners: h.sceneListeners(),
+          },
+          (_k, v: unknown) => (typeof v === 'number' ? Math.round(v * 1e6) / 1e6 : v),
+        ),
+      ) as { images: unknown[] };
+    return { game, textures, images, layers, snapshot };
+  }
+
+  const run = (frames: number): void => {
+    for (let i = 0; i < frames; i += 1) h.update(50);
+  };
+  /** Play that leaves the planet moved, without ending the attempt. */
+  const some = (g: Game): void => {
+    if (h.panelButton('Shoot')) {
+      h.click(h.panelButton('Stronger'));
+      h.click(h.panelButton('Shoot'));
+    } else g.steer = 0.2;
+    run(8);
+  };
+  /** Holding nothing, or shooting far too hard, until the shared panel is up. */
+  const miss = (): void => {
+    for (let i = 0; i < 15; i += 1) h.click(h.panelButton('Stronger'));
+    for (let i = 0; i < 5000 && h.panelButton('Try again')?.hidden !== false; i += 1) {
+      if (i % 100 === 0) h.click(h.panelButton('Shoot'));
+      h.update(50);
+    }
+    expect(h.panelButton('Try again')?.hidden).toBe(false);
+  };
+  const stages: [string, (g: Game) => void][] = [
+    ['before the first input', () => {}],
+    ['mid-play', some],
+    [
+      'with the hint open',
+      (g) => {
+        some(g);
+        h.click(h.panelButton('Hint'));
+      },
+    ],
+    ['with the Try again panel open', miss],
+    [
+      'after Try it easier',
+      () => {
+        miss();
+        h.click(h.panelButton('Try it easier'));
+        run(2);
+      },
+    ],
+    ['after a win', () => playToWin(h)],
+  ];
+
+  const untouched = (g: Game) =>
+    structuredClone({
+      zone: g.zone,
+      rest: [g.steer, g.clock, g.strength, g.announcedAt, g.wasInside, g.noteUntil, g.failed],
+      dom: h.domSnapshot(),
+      focus: (document as unknown as { activeElement?: FakeNode }).activeElement?.textContent,
+      nodes: h.liveDomNodes(),
+      window: h.windowListeners(),
+      timers: h.timers.length,
+      tweens: h.tweens.length,
+      cues: h.cues,
+    });
+
+  const cases = [init05, push].flatMap((which) =>
+    stages.map(([name, play]) => [which.spec.id, name, which, play] as const),
+  );
+
+  it.each(cases)('%s %s: paints as a fresh build of either mode', (_id, _name, which, play) => {
+    const fresh = [false, true].map((hc) => {
+      const one = open(hc, which);
+      play(one.game);
+      const got = one.snapshot();
+      h.shutdown();
+      h.restore();
+      return got;
+    });
+    expect(fresh[0]!.images).toHaveLength(5);
+    expect(fresh[1]!.images).toHaveLength(0);
+
+    for (const startedHigh of [false, true]) {
+      const live = open(startedHigh, which);
+      play(live.game);
+      const before = untouched(live.game);
+      for (const on of [!startedHigh, startedHigh]) {
+        live.game.onHighContrastChange(on);
+        expect(live.snapshot()).toEqual(fresh[on ? 1 : 0]);
+        expect(untouched(live.game)).toEqual(before);
+      }
+      h.shutdown();
+      h.restore();
+    }
+  });
+
+  it.each([
+    ['ch05', init05],
+    ['ch07', push],
+  ])('%s: adds nothing however often it switches, and shutdown removes all', (_n, which) => {
+    const live = open(false, which);
+    playToWin(h);
+    const counts = (): number[] => [
+      live.images.size,
+      live.textures.size,
+      live.layers.size,
+      h.liveDomNodes(),
+      h.windowListeners(),
+      h.sceneListeners(),
+      h.timers.length,
+      h.tweens.length,
+    ];
+    const before = counts();
+    for (let i = 0; i < 8; i += 1) live.game.onHighContrastChange(i % 2 === 0);
+    expect(counts()).toEqual(before);
+    h.shutdown();
+    expect(live.images.size).toBe(0);
+    expect(live.textures.size).toBe(0);
+    expect(h.liveDomNodes()).toBe(0);
+    expect(h.windowListeners()).toBe(0);
+    expect(h.sceneListeners()).toBe(0);
+  });
+});
