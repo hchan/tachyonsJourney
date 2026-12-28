@@ -1,5 +1,6 @@
 import type Phaser from 'phaser';
 import { CAST_LOOKS, type CastId } from '../../three/cast/castLooks';
+import { BOWTIE_NAVY } from '../../three/cast/castMaterial';
 
 /** How a cast member looks as a drawn orb. Colours are code, not story text. */
 export interface CastLook {
@@ -218,7 +219,7 @@ function drawEars(
   }
 }
 
-/** Harry's bow tie, in the same violet as the 3D one. */
+/** Harry's bow tie, dark blue with a white edge as in 3D: a larger white tie with the blue on it. */
 function drawBowtie(
   g: Phaser.GameObjects.Graphics,
   x: number,
@@ -226,17 +227,26 @@ function drawBowtie(
   r: number,
   alpha: number,
 ): void {
-  g.fillStyle(CAST_LOOKS.garry.body, alpha);
-  for (const side of [-1, 1]) {
-    const wing = [
-      { x: x + side * r * 0.42, y: y + r * 0.54 },
-      { x: x + side * r * 0.04, y: y + r * 0.66 },
-      { x: x + side * r * 0.04, y: y + r * 0.78 },
-      { x: x + side * r * 0.42, y: y + r * 0.88 },
-    ];
-    g.fillPoints(vectors(wing), true);
+  const tieY = y + r * 0.66;
+  // The edge is a share of the radius, and the waist is pinched deeply, so the tie still reads
+  // as a bow tie and not a blob on the smallest orbs.
+  for (const [colour, edge] of [[WHITE, r * 0.05], [BOWTIE_NAVY, 0]] as const) {
+    const inner = r * 0.04 - edge;
+    const outer = r * 0.38 + edge;
+    const thin = r * 0.035 + edge;
+    const wide = r * 0.18 + edge;
+    g.fillStyle(colour, alpha);
+    for (const side of [-1, 1]) {
+      const wing = [
+        { x: x + side * outer, y: tieY - wide },
+        { x: x + side * inner, y: tieY - thin },
+        { x: x + side * inner, y: tieY + thin },
+        { x: x + side * outer, y: tieY + wide },
+      ];
+      g.fillPoints(vectors(wing), true);
+    }
+    g.fillCircle(x, tieY, r * 0.08 + edge);
   }
-  g.fillCircle(x, y + r * 0.72, r * 0.1);
 }
 
 /** Helen's veil: a pale cap over the top of the orb with a scalloped hem above the eyes. */

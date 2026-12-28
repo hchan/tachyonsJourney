@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type Phaser from 'phaser';
 import { CAST_IDS, CAST_LOOKS } from '../../three/cast/castLooks';
-import { BOWTIE_COLOUR } from '../../three/cast/castMaterial';
+import { BOWTIE_NAVY } from '../../three/cast/castMaterial';
 import { CAST_GLYPHS, drawCastGlyph, type CastLook } from './castGlyph';
 
 interface Shape {
@@ -26,7 +26,7 @@ const EAR_PINK = 0xf2b29e;
 const NOSE = 0x2a1620;
 
 /** Records every drawing call with the fill style in force. */
-function record(look: CastLook, alpha?: number): Shape[] {
+function record(look: CastLook, alpha?: number, r = R): Shape[] {
   const calls: Shape[] = [];
   let fill = -1;
   let fillAlpha = 1;
@@ -42,7 +42,7 @@ function record(look: CastLook, alpha?: number): Shape[] {
         },
     },
   );
-  drawCastGlyph(g as Phaser.GameObjects.Graphics, X, Y, R, look, alpha);
+  drawCastGlyph(g as Phaser.GameObjects.Graphics, X, Y, r, look, alpha);
   return calls;
 }
 
@@ -127,13 +127,39 @@ describe('drawCastGlyph', () => {
     expect(blushes(CAST_GLYPHS.garry)).toBe(false);
   });
 
-  it('ties a violet bow tie low on Harry only', () => {
+  it('ties a dark blue bow tie low on Harry only', () => {
     const tie = (look: CastLook): Shape[] =>
-      record(look).filter((s) => s.m === 'fillPoints' && s.fill === BOWTIE_COLOUR);
+      record(look).filter((s) => s.m === 'fillPoints' && s.fill === BOWTIE_NAVY);
     expect(tie(CAST_GLYPHS.harry)).toHaveLength(2);
     for (const s of tie(CAST_GLYPHS.harry))
       expect(centre(s.a[0] as Point[]).y).toBeGreaterThan(Y + R / 2);
     expect(tie(CAST_GLYPHS.helen)).toHaveLength(0);
+  });
+
+  it.each([13, 29, 50])('edges the bow tie with white, in step with a radius of %i', (r) => {
+    const calls = record(CAST_GLYPHS.harry, 1, r);
+    const navy = calls.findIndex((s) => s.fill === BOWTIE_NAVY && s.m === 'fillPoints');
+    const box = (s: Shape): number[] => {
+      const xs = reach(s).map((p) => p.x);
+      const ys = reach(s).map((p) => p.y);
+      return [Math.min(...xs), -Math.max(...xs), Math.min(...ys), -Math.max(...ys)];
+    };
+    const tie = (colour: number, m: string): Shape[] =>
+      calls.filter((s) => s.m === m && s.fill === colour && centre(reach(s)).y > Y + r / 2);
+    // Two wings and a knot.
+    for (const [m, count] of [['fillPoints', 2], ['fillCircle', 1]] as const) {
+      const dark = tie(BOWTIE_NAVY, m);
+      const white = tie(0xffffff, m);
+      expect(dark).toHaveLength(count);
+      expect(white).toHaveLength(count);
+      white.forEach((w, i) => {
+        // Under the tie, and past it on the left, right, top and bottom.
+        expect(calls.indexOf(w)).toBeLessThan(navy);
+        const out = box(w);
+        const inner = box(dark[i]!);
+        out.forEach((side, k) => expect(inner[k]! - side).toBeCloseTo(r * 0.05));
+      });
+    }
   });
 
   it('puts a veil over the top of Helen only, clear of her eyes', () => {
