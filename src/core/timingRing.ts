@@ -1,7 +1,8 @@
 /**
  * Pure rules for the 'timing-ring' family (ch06: Tachyon orbits the black hole).
  * Tachyon circles on a period; the far point is reached once per lap. A tap inside
- * the window around the far point is on time. Each on-time tap shrinks the window;
+ * the window around the far point is on time: that is judged on time alone, while
+ * orbitPosition says where on the oval each time finds him. Each on-time tap shrinks the window;
  * a miss gently widens it again. Three on-time taps escape. There is no game over.
  */
 export const ORBIT_MS = 3000;
@@ -51,6 +52,50 @@ export function phaseAt(tMs: number, periodMs: number = ORBIT_MS): number {
   if (!Number.isFinite(tMs)) return 0;
   const p = (tMs / periodMs) % 1;
   return p < 0 ? p + 1 : p;
+}
+
+/** Newton's method settles in a handful of steps; this is the most it may take. */
+const KEPLER_STEPS = 16;
+/** The flattest orbit that is worked out: nearer to 1 the near end has no room at all. */
+const MAX_ECCENTRICITY = 0.99;
+
+/**
+ * How stretched an oval with half-width rx and half-height ry is: 0 for a circle. The long axis
+ * is the flat one, so an oval no wider than it is tall counts as a circle.
+ */
+export function ovalEccentricity(rx: number, ry: number): number {
+  if (!(rx > 0 && rx < Infinity && ry >= 0)) return 0;
+  const squash = Math.min(ry / rx, 1);
+  return Math.min(Math.sqrt(1 - squash * squash), MAX_ECCENTRICITY);
+}
+
+/** How far each focus of that oval is from its middle: where the heavy thing sits. */
+export function focusDistance(rx: number, ry: number): number {
+  const e = ovalEccentricity(rx, ry);
+  return e === 0 ? 0 : rx * e;
+}
+
+/**
+ * Where an orbiting thing is at a fraction of a lap, on the oval with half-width rx and
+ * half-height ry, measured from its middle with y downward. The heavy thing is at the left-hand
+ * focus, (-focusDistance, 0). Phase 0 is the near point (left end) and FAR_PHASE the far point
+ * (right end); it goes clockwise on screen. It moves as a real orbit does (Kepler): equal areas
+ * from the focus in equal times, so fastest at the near point and slowest at the far one.
+ */
+export function orbitPosition(phase: number, rx: number, ry: number): { x: number; y: number } {
+  if (!(rx > 0 && rx < Infinity)) return { x: 0, y: 0 };
+  const height = ry > 0 && ry < Infinity ? ry : 0;
+  const e = ovalEccentricity(rx, height);
+  // Kepler's equation M = E - e sin E: M grows with time, E gives the place. Newton's method
+  // from E = pi closes in from one side for every M and every e below 1.
+  const mean = phaseAt(phase, 1) * Math.PI * 2;
+  let anomaly = Math.PI;
+  for (let i = 0; i < KEPLER_STEPS; i += 1) {
+    const step = (anomaly - e * Math.sin(anomaly) - mean) / (1 - e * Math.cos(anomaly));
+    anomaly -= step;
+    if (Math.abs(step) < 1e-12) break;
+  }
+  return { x: -rx * Math.cos(anomaly), y: -height * Math.sin(anomaly) };
 }
 
 /** Signed ms from the nearest far-point crossing (negative = early). */

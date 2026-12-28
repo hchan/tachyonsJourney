@@ -382,7 +382,7 @@ describe('TimingRingGame pictures', () => {
     const ovals = all(of(paint(false), 'orbit'), 'strokeEllipse');
     expect(ovals.length).toBeGreaterThan(0);
     for (const [x, y, width, height, smoothness] of ovals) {
-      expect([x, y, width, height]).toEqual([640, 360, 600, 300]);
+      expect([x, y, width, height]).toEqual([640, 330, 560, 384]);
       expect(smoothness).toBeGreaterThanOrEqual(128);
     }
   });
@@ -395,20 +395,29 @@ describe('TimingRingGame pictures', () => {
     expect(calls[body + 1]).toEqual({ m: 'fillCircle', a: [0, 0, 22] });
   });
 
-  it('puts a dark disc with a warm ring in the middle, never reaching Tachyon', () => {
+  it('puts a dark disc with a warm ring at the focus away from the target, never touched', () => {
     const calls = of(paint(false), 'orbit');
+    // The focus of the 280 x 192 oval, on the side away from the timing ring.
+    const focus = [640 - Math.sqrt(280 ** 2 - 192 ** 2), 330];
     let width = 0;
-    let furthest = 0;
+    let alpha = 1;
+    let solid = 0;
     for (const { m, a } of calls) {
       if (m === 'lineStyle') width = a[0]!;
+      if (m === 'fillStyle') alpha = a[1]!;
       if (m === 'fillCircle' || m === 'strokeCircle') {
-        expect(a.slice(0, 2)).toEqual([640, 360]);
-        furthest = Math.max(furthest, a[2]! + (m === 'strokeCircle' ? width / 2 : 0));
+        expect(a[0]).toBeCloseTo(focus[0]!, 9);
+        expect(a[1]).toBe(focus[1]);
+        // The ring and disc; the faint haze round them (thin see-through discs) may go further.
+        if (m === 'strokeCircle') solid = Math.max(solid, a[2]! + width / 2);
+        else if (alpha >= 0.5) solid = Math.max(solid, a[2]!);
       }
+      if (m === 'arc') solid = Math.max(solid, a[2]! + width / 2);
     }
-    // The oval comes closest to the middle 150 away; Tachyon is 22 in radius.
-    expect(furthest).toBeGreaterThan(44);
-    expect(furthest).toBeLessThan(150 - 22);
+    // Nearest to the focus at the near end of the oval; Tachyon is 22 in radius.
+    const nearest = 280 - (640 - focus[0]!);
+    expect(solid).toBeGreaterThan(32);
+    expect(solid).toBeLessThan(nearest - 22);
     expect(all(calls, 'fillStyle').map((a) => a[0])).toContain(0xffa63d);
     expect(all(calls, 'fillStyle').at(-1)).toEqual([0x000000, 1]);
   });
@@ -454,25 +463,26 @@ describe('TimingRingGame high contrast', () => {
 });
 
 describe('TimingRingGame reduced motion', () => {
-  const angleAfter = (reducedMotion: boolean, ms: number): number => {
+  const placeAfter = (reducedMotion: boolean, ms: number): number[] => {
     h = createSceneHarness(TimingRingGame, { init: { ...init, reducedMotion } as MiniGameInit });
     h.create();
     (h.scene as unknown as { startedAt: number }).startedAt = 0;
     h.scene.time.now = ms;
     const t = { x: 0, y: 0, setPosition(x: number, y: number) { t.x = x; t.y = y; } };
     (h.scene as unknown as { tachyon: unknown }).tachyon = t;
-    h.update(16);
-    // Orbit angle swept since the start (the far point is half a lap in).
-    const a = Math.atan2((t.y - 360) / 150, (t.x - 640) / 300) + Math.PI;
+    // The scene's own update: the harness's would put its own clock in time.now.
+    (h.scene as unknown as { update(): void }).update();
     h.restore();
-    return a;
+    return [t.x, t.y];
   };
 
-  it('orbits 1.5x slower: the angle after a fixed time is smaller', () => {
-    const normal = angleAfter(false, 600);
-    const calm = angleAfter(true, 600);
-    expect(calm).toBeLessThan(normal);
-    expect(calm).toBeCloseTo(normal / 1.5, 5);
+  it('orbits 1.5x slower: he reaches the same place 1.5 times later', () => {
+    const normal = placeAfter(false, 600);
+    const calm = placeAfter(true, 900);
+    expect(calm[0]).toBeCloseTo(normal[0]!, 9);
+    expect(calm[1]).toBeCloseTo(normal[1]!, 9);
+    // At the same time he has not got as far along the way to the target (the right-hand end).
+    expect(placeAfter(true, 600)[0]).toBeLessThan(normal[0]!);
   });
 
   it('widens the window to match: a tap 1.4x the base window off the far point hits', () => {
@@ -870,7 +880,7 @@ describe('TimingRingGame words clear of the mission line and Privacy', () => {
     const mission = (document.body as unknown as FakeDocument['body'])
       .all()
       .find((n) => n.attrs['data-mission'] !== undefined)!;
-    // The hole's glow runs from 130 to 230 px down a 360 px stage.
+    // The hole's glow runs from about 121 to 209 px down a 360 px stage.
     let wordsTop = 250;
     root.getBoundingClientRect = () => ({ left: 0, top: wordsTop, width: 625, height: 90 });
     mission.getBoundingClientRect = () => ({ left: 0, top: 72, width: 640, height: 120 });
@@ -1190,5 +1200,101 @@ describe('TimingRingGame high contrast switched mid-game', () => {
     // The handles are dropped, so a late switch paints nothing.
     live.game.onHighContrastChange(false);
     expect(live.textures.size).toBe(0);
+  });
+});
+
+describe('TimingRingGame real orbit', () => {
+  type Place = { x: number; y: number };
+  /** A built scene whose Tachyon can be put at any time of its life. */
+  function open(reducedMotion = false): (ms: number) => Place {
+    h = createSceneHarness(TimingRingGame, { init: { ...init, reducedMotion } as MiniGameInit });
+    h.create();
+    const at = { x: 0, y: 0 };
+    const sc = h.scene as unknown as { startedAt: number; tachyon: unknown };
+    sc.startedAt = 0;
+    sc.tachyon = { setPosition: (x: number, y: number) => Object.assign(at, { x, y }) };
+    return (ms) => {
+      h.scene.time.now = ms;
+      (h.scene as unknown as { update(): void }).update();
+      return { ...at };
+    };
+  }
+  const gap = (a: Place, b: Place): number => Math.hypot(a.x - b.x, a.y - b.y);
+
+  it('is slowest at the target end, fastest at the other, and between at the sides', () => {
+    const where = open();
+    const speed = (phase: number): number =>
+      gap(where(phase * ORBIT_MS - 5), where(phase * ORBIT_MS + 5));
+    const far = speed(FAR_PHASE);
+    const near = speed(0);
+    for (const side of [0.25, 0.75]) {
+      expect(speed(side)).toBeGreaterThan(far);
+      expect(speed(side)).toBeLessThan(near);
+    }
+    expect(near / far).toBeGreaterThan(5);
+  });
+
+  it('never brings Tachyon onto the black hole ring', () => {
+    const calls = of(paint(false), 'orbit');
+    const [hx, hy] = all(calls, 'fillCircle').at(-1)!;
+    let width = 0;
+    let ring = 0;
+    for (const { m, a } of calls) {
+      if (m === 'lineStyle') width = a[0]!;
+      if (m === 'strokeCircle' || m === 'arc') ring = Math.max(ring, a[2]! + width / 2);
+    }
+    const where = open();
+    let closest = Infinity;
+    for (let ms = 0; ms < ORBIT_MS; ms += 5) {
+      closest = Math.min(closest, gap(where(ms), { x: hx!, y: hy! }));
+    }
+    expect(closest - 22).toBeGreaterThan(ring + 5);
+  });
+
+  /** The two ends of the lit stretch of the path, as last painted: its one long run of lines. */
+  function zoneEnds(calls: Call[]): [Place, Place] {
+    const from = calls.findIndex((c) => c.m === 'moveTo');
+    const to = calls.findIndex((c, i) => i > from && c.m === 'strokePath');
+    const run = calls.slice(from, to).map((c) => ({ x: c.a[0]!, y: c.a[1]! }));
+    expect(run.length).toBeGreaterThan(16);
+    return [run[0]!, run.at(-1)!];
+  }
+
+  it.each([false, true])(
+    'lights the stretch of path he is on during the window, and no more (reducedMotion %s)',
+    (calm) => {
+      const period = orbitPeriodMs(calm);
+      const pictures = paint(false, () => {
+        const s = h.scene as unknown as { startedAt: number; onTap(): void };
+        s.startedAt = 0;
+        h.scene.time.now = ORBIT_MS * FAR_PHASE;
+        s.onTap();
+      });
+      const lit = pictures.filter((p) => p.name === 'orbit');
+      // Painted again, shorter, once the window has shrunk.
+      expect(lit).toHaveLength(2);
+      const where = open(calm);
+      const state = (h.scene as unknown as { state: { windowMs: number } }).state;
+      for (const [i, windowMs] of [state.windowMs, Math.round(state.windowMs * 0.8)].entries()) {
+        const half = (windowMs * period) / ORBIT_MS;
+        const [first, last] = zoneEnds(lit[i]!.calls);
+        expect(gap(first, where(period * FAR_PHASE - half))).toBeLessThan(0.01);
+        expect(gap(last, where(period * FAR_PHASE + half))).toBeLessThan(0.01);
+      }
+    },
+  );
+
+  it('takes the lit stretch away once he is free: nothing is left to aim for', () => {
+    const pictures = paint(false, () => {
+      const s = h.scene as unknown as { startedAt: number; onTap(): void };
+      s.startedAt = 0;
+      h.scene.time.now = ORBIT_MS * FAR_PHASE;
+      for (let i = 0; i < TAPS_TO_ESCAPE; i += 1) s.onTap();
+    });
+    const lit = pictures.filter((p) => p.name === 'orbit');
+    expect(lit).toHaveLength(TAPS_TO_ESCAPE + 1);
+    expect(lit.at(-1)!.calls.filter((c) => c.m === 'moveTo' && c.a[0]! > 640)).toEqual([]);
+    // The path itself stays.
+    expect(lit.at(-1)!.calls.some((c) => c.m === 'strokeEllipse')).toBe(true);
   });
 });

@@ -2,7 +2,7 @@
 id: T-1975
 title: Make the black hole game's orbit move as a real oval orbit does
 kind: feature
-status: ready
+status: done
 chapter: ch06
 parent: T-1933
 priority: low
