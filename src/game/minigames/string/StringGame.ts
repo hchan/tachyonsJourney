@@ -346,6 +346,8 @@ export class StringGame extends MiniGameScene {
   private boxCss = '';
   private boxTabStop = false;
   private blockPad = BLOCK_PAD_PX;
+  /** How much of the block's top padding is taken off to clear the mission words. */
+  private topTrim = 0;
   /** The overlay size and font at which the block is squeezed, or '' when it is not. */
   private squeezedFor = '';
   /** Holds the game's own place for the sound caption; part of the overlay, so it goes with it. */
@@ -945,6 +947,7 @@ export class StringGame extends MiniGameScene {
     this.boxCss = '';
     this.boxTabStop = false;
     this.blockPad = BLOCK_PAD_PX;
+    this.topTrim = 0;
     this.squeezedFor = '';
     // A focusable group: the game's keys already work, so focus here changes nothing in play.
     root.setAttribute('tabindex', '0');
@@ -1012,7 +1015,8 @@ export class StringGame extends MiniGameScene {
     const link = document.getElementById?.('privacy-link')?.getBoundingClientRect();
     if (this.squeezeBlock(overlay, room, link)) return;
     // All of the block but the box: its padding and, during the tugs, the Skip button.
-    const around = root.offsetHeight - box.offsetHeight - (this.blockPad - BLOCK_PAD_PX);
+    const around =
+      root.offsetHeight - box.offsetHeight - (this.blockPad - BLOCK_PAD_PX) + this.topTrim;
     const full = around + box.scrollHeight;
     if (!Number.isFinite(full - room)) return;
     // Without the Skip button under it, the text would reach down behind the Privacy link.
@@ -1044,6 +1048,24 @@ export class StringGame extends MiniGameScene {
         ? `display:flex;flex-direction:column;max-height:${max}px;overflow-y:auto;position:relative;pointer-events:auto;`
         : '',
     );
+    this.trimTop(root, missionEnd);
+  }
+
+  /**
+   * Where the block starts a few px too high for Tachyon to steer both ways without covering the
+   * mission words (480x270), its top padding goes: the backing starts that much lower and the
+   * text, standing on the bottom edge, stays put. Only after the tugs: he cannot be steered
+   * during them, and trimming then would move the friends for the whole game at 480x270 with
+   * the largest text.
+   */
+  private trimTop(root: HTMLElement, missionEnd: number): void {
+    const need = 2 * (TACHYON_UNDER_R * this.cssPx + MIN_TRAVEL_CSS_PX);
+    const short = Math.ceil(missionEnd + need - (root.offsetTop - this.topTrim));
+    // Only where the padding is enough: elsewhere trimming would move things for nothing.
+    const trim = !this.opening && short > 0 && short <= BLOCK_PAD_PX ? short : 0;
+    if (trim === this.topTrim) return;
+    this.topTrim = trim;
+    root.style.paddingTop = `${BLOCK_PAD_PX - trim}px`;
   }
 
   /**
@@ -1119,6 +1141,7 @@ export class StringGame extends MiniGameScene {
       paddingRight: squeeze ? '4px' : '8px',
     });
     this.blockPad = pad;
+    this.topTrim = 0;
     skip.style.margin = squeeze ? '0px' : SKIP_MARGIN;
     skip.style.flex = squeeze ? 'none' : '';
     // The accessible name stays TUG_SKIP_LABEL.
