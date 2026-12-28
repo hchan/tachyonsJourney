@@ -26,7 +26,7 @@ Mini-game families: dodge, tap-sync, platformer, zone-hold, colour-pick, timing-
 | Family | Chapters | Idea (README) |
 |---|---|---|
 | spin-pair | ch01 | Watch the Girl Tachyon's spins, then answer with opposite spins (before the Big Bang) |
-| dodge | ch01, ch11 | Steer past asteroids toward a goal |
+| dodge | ch01, ch11 | Steer past hazards toward a goal: hot clumps in ch01, asteroids in ch11 |
 | tap-sync | ch02 | Tap two things at about the same time |
 | merge-chain | ch02 (`ch02.kitchen`) | Pick a tile, then a tile beside it, to fuse them (extra game) |
 | platformer | ch03, ch08 | Jump through moving gaps; carry an acorn |

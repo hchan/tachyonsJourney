@@ -49,7 +49,7 @@ Route: P = procedural (code, no file), F = face sheet (AI concept, hand-cleaned 
 | Planets, Sun, Earth, Donum        | ch05 to ch07                      | P                   | Existing `PlanetStage` approach                                                     |
 | Black hole                        | ch06                              | P                   | Shader: dark disc, lensing ring, accretion glow                                     |
 | Wormhole                          | ch12                              | P                   | Shader tunnel; heart shape over it is a sprite or line art                          |
-| Asteroids                         | ch01, ch11                        | P                   | Noise-displaced icosahedra                                                          |
+| Asteroids                         | ch11                              | P                   | Noise-displaced icosahedra                                                          |
 | Cosmic string                     | ch12                              | P                   | Line geometry or Phaser graphics                                                    |
 
 ## 3. Pipeline stages

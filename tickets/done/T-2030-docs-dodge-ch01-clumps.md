@@ -2,7 +2,7 @@
 id: T-2030
 title: Docs say the ch01 dodge game has asteroids, but its hazards are hot clumps
 kind: docs
-status: ready
+status: done
 chapter: ch01
 parent: none
 priority: low
