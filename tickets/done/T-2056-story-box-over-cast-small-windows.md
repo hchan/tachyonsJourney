@@ -2,7 +2,7 @@
 id: T-2056
 title: Keep faces above the story box in small windows and at the largest text
 kind: bug
-status: ready
+status: done
 chapter: all
 parent: T-1933
 priority: normal

@@ -11,8 +11,8 @@ import type { StagedArt } from '../../story/types';
 import { MAX_STEP_MS, ThreeStage, type ThreeModule } from '../ThreeStage';
 import { ArtSlot, type ArtSlotOptions } from '../assets/ArtSlot';
 import { buildPropLook } from '../assets/propLooks';
-import { CastOrb } from '../cast/CastOrb';
-import { CAST_IDS, type CastId } from '../cast/castLooks';
+import { CastOrb, EAR_RADIUS, EAR_Y, SPEAK_SCALE } from '../cast/CastOrb';
+import { BOB_AMPLITUDE, CAST_IDS, CAST_LOOKS, type CastId } from '../cast/castLooks';
 import { buildBackdrop, hashId } from './backdrops';
 import { REDUCED_MOTION_FACTOR } from './PlanetStage';
 
@@ -28,8 +28,23 @@ export interface ChapterStageOptions {
 /*
  * Framing (T-1937). The camera sees about 10.35 x 5.82 world units at z = 0 and 16:9. The DOM
  * dialogue box covers the bottom quarter, so the cast stand just below the middle and the props
- * hang above them, except a `ground` prop, which stands low beside the cast (T-1959).
+ * hang above them, except a `ground` prop, which stands low beside the cast (T-1959). A taller
+ * box (small window, large text) makes `frame()` lift the cast clear of it (T-2056).
  */
+const CAMERA_FOV = 40;
+const CAMERA_Z = 8;
+/** Half the height the camera sees at z = 0. */
+const HALF_HEIGHT = CAMERA_Z * Math.tan((CAMERA_FOV * Math.PI) / 360);
+const HALF_WIDTH = (HALF_HEIGHT * 16) / 9;
+/** A lifted picture stays this far inside the sides of the frame. */
+const SIDE_MARGIN = 0.15;
+const LEFT_EDGE = SIDE_MARGIN - HALF_WIDTH;
+/** How far right a lifted picture may reach beside the planet backdrop, short of its edge. */
+const BESIDE_PLANET = 2.4;
+/** Least sky between the lowest face and the box, in world units (6 px at 720). */
+const BOX_GAP = 0.05;
+/** The cast are not shrunk below this to stay under the sound caption: it only shows briefly. */
+const CAPTION_MIN_SCALE = 0.7;
 const CAST_Y = -0.4;
 const CAST_MAX_SCALE = 0.78;
 const CAST_MAX_SPACING = 2.6;
@@ -45,6 +60,9 @@ const PROP_ROW_WIDTH = 8;
 /** A `ground` prop's height, and how far its centre stands out from the end of the cast row. */
 const GROUND_Y = -0.6;
 const GROUND_GAP = 1.1;
+/** In a lifted picture a hanging prop comes down beside the cast: its height, and the sky between. */
+const SIDE_Y = CAST_Y + 0.15;
+const SIDE_GAP = 0.25;
 /** Centre distance of a joined pair, in scales: they overlap, and each face stays clear. */
 const JOINED_GAP = 1.6;
 /** Each of the two leans in towards the other, in radians. */
@@ -103,6 +121,26 @@ function ease(t: number): number {
   return t * t * (3 - 2 * t);
 }
 
+/**
+ * The part of the picture the DOM leaves free, as shares of its height counted from the top:
+ * from the lower edge of the sound caption to the upper edge of the dialogue box.
+ */
+export interface ClearBand {
+  readonly top: number;
+  readonly bottom: number;
+}
+
+/** A prop's usual place, and how far it reaches from its centre. */
+interface PlacedProp {
+  readonly root: THREE.Object3D;
+  readonly ground: boolean;
+  readonly x: number;
+  readonly y: number;
+  readonly half: number;
+  readonly below: number;
+  readonly above: number;
+}
+
 /** One cast member's place in the row, and how far gone. */
 interface Friend {
   readonly id: string;
@@ -138,6 +176,13 @@ export class ChapterStage extends ThreeStage {
   private readonly friends: Friend[] = [];
   private move: Move | null = null;
   private joinedGlow: THREE.Object3D | null = null;
+  private readonly props: PlacedProp[] = [];
+  /** Holds cast, props and glow while the picture is lifted; otherwise they sit in the scene. */
+  private readonly lifted: THREE.Group;
+  /** The furthest right a lifted picture reaches: the frame, or the planet's edge. */
+  private readonly rightEdge: number;
+  /** How far the cast row reaches: sideways, down and up (a bob and a speaker's growth included). */
+  private readonly row: { readonly half: number; readonly low: number; readonly high: number };
   /** The orb scale the row was built with; a later row scales the slots against it. */
   private readonly builtScale: number;
   /*
@@ -156,8 +201,10 @@ export class ChapterStage extends ThreeStage {
     };
     this.turnsPerMinute = options.turnsPerMinute ?? 1;
     this.reducedMotion = options.reducedMotion ?? false;
-    this.camera = new three.PerspectiveCamera(40, 16 / 9, 0.1, 200);
-    this.camera.position.set(0, 0, 8);
+    this.camera = new three.PerspectiveCamera(CAMERA_FOV, 16 / 9, 0.1, 200);
+    this.camera.position.set(0, 0, CAMERA_Z);
+    this.lifted = new three.Group();
+    this.rightEdge = art?.backdrop === 'planet' ? BESIDE_PLANET : -LEFT_EDGE;
 
     const slotBase = {
       stage: this,
@@ -210,7 +257,21 @@ export class ChapterStage extends ThreeStage {
         x = (hung++ - (hanging - 1) / 2) * propSpacing;
         y = PROP_Y + ((hashId(prop.slot) % 100) / 100) * PROP_JITTER;
       }
-      add(prop.id, x, y, true, (t) => buildPropLook(t, prop.id, 0.7));
+      const slot = add(prop.id, x, y, true, (t) => buildPropLook(t, prop.id, 0.7));
+      // The stand-in, before it has turned; a model that replaces it is made to the same size.
+      // A matrix update is what gives it its tilt, which widens the box.
+      slot.root.updateMatrixWorld(true);
+      const box = new three.Box3().setFromObject(slot.root);
+      this.props.push({
+        root: slot.root,
+        ground: prop.slot === 'ground',
+        x,
+        y,
+        // It turns about its upright axis, so this is its widest reach to either side.
+        half: Math.hypot(Math.max(x - box.min.x, box.max.x - x), Math.max(-box.min.z, box.max.z)),
+        below: y - box.min.y,
+        above: box.max.y - y,
+      });
     });
     cast.forEach((id, i) => {
       const x = xs[i]!;
@@ -239,6 +300,13 @@ export class ChapterStage extends ThreeStage {
     });
     this.slots = slots;
     this.joinPair(three, cast, xs, scale);
+    const reach = scale * SPEAK_SCALE;
+    const ears = cast.some((id) => CAST_LOOKS[id as CastId]?.animal);
+    this.row = {
+      half: cast.length > 0 ? Math.abs(xs[0]!) + reach : 0,
+      low: CAST_Y - reach - BOB_AMPLITUDE,
+      high: CAST_Y + reach * (ears ? EAR_Y + EAR_RADIUS : 1) + BOB_AMPLITUDE,
+    };
 
     const light = this.own(new three.DirectionalLight(0xffffff, 2));
     light.position.set(4, 3, 5);
@@ -275,14 +343,65 @@ export class ChapterStage extends ThreeStage {
       }),
     );
     const [w, h] = JOINED_GLOW_SIZE;
-    const glow = new three.Mesh(
-      this.own(new three.PlaneGeometry(w * scale, h * scale)),
-      material,
-    );
+    const glow = new three.Mesh(this.own(new three.PlaneGeometry(w * scale, h * scale)), material);
     glow.name = 'joined-glow';
     glow.position.set((xs[left]! + xs[right]!) / 2, CAST_Y, -scale - 0.1);
     this.scene.add(glow);
     this.joinedGlow = glow;
+  }
+
+  /**
+   * Keeps the cast clear of what the DOM covers. While the usual picture is clear of the box it
+   * stays as it is. Otherwise the hanging props come down beside the cast, one to each side (a
+   * lone one to the left), and all of them rise, shrinking if need be, and stand left of a planet.
+   * The backdrop never moves. Placement is instant: call it only when the covered share changes.
+   */
+  frame({ top, bottom }: ClearBand): void {
+    if (this.isDisposed || this.friends.length === 0) return;
+    const atShare = (share: number) => HALF_HEIGHT * (1 - 2 * share);
+    const floor = atShare(bottom) + BOX_GAP;
+    const grounds = this.props.filter((p) => p.ground);
+    let low = Math.min(this.row.low, ...grounds.map((p) => p.y - p.below));
+    const lift = Number.isFinite(floor) && floor > low;
+
+    let side = grounds.length;
+    let high = this.row.high;
+    let left = -this.row.half;
+    let right = this.row.half;
+    for (const prop of this.props) {
+      let { x, y } = prop;
+      if (lift && !prop.ground) {
+        x = (side++ % 2 === 0 ? -1 : 1) * (this.row.half + SIDE_GAP + prop.half);
+        y = SIDE_Y;
+        low = Math.min(low, y - prop.below);
+        high = Math.max(high, y + prop.above);
+      }
+      left = Math.min(left, x - prop.half);
+      right = Math.max(right, x + prop.half);
+      prop.root.position.set(x, y, 0);
+    }
+
+    const front = [...this.friends.map((f) => f.slot.root), ...this.props.map((p) => p.root)];
+    const all = this.joinedGlow ? [...front, this.joinedGlow] : front;
+    if (!lift) {
+      this.scene.add(...all);
+      this.scene.remove(this.lifted);
+      return;
+    }
+    const height = high - low;
+    const underCaption = (atShare(top) - floor) / height;
+    const onScreen = (HALF_HEIGHT - floor) / height;
+    const across = (this.rightEdge - LEFT_EDGE) / (right - left);
+    const scale = Math.min(1, onScreen, across, Math.max(underCaption, CAPTION_MIN_SCALE));
+    this.lifted.add(...all);
+    this.lifted.scale.setScalar(scale);
+    // Centred, unless that would reach past either side.
+    this.lifted.position.x = Math.min(
+      Math.max(0, LEFT_EDGE - left * scale),
+      this.rightEdge - right * scale,
+    );
+    this.lifted.position.y = floor - low * scale;
+    this.scene.add(this.lifted);
   }
 
   /** Procedural stand-in for a prop or cast member. The slot adopts its resources. */
@@ -404,6 +523,8 @@ export class ChapterStage extends ThreeStage {
     // Drop the orbs first so a late update() cannot pose a freed orb.
     this.orbs.length = 0;
     this.friends.length = 0;
+    this.props.length = 0;
+    this.lifted.clear();
     this.move = null;
     this.joinedGlow = null;
     super.dispose();
