@@ -2,7 +2,7 @@
 id: T-2078
 title: A held Enter on Done in the Title's Settings opens Settings again
 kind: bug
-status: draft
+status: ready
 chapter: all
 parent: none
 priority: low

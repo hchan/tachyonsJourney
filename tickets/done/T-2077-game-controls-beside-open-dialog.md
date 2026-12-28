@@ -2,7 +2,7 @@
 id: T-2077
 title: Mini-game controls beside an open dialog cannot be used
 kind: bug
-status: ready
+status: dropped
 chapter: all
 parent: none
 priority: high
@@ -41,3 +41,8 @@ modal dialog is open, above the game and below the dialogs (z-index 20). A click
   Hint kept the focus in the Menu; `tickets/done/T-1786*` says otherwise for the platformer's arrows, so test it.
 - The chapter opening card is also `aria-modal`. Do not cover its own controls.
 - Do not change how the dialogs look, and add no dimming.
+
+## Dropped
+
+Built in `6a3bee3c`, merged in `6da6603b` and reverted in `d84a5ab8`: two tests in `FossilLayersGame.test.ts` failed with
+`host.removeEventListener is not a function` on a fake element. T-2084 brings the work back.

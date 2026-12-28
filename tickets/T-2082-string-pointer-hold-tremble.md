@@ -2,7 +2,7 @@
 id: T-2082
 title: Tachyon holds still under a pointer held away from the string
 kind: bug
-status: draft
+status: ready
 chapter: ch12
 parent: T-1933
 priority: low
