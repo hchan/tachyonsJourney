@@ -2,7 +2,7 @@
 id: T-2100
 title: The Title reports a panel that throws while opening to the console
 kind: bug
-status: ready
+status: done
 chapter: none
 parent: none
 priority: low

@@ -400,34 +400,33 @@ export interface ExploreOpenOptions {
 }
 
 /**
- * Opens the Explore hub. The hub and everything behind it is fetched with `import()` on the
- * first click, so none of it is in the entry chunk. Closing before it arrives opens nothing.
+ * Loads a panel's code, then opens it. A close before the code arrives opens nothing. A failed
+ * load and a throwing open both call `onClose` then `onError`; only the throw is logged.
  */
-export function openExploreLazy(
-  doc: Document,
-  host: HTMLElement,
-  opts: ExploreOpenOptions,
+function lazyOpen<T>(
+  name: string,
+  load: () => Promise<T>,
+  open: (loaded: T) => { close(): void },
+  opts: { onClose(): void; onError?(): void },
 ): { close(): void } {
   let handle: { close(): void } | null = null;
   let cancelled = false;
-  import('../ui/ExplorePanel').then(
-    (m) => {
-      if (!cancelled)
-        handle = m.openExplorePanel(doc, host, {
-          onClose: opts.onClose,
-          ...(opts.returnFocus ? { returnFocus: opts.returnFocus } : {}),
-          ...(opts.recapGroups ? { recapGroups: opts.recapGroups } : {}),
-          ...(opts.bonus ? { bonus: opts.bonus } : {}),
-          ...(opts.friendsCompleted ? { friendsCompleted: opts.friendsCompleted } : {}),
-        });
-    },
-    () => {
+  const recover = (): void => {
+    if (cancelled) return;
+    cancelled = true;
+    opts.onClose();
+    opts.onError?.();
+  };
+  load().then((loaded) => {
+    if (cancelled) return;
+    try {
+      handle = open(loaded);
+    } catch (error) {
       if (cancelled) return;
-      cancelled = true;
-      opts.onClose();
-      opts.onError?.();
-    },
-  );
+      console.error(`${name} could not open`, error);
+      recover();
+    }
+  }, recover);
   return {
     close() {
       cancelled = true;
@@ -436,6 +435,30 @@ export function openExploreLazy(
       h?.close();
     },
   };
+}
+
+/**
+ * Opens the Explore hub. The hub and everything behind it is fetched with `import()` on the
+ * first click, so none of it is in the entry chunk. Closing before it arrives opens nothing.
+ */
+export function openExploreLazy(
+  doc: Document,
+  host: HTMLElement,
+  opts: ExploreOpenOptions,
+): { close(): void } {
+  return lazyOpen(
+    'Explore',
+    () => import('../ui/ExplorePanel'),
+    (m) =>
+      m.openExplorePanel(doc, host, {
+        onClose: opts.onClose,
+        ...(opts.returnFocus ? { returnFocus: opts.returnFocus } : {}),
+        ...(opts.recapGroups ? { recapGroups: opts.recapGroups } : {}),
+        ...(opts.bonus ? { bonus: opts.bonus } : {}),
+        ...(opts.friendsCompleted ? { friendsCompleted: opts.friendsCompleted } : {}),
+      }),
+    opts,
+  );
 }
 
 export interface FactBookLazyOptions {
@@ -454,27 +477,12 @@ export function openFactBookLazy(
   host: HTMLElement,
   opts: FactBookLazyOptions,
 ): { close(): void } {
-  let handle: { close(): void } | null = null;
-  let cancelled = false;
-  import('../ui/FactBookPanel')
-    .then((m) => {
-      if (!cancelled)
-        handle = m.openFactBookPanel(doc, host, { groups: opts.groups, onClose: opts.onClose });
-    })
-    .catch(() => {
-      if (cancelled) return;
-      cancelled = true;
-      opts.onClose();
-      opts.onError?.();
-    });
-  return {
-    close() {
-      cancelled = true;
-      const h = handle;
-      handle = null;
-      h?.close();
-    },
-  };
+  return lazyOpen(
+    'Fact book',
+    () => import('../ui/FactBookPanel'),
+    (m) => m.openFactBookPanel(doc, host, { groups: opts.groups, onClose: opts.onClose }),
+    opts,
+  );
 }
 
 export interface CreditsLazyOptions {
@@ -493,30 +501,13 @@ export function openCreditsLazy(
   host: HTMLElement,
   opts: CreditsLazyOptions,
 ): { close(): void } {
-  let handle: { close(): void } | null = null;
-  let cancelled = false;
-  Promise.all([import('../ui/CreditsPanel'), import('../ui/creditsSource')])
-    .then(([panel, source]) => {
-      if (!cancelled)
-        handle = panel.openCreditsPanel(doc, host, {
-          rows: source.creditsRows(),
-          onClose: opts.onClose,
-        });
-    })
-    .catch(() => {
-      if (cancelled) return;
-      cancelled = true;
-      opts.onClose();
-      opts.onError?.();
-    });
-  return {
-    close() {
-      cancelled = true;
-      const h = handle;
-      handle = null;
-      h?.close();
-    },
-  };
+  return lazyOpen(
+    'Credits',
+    () => Promise.all([import('../ui/CreditsPanel'), import('../ui/creditsSource')]),
+    ([panel, source]) =>
+      panel.openCreditsPanel(doc, host, { rows: source.creditsRows(), onClose: opts.onClose }),
+    opts,
+  );
 }
 
 export interface SettingsLazyOptions extends SettingsPanelOptions {
@@ -529,43 +520,30 @@ export interface ChapterSelectLazyOptions extends ChapterSelectOptions {
   onError?(): void;
 }
 
-/** Shared lazy opener: late import after close is ignored; an import error closes and reports. */
+/** `lazyOpen` for a panel that does not restore focus itself: it goes back to the opener. */
 function openPanelLazy<O extends { onClose(): void; onError?(): void }>(
+  name: string,
   doc: Document,
   load: () => Promise<(opts: O) => { close(): void }>,
   opts: O,
 ): { close(): void } {
   const opener = doc.activeElement as (HTMLElement & { focus(): void }) | null | undefined;
-  let handle: { close(): void } | null = null;
-  let cancelled = false;
   const refocus = (): void => {
     if (opener && typeof opener.focus === 'function') opener.focus();
   };
-  load()
-    .then((open) => {
-      if (cancelled) return;
-      handle = open({
+  return lazyOpen(
+    name,
+    load,
+    (open) =>
+      open({
         ...opts,
         onClose: () => {
           opts.onClose();
           refocus();
         },
-      });
-    })
-    .catch(() => {
-      if (cancelled) return;
-      cancelled = true;
-      opts.onClose();
-      opts.onError?.();
-    });
-  return {
-    close() {
-      cancelled = true;
-      const h = handle;
-      handle = null;
-      h?.close();
-    },
-  };
+      }),
+    opts,
+  );
 }
 
 /**
@@ -579,6 +557,7 @@ export function openSettingsLazy(
   opts: SettingsLazyOptions,
 ): { close(): void } {
   return openPanelLazy<SettingsLazyOptions>(
+    'Settings',
     doc,
     async () => {
       const m = await import('../ui/SettingsPanel');
@@ -595,6 +574,7 @@ export function openChapterSelectLazy(
   opts: ChapterSelectLazyOptions,
 ): { close(): void } {
   return openPanelLazy<ChapterSelectLazyOptions>(
+    'Chapter list',
     doc,
     async () => {
       const m = await import('../ui/ChapterSelectPanel');

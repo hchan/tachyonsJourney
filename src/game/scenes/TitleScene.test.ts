@@ -2972,3 +2972,113 @@ describe('title teardown when a step throws (T-2088)', () => {
     }
   });
 });
+
+describe('a Title panel that does not open (T-2100)', () => {
+  type Lazy = (doc: Document, host: HTMLElement, opts: never) => { close(): void };
+  const panels = [
+    {
+      name: 'openSettingsLazy',
+      log: 'Settings could not open',
+      path: '../ui/SettingsPanel',
+      key: 'openSettingsPanel',
+      open: openSettingsLazy as Lazy,
+      mod: panelMod.settings,
+    },
+    {
+      name: 'openChapterSelectLazy',
+      log: 'Chapter list could not open',
+      path: '../ui/ChapterSelectPanel',
+      key: 'openChapterSelect',
+      open: openChapterSelectLazy as Lazy,
+      mod: panelMod.chapters,
+    },
+    {
+      name: 'openFactBookLazy',
+      log: 'Fact book could not open',
+      path: '../ui/FactBookPanel',
+      key: 'openFactBookPanel',
+      open: openFactBookLazy as Lazy,
+      mod: factMod.open,
+    },
+    {
+      name: 'openExploreLazy',
+      log: 'Explore could not open',
+      path: '../ui/ExplorePanel',
+      key: 'openExplorePanel',
+      open: openExploreLazy as Lazy,
+      mod: exploreMod.open,
+    },
+  ] as const;
+
+  const recorder = () => {
+    const order: string[] = [];
+    const opts = {
+      groups: [],
+      onClose: () => order.push('close'),
+      onError: () => order.push('error'),
+    } as never;
+    return { order, opts };
+  };
+  const settle = () => new Promise((r) => setTimeout(r, 0));
+
+  // The throwing opens come first: the load failures below replace the module mocks.
+  for (const p of panels) {
+    it(`${p.name}: a throwing open is logged once and recovers`, async () => {
+      // An earlier test's doUnmock can drop the file's mock of the panel: put it back.
+      vi.doMock(p.path, () => ({ [p.key]: p.mod }));
+      const boom = new Error('open broke');
+      p.mod.mockReset();
+      p.mod.mockImplementationOnce(() => {
+        throw boom;
+      });
+      const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+      const { order, opts } = recorder();
+      const handle = p.open(fakeDoc, new FakeEl('div') as never, opts);
+      await vi.waitFor(() => expect(order).toEqual(['close', 'error']));
+      await settle();
+      handle.close();
+      expect(order).toEqual(['close', 'error']);
+      expect(log.mock.calls).toEqual([[p.log, boom]]);
+      log.mockRestore();
+    });
+
+    it(`${p.name}: a cancelled open stays silent`, async () => {
+      vi.doMock(p.path, () => ({ [p.key]: p.mod }));
+      p.mod.mockReset();
+      p.mod.mockImplementation(() => {
+        throw new Error('open broke');
+      });
+      const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+      const { order, opts } = recorder();
+      p.open(fakeDoc, new FakeEl('div') as never, opts).close();
+      await settle();
+      await settle();
+      expect(p.mod).not.toHaveBeenCalled();
+      expect(order).toEqual([]);
+      expect(log).not.toHaveBeenCalled();
+      p.mod.mockReset();
+      log.mockRestore();
+    });
+  }
+
+  for (const p of panels) {
+    it(`${p.name}: a failed load recovers and logs nothing`, async () => {
+      p.mod.mockReset();
+      vi.resetModules();
+      vi.doMock(p.path, () => {
+        throw new Error('chunk failed');
+      });
+      const fresh = await import('./TitleScene');
+      const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+      const { order, opts } = recorder();
+      (fresh[p.name] as Lazy)(fakeDoc, new FakeEl('div') as never, opts);
+      await vi.waitFor(() => expect(order).toEqual(['close', 'error']));
+      await settle();
+      expect(order).toEqual(['close', 'error']);
+      expect(p.mod).not.toHaveBeenCalled();
+      expect(log).not.toHaveBeenCalled();
+      log.mockRestore();
+      vi.doUnmock(p.path);
+    });
+  }
+});

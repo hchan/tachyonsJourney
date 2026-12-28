@@ -1755,3 +1755,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - In very small windows, the wormhole's story words can now all be read, and the sound caption no longer covers them, the heart or the buttons. (T-2097)
 - If Settings or the Fact book cannot open from the Menu, the Menu now keeps working, so you can try again. (T-2099)
 - If Feedback or the exit question cannot open from the Menu, the Menu now keeps working, so you can try again. (T-2101)
+- If a panel on the title screen breaks while opening, the error is now written to the browser console, and Explore also says that it could not open. (T-2100)
