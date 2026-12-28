@@ -24,7 +24,13 @@ const spec: MiniGameSpec = {
   howToPlay: 'Steer up and down',
   hint: 'Stay close',
 };
-const init = { chapterId: 'ch12-you-found-me', spec, difficulty: 'normal', reducedMotion: false, seed: 1 } as MiniGameInit;
+const init = {
+  chapterId: 'ch12-you-found-me',
+  spec,
+  difficulty: 'normal',
+  reducedMotion: false,
+  seed: 1,
+} as MiniGameInit;
 
 let h: ReturnType<typeof createSceneHarness<InstanceType<typeof StringGame>>> | undefined;
 afterEach(() => {
@@ -105,7 +111,16 @@ function strictGraphics(): { gfx: unknown; destroy(): void; destroyed(): number 
     alive = false;
   };
   const proxy: unknown = new Proxy(target, {
-    get: (_t, key) => (key === 'then' ? undefined : key === 'scene' ? (alive ? {} : undefined) : key === 'destroy' ? destroy : target),
+    get: (_t, key) =>
+      key === 'then'
+        ? undefined
+        : key === 'scene'
+          ? alive
+            ? {}
+            : undefined
+          : key === 'destroy'
+            ? destroy
+            : target,
   });
   return { gfx: proxy, destroy, destroyed: () => calls };
 }
@@ -127,7 +142,8 @@ describe('StringGame', () => {
     h = createSceneHarness(StringGame, { init });
     h.create();
     skipOpening(h);
-    const msg = (): string => (h?.scene as unknown as { msg: { textContent: string } }).msg.textContent;
+    const msg = (): string =>
+      (h?.scene as unknown as { msg: { textContent: string } }).msg.textContent;
     const titles = memoryBeads().map((b, i) => {
       const label = beadLabel(i);
       return label ? `${label}. ${b.friend ? b.title : beadText(b)}` : beadText(b);
@@ -146,7 +162,9 @@ describe('StringGame', () => {
     h.create();
     skipOpening(h);
     const sc = h.scene as unknown as { msg: { textContent: string }; resetAttempt(): void };
-    const labels = memoryBeads().map((_, i) => beadLabel(i)).filter((l): l is string => l !== null);
+    const labels = memoryBeads()
+      .map((_, i) => beadLabel(i))
+      .filter((l): l is string => l !== null);
     expect(labels.length).toBeGreaterThan(0);
     const run = (): string[] => {
       const heard: string[] = [];
@@ -166,7 +184,11 @@ describe('StringGame', () => {
     h = createSceneHarness(StringGame, { init });
     h.create();
     skipOpening(h);
-    const sc2 = h.scene as unknown as { msg: { textContent: string }; resetAttempt(): void; reachedCount: number };
+    const sc2 = h.scene as unknown as {
+      msg: { textContent: string };
+      resetAttempt(): void;
+      reachedCount: number;
+    };
     for (let t = 0; t < 4000; t += 50) h.update(50);
     expect(sc2.reachedCount).toBeGreaterThan(0);
     sc2.resetAttempt();
@@ -180,14 +202,21 @@ describe('StringGame', () => {
   it('shows the spec howToPlay line as static text, outside the live region', () => {
     h = createSceneHarness(StringGame, { init });
     h.create();
-    const how = h.domSnapshot().split('\n').filter((l) => l.endsWith('|' + spec.howToPlay));
+    const how = h
+      .domSnapshot()
+      .split('\n')
+      .filter((l) => l.endsWith('|' + spec.howToPlay));
     expect(how.length).toBeGreaterThan(0);
   });
 
   it('keeps exactly one aria-live region', () => {
     h = createSceneHarness(StringGame, { init });
     h.create();
-    const root = (h.scene as unknown as { msg: { parentElement: { querySelectorAll(s: string): ArrayLike<unknown> } } }).msg.parentElement;
+    const root = (
+      h.scene as unknown as {
+        msg: { parentElement: { querySelectorAll(s: string): ArrayLike<unknown> } };
+      }
+    ).msg.parentElement;
     expect(root.querySelectorAll('[aria-live]')).toHaveLength(1);
   });
 
@@ -220,7 +249,9 @@ describe('StringGame', () => {
     skipOpening(h);
     fake.destroy();
     expect(() => h!.shutdown()).not.toThrow();
-    expect(() => (h!.scene as unknown as { events: { emit(e: string): void } }).events.emit('destroy')).not.toThrow();
+    expect(() =>
+      (h!.scene as unknown as { events: { emit(e: string): void } }).events.emit('destroy'),
+    ).not.toThrow();
     expect(fake.destroyed()).toBe(1);
   });
 
@@ -242,7 +273,11 @@ describe('StringGame', () => {
     h = createSceneHarness(StringGame, { init });
     h.create();
     skipOpening(h);
-    const sc = h.scene as unknown as { miniInit: { difficulty: string }; resetAttempt(): void; difficulty: string };
+    const sc = h.scene as unknown as {
+      miniInit: { difficulty: string };
+      resetAttempt(): void;
+      difficulty: string;
+    };
     expect(sc.difficulty).toBe('normal');
     sc.miniInit.difficulty = 'gentle';
     sc.resetAttempt();
@@ -269,7 +304,10 @@ describe('StringGame', () => {
     h.update(1000);
     // With sway on, the friends do not share a line.
     expect(new Set(pics.friends().map((p) => p.y)).size).toBeGreaterThan(2);
-    const sc = h.scene as unknown as { miniInit: { reducedMotion: boolean }; onReducedMotionChange(on: boolean): void };
+    const sc = h.scene as unknown as {
+      miniInit: { reducedMotion: boolean };
+      onReducedMotionChange(on: boolean): void;
+    };
     sc.miniInit = { ...sc.miniInit, reducedMotion: true };
     sc.onReducedMotionChange(true);
     // Redrawn at once, with no sway: every friend is on the middle line, or a full rise above it.
@@ -312,7 +350,9 @@ describe('StringGame', () => {
     hh.cues.length = 0;
     run(hh, STRING_MAX_DURATION_MS + 2000);
     const notes = hh.cues.filter((c) => c.startsWith('string-note-'));
-    expect(notes).toEqual(Array.from({ length: memoryBeads().length }, (_, i) => `string-note-${i}`));
+    expect(notes).toEqual(
+      Array.from({ length: memoryBeads().length }, (_, i) => `string-note-${i}`),
+    );
   });
 });
 
@@ -404,7 +444,8 @@ describe('StringGame friends on the string', () => {
 describe('StringGame opening tugs', () => {
   const emit = (hh: NonNullable<typeof h>, e: string): void =>
     (hh.scene.input.keyboard as unknown as { emit(e: string): void }).emit(e);
-  const msg = (hh: NonNullable<typeof h>): string => (hh.scene as unknown as { msg: { textContent: string } }).msg.textContent;
+  const msg = (hh: NonNullable<typeof h>): string =>
+    (hh.scene as unknown as { msg: { textContent: string } }).msg.textContent;
   const progress = (hh: NonNullable<typeof h>): number =>
     (hh.scene as unknown as { state: { progress: number } }).state.progress;
 
@@ -441,7 +482,9 @@ describe('StringGame opening tugs', () => {
     for (let i = 0; i < 3; i++) {
       emit(h, 'keydown-SPACE');
       emit(h, 'keydown-ENTER');
-      (h.scene.input as unknown as { emit(e: string, ...a: unknown[]): void }).emit('pointerdown', { worldY: 100 });
+      (h.scene.input as unknown as { emit(e: string, ...a: unknown[]): void }).emit('pointerdown', {
+        worldY: 100,
+      });
     }
     expect(h.cues).toHaveLength(cues);
     expect(msg(h)).toBe(msg0);
@@ -451,7 +494,8 @@ describe('StringGame opening tugs', () => {
   });
 
   it('keeps every line to 25 words or fewer', () => {
-    for (const l of [TUG_PROMPT, ...TUG_LINES]) expect(l.split(/\s+/).length).toBeLessThanOrEqual(25);
+    for (const l of [TUG_PROMPT, ...TUG_LINES])
+      expect(l.split(/\s+/).length).toBeLessThanOrEqual(25);
   });
 
   it('can be skipped with the key or the button, with no cues', () => {
@@ -527,7 +571,9 @@ describe('StringGame opening tugs', () => {
   });
 
   it.each([false, true])('sparkles once on win (reduced motion %s)', (reduced) => {
-    h = createSceneHarness(StringGame, { init: { ...init, reducedMotion: reduced } as MiniGameInit });
+    h = createSceneHarness(StringGame, {
+      init: { ...init, reducedMotion: reduced } as MiniGameInit,
+    });
     h.create();
     skipOpening(h);
     run(h, STRING_MAX_DURATION_MS + 2000);
@@ -580,7 +626,9 @@ describe('StringGame high contrast', () => {
     const i = calls.findIndex((c) => c.m === 'strokeCircle');
     expect(calls[i - 1]?.a).toEqual([3, 0xffffff, 1]);
     // Track: no white opaque fill; a 2 px white alpha-1 outline is stroked instead.
-    expect(calls.some((c) => c.m === 'fillStyle' && c.a[0] === 0xffffff && c.a[1] === 1)).toBe(false);
+    expect(calls.some((c) => c.m === 'fillStyle' && c.a[0] === 0xffffff && c.a[1] === 1)).toBe(
+      false,
+    );
     const s = calls.findIndex((c) => c.m === 'strokeRect');
     expect(s).toBeGreaterThan(0);
     const ls = calls[s - 1]?.a as number[];
@@ -593,7 +641,9 @@ describe('StringGame high contrast', () => {
     const lines = calls.filter((c) => c.m === 'lineStyle').map((c) => c.a);
     expect(lines).toContainEqual([10, 0x88ddff, 0.25]);
     expect(lines).toContainEqual([3, 0x88ddff, 0.9]);
-    expect(calls.some((c) => c.m === 'fillStyle' && c.a[0] === 0xffffff && c.a[1] === 0.2)).toBe(true);
+    expect(calls.some((c) => c.m === 'fillStyle' && c.a[0] === 0xffffff && c.a[1] === 0.2)).toBe(
+      true,
+    );
     expect(calls.some((c) => c.m === 'strokeRect')).toBe(false);
   });
 });
@@ -883,7 +933,11 @@ describe('StringGame text block over the stars and the string (T-1810)', () => {
     const [r, g, b, a] = m!.slice(1).map(Number) as [number, number, number, number];
     const linear = (c: number): number =>
       c / 255 <= 0.04045 ? c / 255 / 12.92 : ((c / 255 + 0.055) / 1.055) ** 2.4;
-    const [lr, lg, lb] = [r, g, b].map((c) => linear(c * a + 255 * (1 - a))) as [number, number, number];
+    const [lr, lg, lb] = [r, g, b].map((c) => linear(c * a + 255 * (1 - a))) as [
+      number,
+      number,
+      number,
+    ];
     const behind = 0.2126 * lr + 0.7152 * lg + 0.0722 * lb;
     expect(1.05 / (behind + 0.05)).toBeGreaterThanOrEqual(4.5);
     // Taps and drags still reach the canvas.
@@ -1106,7 +1160,6 @@ describe('StringGame text block over the stars and the string (T-1810)', () => {
   });
 });
 
-
 describe('StringGame text at large Text size (T-1822)', () => {
   const find = (attr: string): FakeNode | undefined => {
     const doc = (globalThis as unknown as { document: FakeDocument }).document;
@@ -1145,20 +1198,23 @@ describe('StringGame text at large Text size (T-1822)', () => {
   }
   const mission = `Mission: ${spec.mission}`;
 
-  it.each(['large', 'huge', 'max'])('backs the mission words at %s text, and only the words', (size) => {
-    sized(size);
-    const line = find('data-mission') as FakeNode;
-    const words = find('data-mission-words') as FakeNode;
-    expect(words.parent).toBe(line);
-    expect(words.textContent).toBe(mission);
-    expect(words.style['cssText']).toMatch(/background:rgba\(20,30,60,0\.75\)/);
-    // Each wrapped line gets its own backing; the line box itself (measured) is left alone.
-    expect(words.style['cssText']).toContain('box-decoration-break:clone');
-    expect(words.style['cssText']).not.toMatch(/display:(block|inline-block)/);
-    expect(line.style['cssText']).not.toContain('background');
-    // Said once: the words moved into the span, they were not copied.
-    expect(h!.screenText().split(mission)).toHaveLength(2);
-  });
+  it.each(['large', 'huge', 'max'])(
+    'backs the mission words at %s text, and only the words',
+    (size) => {
+      sized(size);
+      const line = find('data-mission') as FakeNode;
+      const words = find('data-mission-words') as FakeNode;
+      expect(words.parent).toBe(line);
+      expect(words.textContent).toBe(mission);
+      expect(words.style['cssText']).toMatch(/background:rgba\(20,30,60,0\.75\)/);
+      // Each wrapped line gets its own backing; the line box itself (measured) is left alone.
+      expect(words.style['cssText']).toContain('box-decoration-break:clone');
+      expect(words.style['cssText']).not.toMatch(/display:(block|inline-block)/);
+      expect(line.style['cssText']).not.toContain('background');
+      // Said once: the words moved into the span, they were not copied.
+      expect(h!.screenText().split(mission)).toHaveLength(2);
+    },
+  );
 
   it('leaves the mission line untouched at normal text', () => {
     sized('normal');
@@ -1288,7 +1344,8 @@ describe('StringGame text block on a short screen (T-1821)', () => {
       measure,
       resize: () => scale.emit('resize'),
       /** Where the block starts, in overlay px. */
-      blockTop: (): number => (find('data-string-ui') as unknown as { offsetTop: number }).offsetTop,
+      blockTop: (): number =>
+        (find('data-string-ui') as unknown as { offsetTop: number }).offsetTop,
       msg: (): FakeNode =>
         find('data-string-ui')
           .all()
@@ -1645,7 +1702,9 @@ describe('StringGame string end clear of the Hint button (T-1850)', () => {
     expect(h!.results).toHaveLength(1);
     expect(h!.results[0]?.outcome).toBe('won');
     expect(g.drawn.ball).toBe(end);
-    expect((h!.scene as unknown as { reachedCount: number }).reachedCount).toBe(memoryBeads().length);
+    expect((h!.scene as unknown as { reachedCount: number }).reachedCount).toBe(
+      memoryBeads().length,
+    );
     // The button hides on a win: the string does not spring back out.
     g.layOut({ ...SHORT, hint: { offsetLeft: 0, offsetTop: 0, offsetWidth: 0, offsetHeight: 0 } });
     expect(g.lastBead()).toBe(end);
@@ -2119,7 +2178,8 @@ describe('StringGame room for Keep going at the win (T-1870)', () => {
       /** Skips the tugs and glides until Keep going is up. */
       winByPlaying(): void {
         skipOpening(hh);
-        for (let t = 0; t < STRING_MAX_DURATION_MS && !find('data-keep-going'); t += 50) hh.update(50);
+        for (let t = 0; t < STRING_MAX_DURATION_MS && !find('data-keep-going'); t += 50)
+          hh.update(50);
         expect(find('data-keep-going')).toBeDefined();
       },
       lastBead: (): number => drawn.beads[drawn.beads.length - 1]!,
@@ -2952,9 +3012,7 @@ describe('StringGame at 480x270 with the largest text (T-2081)', () => {
     const rootHeight = (): number =>
       px(root.style['paddingTop'], 4) +
       px(root.style['paddingBottom'], 4) +
-      (row()
-        ? Math.max(boxHeight(), skip.hidden ? 0 : 44)
-        : boxHeight() + (skip.hidden ? 0 : 50));
+      (row() ? Math.max(boxHeight(), skip.hidden ? 0 : 44) : boxHeight() + (skip.hidden ? 0 : 50));
     const bottom = (): number => px(root.style['bottom'], 8);
     const top = (): number => at.height - bottom() - rootHeight();
     const right = (): number => at.width - px(root.style['right'], 0);
@@ -3228,10 +3286,15 @@ describe('StringGame at 480x270 with the largest text (T-2081)', () => {
     // Never larger than the caption's own size, and still easy to read.
     expect(value('font-size')).toContain(uiFont(1));
     expect(pxIn('font-size')).toBeGreaterThanOrEqual(18);
-    const [padY] = value('padding').split(' ').map((v) => Number.parseFloat(v));
+    const [padY] = value('padding')
+      .split(' ')
+      .map((v) => Number.parseFloat(v));
     const twoLines = 2 * 1.2 * pxIn('font-size') + 2 * (padY as number);
     expect(twoLines).toBeLessThanOrEqual(most);
   });
+
+  /** The rule for a tall stage: the caption `top` CSS px down, nothing else about it changed. */
+  const captionAt = (top: number): string => `.ui-root > .sound-caption{top:${top}px !important}`;
 
   /** A window `width` wide, at 16:9, whose mission line leaves the block room or not. */
   const window16by9 = (s: ReturnType<typeof tiny>, width: number, missionEnd: number): void => {
@@ -3260,10 +3323,11 @@ describe('StringGame at 480x270 with the largest text (T-2081)', () => {
       expect(captionRule()).toBe(rule);
     }
     // 286 apart and more: the caption keeps its own size and place.
-    for (const width of [640, 1280]) {
-      window16by9(s, width, 132);
-      expect(captionRule()).toBe('');
-    }
+    window16by9(s, 640, 132);
+    expect(captionRule()).toBe('');
+    // At 1280 it keeps its size, but not its place: the progress bar is under it (T-2105).
+    window16by9(s, 1280, 132);
+    expect(captionRule()).toBe(captionAt(136));
     window16by9(s, 480, 192);
     expect(captionRule()).toBe(rule);
   });
@@ -3301,6 +3365,62 @@ describe('StringGame at 480x270 with the largest text (T-2081)', () => {
       expect(captionRule()).toBe('');
       s = wire(s.hh, s.at, s.pics);
       expect(captionRule()).toBe(rule);
+    }
+  });
+
+  /** A 16:9 window `width` wide whose mission line runs from `top` to `end` (CSS px). */
+  const missionAt = (s: ReturnType<typeof tiny>, width: number, top: number, end: number): void => {
+    const mission = (globalThis as unknown as { document: FakeDocument }).document.body
+      .all()
+      .find((n) => n.attrs['data-mission'] !== undefined) as FakeNode;
+    Object.defineProperties(mission, {
+      offsetTop: { configurable: true, get: () => top },
+      offsetHeight: { configurable: true, get: () => end - top },
+    });
+    window16by9(s, width, end);
+  };
+
+  it('moves the sound caption under the mission line where the bar reaches it (T-2105)', () => {
+    const s = tiny();
+    // The bar ends 24 px down at 1280x720, under a caption that starts 12 px down, and a line
+    // of it does not fit between the bar and the mission line at 48.
+    missionAt(s, 1280, 48, 69);
+    expect(captionRule()).toBe(captionAt(73));
+    // It follows the mission line, and whole px keep it clear of a line that ends on a fraction.
+    missionAt(s, 1920, 72, 101.5);
+    expect(captionRule()).toBe(captionAt(106));
+    missionAt(s, 800, 36, 51);
+    expect(captionRule()).toBe(captionAt(55));
+    // At 640x360 the bar ends where the caption starts: its own place, as before.
+    missionAt(s, 640, 36, 51);
+    expect(captionRule()).toBe('');
+  });
+
+  it('puts the caption just under the bar at large text, if a line fits there (T-2105)', () => {
+    const s = tiny();
+    const page = (globalThis as unknown as { document: { documentElement?: unknown } }).document;
+    const was = page.documentElement;
+    let rem = 32;
+    page.documentElement = { getAttribute: () => 'max' };
+    vi.stubGlobal('getComputedStyle', () => ({ fontSize: `${rem}px`, paddingLeft: '0px' }));
+    try {
+      // At the largest text the caption starts 24 px down, where the bar ends at 1280x720.
+      missionAt(s, 1280, 96, 136);
+      expect(captionRule()).toBe('');
+      // At 1920x1080 the bar ends at 36, and a line of 74 px fits above the mission line at 144.
+      missionAt(s, 1920, 144, 205);
+      expect(captionRule()).toBe(captionAt(40));
+      // At "huge" text a line of 41 px fits under the bar at 28, above the mission line at 72.
+      rem = 24;
+      missionAt(s, 1280, 72, 102);
+      expect(captionRule()).toBe(captionAt(28));
+      // At "large" text there are 32 px between the two, and a line of 34 does not fit.
+      rem = 20;
+      missionAt(s, 1280, 60, 85);
+      expect(captionRule()).toBe(captionAt(89));
+    } finally {
+      page.documentElement = was;
+      vi.unstubAllGlobals();
     }
   });
 });
