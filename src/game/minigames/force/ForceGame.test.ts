@@ -6,7 +6,8 @@ vi.mock('../winSparkle', () => ({ winSparkle: vi.fn() }));
 vi.mock('phaser', async () => (await import('../testing/sceneHarness')).phaserMock());
 
 const { createSceneHarness } = await import('../testing/sceneHarness');
-const { ForceGame } = await import('./ForceGame');
+const { winSparkle } = await import('../winSparkle');
+const { ForceGame, WRONG_HINT } = await import('./ForceGame');
 const { makeRound, DIRS } = await import('../../../core/force');
 
 const spec: MiniGameSpec = {
@@ -65,6 +66,14 @@ function start(init: MiniGameInit = mk()): NonNullable<typeof h> {
 }
 const answers = (): string[] => makeRound(7, 5).map((q) => q.answer);
 const wrongFor = (answer: string): string => DIRS.find((d) => d !== answer)!;
+/** Lets the wobble run to its end: the fake scene never runs a tween itself. */
+const finishWobble = (): void =>
+  (h!.tweens.at(-1)?.config as { onComplete(): void } | undefined)?.onComplete();
+/** A press made once the next picture is there, so the press after it is judged. */
+const pick = (dir: string): void => {
+  h!.click(dirBtn(dir));
+  finishWobble();
+};
 
 describe('ForceGame', () => {
   it('shows the data intro and the howToPlay line as static text', () => {
@@ -411,7 +420,7 @@ describe('ForceGame', () => {
 
   it('Try again keeps the question the child was on, and the free miss is back', () => {
     start();
-    for (const a of answers().slice(0, 4)) h!.click(dirBtn(a));
+    for (const a of answers().slice(0, 4)) pick(a);
     const wrong = wrongFor(answers()[4]!);
     h!.click(dirBtn(wrong));
     h!.click(dirBtn(wrong));
@@ -439,20 +448,20 @@ describe('ForceGame', () => {
   it('gentle difficulty makes a round of three questions', () => {
     start(mk({ difficulty: 'gentle' }));
     expect(status()).toContain('Question 1 of 3');
-    for (const a of answers().slice(0, 3)) h!.click(dirBtn(a));
+    for (const a of answers().slice(0, 3)) pick(a);
     expect(h!.results).toHaveLength(1);
   });
 
   it('Try it easier cuts the round to three and keeps the place', () => {
     start();
-    h!.click(dirBtn(answers()[0]!));
+    pick(answers()[0]!);
     const wrong = wrongFor(answers()[1]!);
     h!.click(dirBtn(wrong));
     h!.click(dirBtn(wrong));
     h!.click(h!.panelButton('Try it easier'));
     expect(status()).toContain('Question 2 of 3');
-    h!.click(dirBtn(answers()[1]!));
-    h!.click(dirBtn(answers()[2]!));
+    pick(answers()[1]!);
+    pick(answers()[2]!);
     expect(h!.results).toHaveLength(1);
   });
 
@@ -462,11 +471,11 @@ describe('ForceGame', () => {
       nodes().find((n) => n.attrs['data-force-progress'] !== undefined)!.textContent;
     const seen: string[] = [prog(), status()];
     expect(prog()).toBe('Pushes found: 0 of 5');
-    h!.click(dirBtn(answers()[0]!));
+    pick(answers()[0]!);
     seen.push(prog(), status());
     expect(prog()).toBe('Pushes found: 1 of 5');
     expect(status()).toMatch(/^Yes! The wire is pushed .+\. Question 2 of 5\./);
-    for (const a of answers().slice(1)) h!.click(dirBtn(a));
+    for (const a of answers().slice(1)) pick(a);
     seen.push(prog(), status());
     expect(status()).toBe('Yes! You found every push. Motors work just like this!');
     for (const s of seen) {
@@ -477,7 +486,7 @@ describe('ForceGame', () => {
 
   it('five correct answers report one win', () => {
     start();
-    for (const a of answers()) h!.click(dirBtn(a));
+    for (const a of answers()) pick(a);
     expect(h!.results).toHaveLength(1);
     expect(h!.results[0]?.outcome).toBe('won');
     h!.click(dirBtn('up'));
@@ -564,6 +573,7 @@ describe('ForceGame', () => {
     type Call = { m: string; a: unknown[] };
     let graphics: Call[][] = [];
     let images: { key: string; calls: Call[] }[] = [];
+    let removedTextures: string[] = [];
     const fake = (calls: Call[]): unknown => {
       const proxy: unknown = new Proxy(() => proxy, {
         get: (_t, m) =>
@@ -579,7 +589,12 @@ describe('ForceGame', () => {
     function show(init: MiniGameInit = mk()): NonNullable<typeof h> {
       graphics = [];
       images = [];
+      removedTextures = [];
       h = createSceneHarness(ForceGame, { init });
+      (h.scene as unknown as { textures: unknown }).textures = {
+        exists: () => true,
+        remove: (key: string) => removedTextures.push(key),
+      };
       const add = (h.scene as unknown as { add: Record<string, unknown> }).add;
       add['graphics'] = () => {
         const calls: Call[] = [];
@@ -615,7 +630,7 @@ describe('ForceGame', () => {
         show(mk({ seed }));
         for (const q of makeRound(seed, 5)) {
           check(q);
-          h!.click(dirBtn(q.answer));
+          pick(q.answer);
         }
         h!.restore();
       }
@@ -692,6 +707,301 @@ describe('ForceGame', () => {
         expect(Math.max(...across)).toBeGreaterThan(Math.max(...thick) / 2 + 8);
       });
       expect(seen.size).toBe(6);
+    });
+
+    describe('while the answered wire wobbles', () => {
+      const SEEDS = [1, 2, 3, 4, 5, 6, 7, 8];
+      const moves = (dir: string): boolean => dir !== 'into' && dir !== 'out';
+      /** What is on screen: the latest painting of each picture, and which marks show. */
+      const picture = (): string =>
+        JSON.stringify([
+          painted('force-mark'),
+          painted('force-wire'),
+          field().map((i) => last(i.calls, 'setVisible')[0]),
+        ]);
+      /** The picture of each question of a round, taken with no wobble to hold it. */
+      function pictures(seed: number): string[] {
+        show(mk({ seed, reducedMotion: true }));
+        const all = makeRound(seed, 5).map((q) => {
+          const now = picture();
+          h!.click(dirBtn(q.answer));
+          return now;
+        });
+        h!.restore();
+        return all;
+      }
+      /** A round whose first two pushes both move the wire. */
+      const seed = [...Array(100).keys()].find((n) =>
+        makeRound(n, 5)
+          .slice(0, 2)
+          .every((q) => moves(q.answer)),
+      )!;
+      const tween = (n = -1): { onUpdate(): void } =>
+        h!.tweens.at(n)!.config as { onUpdate(): void };
+      /** Picks the first answer and leaves the wire at the far end of its wobble. */
+      function midWobble(): string[] {
+        const want = pictures(seed);
+        show(mk({ seed }));
+        h!.click(dirBtn(makeRound(seed, 5)[0]!.answer));
+        (h!.scene as unknown as { wobble: { k: number } }).wobble.k = 1;
+        tween().onUpdate();
+        expect(picture()).toBe(want[0]);
+        return want;
+      }
+      const atRest = (): void => expect(last(wire().calls, 'setPosition')).toEqual([640, 250]);
+      const scene = (): {
+        game: { scale: FakeEmitter };
+        resetAttempt(): void;
+        onReducedMotionChange(on: boolean): void;
+      } => h!.scene as never;
+
+      it('keeps the answered picture until the wobble ends; the words move on at once', () => {
+        let held = 0;
+        let atOnce = 0;
+        for (const s of SEEDS) {
+          const want = pictures(s);
+          show(mk({ seed: s }));
+          const words = (): string =>
+            nodes().find((n) => n.attrs['data-force-question'] !== undefined)!.textContent;
+          makeRound(s, 5)
+            .slice(0, -1)
+            .forEach((q, i) => {
+              const asked = words();
+              expect(want[i + 1]).not.toBe(want[i]);
+              h!.click(dirBtn(q.answer));
+              expect(words()).not.toBe(asked);
+              if (moves(q.answer)) {
+                held += 1;
+                expect(picture()).toBe(want[i]);
+                finishWobble();
+              } else atOnce += 1;
+              // Into or out of the screen the next picture is there with no wobble to wait for.
+              expect(picture()).toBe(want[i + 1]);
+            });
+          h!.restore();
+        }
+        expect(held).toBeGreaterThan(0);
+        expect(atOnce).toBeGreaterThan(0);
+      });
+
+      const question = (n: number): string => makeRound(seed, 5)[n]!.answer;
+      const panelShown = (): boolean => !(h!.panelButton('Try again')?.hidden ?? true);
+
+      it('shows the asked picture, and judges nothing, on a pick made mid-wobble', () => {
+        const want = midWobble();
+        const said = status();
+        h!.click(dirBtn(wrongFor(question(1))));
+        expect(picture()).toBe(want[1]);
+        atRest();
+        expect(h!.tweens.every((t) => t.removed)).toBe(true);
+        expect(status()).toBe(said);
+      });
+
+      it('takes a quick double press of a wrong button as one miss, the free one', () => {
+        midWobble();
+        const said = status();
+        const wrong = wrongFor(question(1));
+        h!.click(dirBtn(wrong));
+        expect(status()).toBe(said);
+        h!.click(dirBtn(wrong));
+        expect(status()).toContain(WRONG_HINT);
+        expect(panelShown()).toBe(false);
+      });
+
+      it('does not open the miss panel on a press mid-wobble when the free miss is used', () => {
+        show(mk({ seed }));
+        h!.click(dirBtn(wrongFor(question(0))));
+        h!.click(dirBtn(question(0)));
+        const said = status();
+        h!.click(dirBtn(wrongFor(question(1))));
+        expect(panelShown()).toBe(false);
+        expect(status()).toBe(said);
+        h!.click(dirBtn(wrongFor(question(1))));
+        expect(panelShown()).toBe(true);
+      });
+
+      it('does not count a right press mid-wobble; the next one is judged', () => {
+        const want = midWobble();
+        const said = status();
+        h!.click(dirBtn(question(1)));
+        expect(status()).toBe(said);
+        expect(picture()).toBe(want[1]);
+        atRest();
+        expect(h!.tweens.map((t) => t.removed)).toEqual([true]);
+        h!.click(dirBtn(question(1)));
+        expect(status()).toContain('Question 3 of 5');
+        expect(picture()).toBe(want[1]);
+        finishWobble();
+        expect(picture()).toBe(want[2]);
+      });
+
+      it.each<[string, () => void]>([
+        ['a retry', () => scene().resetAttempt()],
+        ['a window resize', () => scene().game.scale.emit('resize')],
+        ['reduced motion turned on', () => scene().onReducedMotionChange(true)],
+      ])('%s ends the wobble and shows the asked picture', (_name, happen) => {
+        const want = midWobble();
+        happen();
+        expect(picture()).toBe(want[1]);
+        atRest();
+        expect(h!.tweens.every((t) => t.removed)).toBe(true);
+        expect(h!.timers.every((t) => t.removed)).toBe(true);
+      });
+
+      it('leaves no tween, timer or texture on shutdown, and restarts on its own picture', () => {
+        const want = midWobble();
+        h!.shutdown();
+        expect(h!.tweens.every((t) => t.removed)).toBe(true);
+        expect(h!.timers.every((t) => t.removed)).toBe(true);
+        for (const i of images) expect(i.calls.map((c) => c.m)).toContain('destroy');
+        expect(removedTextures.at(-1)).toBeDefined();
+        for (const name of ['force-mark', 'force-wire'])
+          expect(removedTextures.filter((k) => k.endsWith(name)).length).toBeGreaterThan(1);
+        graphics = [];
+        images = [];
+        h!.create();
+        expect(picture()).toBe(want[0]);
+        atRest();
+      });
+    });
+
+    describe('under the mission line', () => {
+      let resized: () => void = () => {};
+      beforeEach(() => {
+        vi.stubGlobal(
+          'ResizeObserver',
+          class {
+            constructor(fn: () => void) {
+              resized = fn;
+            }
+            observe(): void {}
+            disconnect(): void {}
+          },
+        );
+        vi.mocked(winSparkle).mockClear();
+      });
+      afterEach(() => vi.unstubAllGlobals());
+
+      /** A seed whose first push moves the wire across the screen (seed 7 starts with "out"). */
+      const moving = [...Array(100).keys()].find(
+        (n) => !['into', 'out'].includes(makeRound(n, 5)[0]!.answer),
+      )!;
+      const node = (attr: string): FakeNode => nodes().find((n) => n.attrs[attr] !== undefined)!;
+      const mission = (): FakeNode => node('data-mission');
+      /** Lays the DOM out as headless Chrome measured it (CSS px), then reports a resize. */
+      function window_(height: number, top: number, lines: number, panelTop: number): void {
+        Object.assign(mission().parent!, { clientHeight: height });
+        Object.assign(mission(), { offsetTop: top, offsetHeight: lines });
+        Object.assign(node('data-force-ui'), { offsetTop: panelTop });
+        resized();
+      }
+      const place = (i: { calls: Call[] }): number[] => last(i.calls, 'setPosition') as number[];
+      const scaleOf = (i: { calls: Call[] }): number =>
+        (i.calls.filter((c) => c.m === 'setScale').at(-1)?.a[0] as number | undefined) ?? 1;
+      /** Highest and lowest design y of any field mark or of an upright wire. */
+      const extent = (): [number, number] => {
+        const s = scaleOf(wire());
+        const ys = field().map((i) => place(i)[1]!);
+        return [
+          Math.min(Math.min(...ys) - 22 * s, place(wire())[1]! - 140 * s),
+          Math.max(Math.max(...ys) + 22 * s, place(wire())[1]! + 140 * s),
+        ];
+      };
+
+      it.each([
+        ['480x270', 270, 36, 30, 150],
+        ['1280x720, largest text', 720, 96, 40, 400],
+        ['640x360, largest text', 360, 72, 60, 200],
+      ])('moves the picture between the line and the panel at %s', (_n, h_, top, lines, panel) => {
+        show();
+        window_(h_, top, lines, panel);
+        const k = 720 / h_;
+        const [from, to] = extent();
+        expect(from).toBeGreaterThanOrEqual((top + lines) * k);
+        expect(to).toBeLessThanOrEqual(400);
+        // Marks and wire shrink together, so the grid stays even and centred.
+        const s = scaleOf(wire());
+        expect(s).toBeGreaterThanOrEqual(0.4);
+        expect(s).toBeLessThan(1);
+        for (const i of field()) expect(scaleOf(i)).toBe(s);
+        expect(place(field()[1]!)[0]! - place(field()[0]!)[0]!).toBeCloseTo(90 * s);
+        expect(place(wire())[0]).toBe(640);
+        expect(mission().style['background']).toBeFalsy();
+      });
+
+      it('leaves the picture and the line alone when they do not meet', () => {
+        show();
+        window_(720, 48, 21, 401);
+        expect(scaleOf(wire())).toBe(1);
+        expect(place(wire())).toEqual([640, 250]);
+        expect(place(field()[0]!)).toEqual([370, 160]);
+        expect(mission().style['background']).toBeFalsy();
+      });
+
+      it('backs the line where no picture would fit, and drops the back when there is room', () => {
+        show();
+        window_(270, 36, 30, 150);
+        window_(270, 72, 120, 132);
+        expect(scaleOf(wire())).toBe(1);
+        expect(place(wire())).toEqual([640, 250]);
+        expect(mission().style['background']).toBe('#0b0e2a');
+        expect(mission().style['backgroundClip']).toBe('content-box');
+        window_(720, 48, 21, 401);
+        expect(mission().style['background']).toBe('');
+        expect(mission().style['backgroundClip']).toBe('');
+      });
+
+      it('backs the line in black in high contrast', () => {
+        const doc = (): { documentElement: unknown } =>
+          document as unknown as { documentElement: unknown };
+        h = createSceneHarness(ForceGame, { init: mk() });
+        doc().documentElement = {
+          getAttribute: (k: string) => (k === 'data-high-contrast' ? 'true' : null),
+        };
+        h.create();
+        window_(270, 72, 120, 132);
+        expect(mission().style['background']).toBe('#000');
+      });
+
+      it('ends a wobble only when the picture has to move, not on every measuring', () => {
+        show(mk({ seed: moving }));
+        window_(720, 48, 21, 401);
+        const before = painted('force-wire');
+        h!.click(dirBtn(makeRound(moving, 5)[0]!.answer));
+        // A new question resizes its own line, which the observer hears too.
+        window_(720, 48, 21, 401);
+        expect(h!.tweens.at(-1)!.removed).toBe(false);
+        expect(painted('force-wire')).toBe(before);
+        window_(270, 36, 30, 150);
+        expect(h!.tweens.at(-1)!.removed).toBe(true);
+        expect(painted('force-wire')).not.toBe(before);
+      });
+
+      it('wobbles and sparkles where the moved picture is, and starts afresh on a restart', () => {
+        show(mk({ seed: moving }));
+        window_(270, 36, 30, 150);
+        const s = scaleOf(wire());
+        const [, y] = place(wire());
+        const scene = h!.scene as unknown as { wobble: { k: number } };
+        const [first, ...rest] = makeRound(moving, 5);
+        h!.click(dirBtn(first!.answer));
+        const config = h!.tweens.at(-1)!.config as { onUpdate(): void };
+        scene.wobble.k = 1;
+        config.onUpdate();
+        const [dx, dy] = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }[
+          first!.answer as 'up' | 'down' | 'left' | 'right'
+        ];
+        expect(place(wire())[0]).toBeCloseTo(640 + dx! * 14 * s);
+        expect(place(wire())[1]).toBeCloseTo(y! + dy! * 14 * s);
+        finishWobble();
+        for (const q of rest) pick(q.answer);
+        expect(vi.mocked(winSparkle).mock.calls[0]?.slice(1, 3)).toEqual([640, y]);
+        h!.shutdown();
+        images = [];
+        h!.create();
+        expect(place(wire())).toEqual([640, 250]);
+        expect(scaleOf(wire())).toBe(1);
+      });
     });
 
     it('wobbles the wire the way just pushed, never giving away the next answer', () => {

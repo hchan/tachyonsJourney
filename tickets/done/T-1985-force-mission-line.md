@@ -2,7 +2,7 @@
 id: T-1985
 title: Wobble the answered wire in the force game and keep the picture off the mission line
 kind: bug
-status: ready
+status: done
 chapter: ch09
 parent: T-1933
 priority: normal
