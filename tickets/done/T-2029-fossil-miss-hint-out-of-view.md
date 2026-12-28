@@ -2,7 +2,7 @@
 id: T-2029
 title: Fossil game keeps the wrong-stack hint in view in tiny windows
 kind: bug
-status: ready
+status: done
 chapter: ch08
 parent: T-1933
 priority: high
