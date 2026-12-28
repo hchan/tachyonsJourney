@@ -1730,3 +1730,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - In small or zoomed windows the Big Bang caption is no longer covered by the Privacy link, Skip or Menu. (T-2058)
 - Winning the star kitchen now shows its sparkle beside the board, where it was hidden behind it before (small windows with the largest text still hide it). (T-2072)
 - In the string game Tachyon no longer rides behind the mission line in small windows, and a mouse or finger held on the string no longer nudges him off it or slows him. (T-2076)
+- In Molly's climb, the moon now sits higher in the sky, so it is no longer behind the mission words when the text is large. (T-2064)

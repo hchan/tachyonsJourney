@@ -2,7 +2,7 @@
 id: T-2064
 title: The moon in Molly's climb stays clear of the Mission line at the largest text
 kind: bug
-status: ready
+status: done
 chapter: ch08
 parent: T-1933
 priority: low

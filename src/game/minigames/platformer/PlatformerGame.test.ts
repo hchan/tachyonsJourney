@@ -10,7 +10,7 @@ const { winSparkle } = await import('../winSparkle');
 
 const { createSceneHarness } = await import('../testing/sceneHarness');
 const { PlatformerGame } = await import('./PlatformerGame');
-const { MISSION_CLEAR } = await import('../MiniGameScene');
+const { MISSION_CLEAR, MISSION_TOP } = await import('../MiniGameScene');
 const { createSoundCaption } = await import('../../ui/SoundCaption');
 const { readScreen } = await import('../../ui/WinMoment');
 
@@ -2546,6 +2546,25 @@ describe('PlatformerGame scenery', () => {
     // Home is on screen: the hint is well out of the picture.
     expect(hint().at![0]).toBeGreaterThan(1280 + 100);
     expect(hint().hidden).toBeFalsy();
+  });
+
+  it('hangs Molly\'s moon above the Mission line and between the corner buttons', () => {
+    record('ch08.game');
+    const sky = fills({ calls: painted.get(pictureOf('sky')!.key)!, alive: true });
+    // The moon, its haze and its two craters.
+    const moon = sky.filter((f) => [0xf4ecd0, 0xdfe8ff, 0xd8ceae].includes(f.colour));
+    expect(moon).toHaveLength(4);
+    // The line starts this many 16px rems down the 1280x720 picture at normal text, and lower at
+    // every larger text size and in every smaller window.
+    const top = parseFloat(/calc\(([\d.]+)rem/.exec(MISSION_TOP)![1]!) * 16;
+    for (const f of moon) {
+      const [x, y, r] = f.a as [number, number, number];
+      expect(y + r, `bottom of ${f.colour.toString(16)}`).toBeLessThanOrEqual(top);
+      // In a 480x270 window at the largest text, Keep going reaches about 330 in from the left,
+      // and Menu about 250 in from the right.
+      expect(x - r).toBeGreaterThanOrEqual(330);
+      expect(x + r).toBeLessThanOrEqual(1030);
+    }
   });
 
   it('gives the climb no way hint: its goal is never off screen', () => {
