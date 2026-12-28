@@ -488,36 +488,48 @@ export function titleReturnLeak(baseline: Memory | null, after: Memory | null): 
 }
 
 /**
- * Chapter memory check. Each chapter's backdrop has its own geometry and texture count, so
- * comparing chapter N's memory with a reading taken in chapter N+1 (the old check, T-0811)
- * reports the new stage as a leak. Only readings from the same chapter are comparable: the
- * first settled beat is the baseline, and the latest reading before leaving must not exceed it.
+ * Memory growth within one story beat (chapter plus step index). Each beat stages its own
+ * backdrop, props and cast (`beatArt`, T-2046), so only readings from the same beat are
+ * comparable. A stage that outlives its beat is caught by `titleReturnLeak` at the end.
  */
 export class ChapterMemory {
-  private chapter: string | null = null;
+  private beat: string | null = null;
   private before: Memory | null = null;
   private latest: Memory | null = null;
 
-  /** The chapter whose stage is being measured, or null before the first one. */
+  /** The beat whose stage is being measured, or null before the first one. */
   get current(): string | null {
-    return this.chapter;
+    return this.beat;
   }
 
-  /** Start a chapter with its settled reading as the baseline. */
-  enter(chapter: string, settled: Memory | null): void {
-    this.chapter = chapter;
-    this.before = settled;
-    this.latest = settled;
+  /**
+   * One story-screen reading. In a new beat, `settle` runs first (the old stage must be gone)
+   * and the reading is the baseline; it returns why the beat just left grew, else null.
+   * In the same beat it is a later reading, and it returns null.
+   */
+  async read(
+    chapter: string,
+    step: number | undefined,
+    reading: () => Promise<Memory | null>,
+    settle: () => Promise<unknown>,
+  ): Promise<string | null> {
+    const beat = `${chapter} step ${step ?? '?'}`;
+    if (beat === this.beat) {
+      this.latest = await reading();
+      return null;
+    }
+    const left = this.leak();
+    await settle();
+    this.beat = beat;
+    this.before = this.latest = await reading();
+    return left;
   }
 
-  /** A later reading taken while still in the same chapter (for example after a mini-game). */
-  sample(reading: Memory | null): void {
-    this.latest = reading;
-  }
-
-  /** Why the current chapter's memory grew while it was on screen, or null. */
+  /** Why the current beat's memory grew while it was on screen, naming the beat, or null. */
   leak(): string | null {
-    return memoryLeak(this.before, this.latest);
+    if (this.beat === null) return null;
+    const why = memoryLeak(this.before, this.latest);
+    return why && `${this.beat}: ${why}`;
   }
 }
 
