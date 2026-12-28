@@ -2,7 +2,7 @@
 id: T-2027
 title: Say in the keyboard and accessibility docs that a press shows hidden words first
 kind: docs
-status: ready
+status: done
 chapter: none
 parent: T-1933
 priority: low

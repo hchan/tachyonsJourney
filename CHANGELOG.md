@@ -1689,3 +1689,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - In small windows with large text, pressing to continue now shows the rest of a long story line before moving to the next one. (T-2025)
 - In a very small window with the largest text, the black hole game's count and messages can now be read by scrolling. (T-2024)
 - In chapter 1, the message after too many bumps now tells you to slide away from the hot clumps, not from asteroids. (T-1949)
+- The keyboard and accessibility docs now say that a press on a finished dialogue line scrolls down to any words still below the box before it moves on. (T-2027)
