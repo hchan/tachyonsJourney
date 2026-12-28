@@ -16,6 +16,7 @@ export const ch05: Chapter = {
   beats: [
     {
       id: 'ch05.intro',
+      art: { props: [] },
       lines: [
         {
           id: 'ch05.intro.1',

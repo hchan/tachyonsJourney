@@ -396,6 +396,29 @@ describe('StoryScene', () => {
     expect(stage.reducedMotion).toBe(false);
   });
 
+  it('lays the beat art over the chapter art for that beat only', () => {
+    const art = { backdrop: 'nebula', props: [], cast: ['tachyon', 'harry'] };
+    const beats = [
+      { id: 'b', lines },
+      { id: 'c', lines, art: { backdrop: 'star-core', cast: ['tachyon'] } },
+    ];
+    const withBeatArt = { ...chapter, beats, art } as unknown as Chapter;
+    const s = makeScene();
+    const artFor = (beatId: string): unknown => {
+      s.scene.create({
+        chapter: withBeatArt,
+        step: { kind: 'story', beatId },
+        stepIndex: 0,
+        onDone: vi.fn(),
+      });
+      const got = (mountStoryStage.mock.calls.at(-1)![0] as { art: unknown }).art;
+      s.shutdown();
+      return got;
+    };
+    expect(artFor('c')).toEqual({ backdrop: 'star-core', props: [], cast: ['tachyon'] });
+    expect(artFor('b')).toBe(art);
+  });
+
   it('ignores a stage that resolves after shutdown or a restart', async () => {
     const step: StepRef = { kind: 'story', beatId: 'b' };
     const s = makeScene();

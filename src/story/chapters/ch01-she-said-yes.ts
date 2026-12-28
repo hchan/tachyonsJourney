@@ -69,6 +69,7 @@ export const ch01: Chapter = {
     },
     {
       id: 'ch01.bang',
+      art: { cast: ['tachyon'] },
       lines: [
         {
           id: 'ch01.bang.1',
@@ -79,6 +80,7 @@ export const ch01: Chapter = {
     },
     {
       id: 'ch01.apart',
+      art: { cast: ['tachyon'] },
       lines: [
         {
           id: 'ch01.apart.1',

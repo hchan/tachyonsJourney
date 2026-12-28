@@ -29,6 +29,7 @@ export const ch06: Chapter = {
   beats: [
     {
       id: 'ch06.donum',
+      art: { props: [] },
       lines: [
         {
           id: 'ch06.donum.1',
@@ -59,6 +60,7 @@ export const ch06: Chapter = {
     },
     {
       id: 'ch06.star',
+      art: { cast: ['tachyon'] },
       lines: [
         {
           id: 'ch06.star.1',
@@ -89,6 +91,7 @@ export const ch06: Chapter = {
     },
     {
       id: 'ch06.escape',
+      art: { cast: ['tachyon'], props: [{ id: 'black-hole', slot: 'background' }] },
       lines: [
         {
           id: 'ch06.escape.1',

@@ -27,6 +27,7 @@ export const ch11: Chapter = {
   beats: [
     {
       id: 'ch11.intro',
+      art: { props: [] },
       lines: [
         {
           id: 'ch11.intro.1',
@@ -72,6 +73,7 @@ export const ch11: Chapter = {
     },
     {
       id: 'ch11.beyond',
+      art: { props: [{ id: 'distant-star', slot: 'background' }] },
       lines: [
         {
           id: 'ch11.beyond.1',

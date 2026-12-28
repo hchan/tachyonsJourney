@@ -2,7 +2,7 @@
 id: T-2046
 title: Story scenes show only who and what is really there
 kind: task
-status: ready
+status: done
 chapter: all
 parent: T-1933
 priority: high

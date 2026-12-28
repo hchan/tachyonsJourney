@@ -5,6 +5,7 @@ import { DialogueBox } from '../ui/DialogueBox';
 import { ChapterOpeningCard } from '../ui/ChapterOpeningCard';
 import { displayNumber } from '../../story/chapters';
 import { SceneKey } from './keys';
+import { beatArt } from '../../story/types';
 import type { ChapterStage } from '../../three/stages/ChapterStage';
 import { linesForStep, starField } from './storyBeat';
 import { mountStoryStage, starFallbackFade, watchContextLoss } from './storyStage';
@@ -125,12 +126,14 @@ export class StoryScene extends Phaser.Scene {
   /** 3D stage behind the beat; the opaque colour and Phaser stars are only the fallback. */
   private async mountBackdrop(data: StepSceneData, gen: number, reduced: boolean): Promise<void> {
     const isCurrent = (): boolean => this.alive && gen === this.generation;
+    const beatId = data.step.kind === 'story' ? data.step.beatId : undefined;
+    const art = beatArt(data.chapter.art, data.chapter.beats?.find((b) => b.id === beatId)?.art);
     let stage: Awaited<ReturnType<typeof mountStoryStage>>;
     try {
       stage = await mountStoryStage({
         game: this.game as unknown as GameLike,
         events: this.events as never,
-        art: data.chapter.art,
+        art,
         reducedMotion: reduced,
         isCurrent,
       });
