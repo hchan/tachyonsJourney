@@ -2,7 +2,7 @@
 id: T-2036
 title: A mini-game that loads behind the Menu leaves the focus in the Menu
 kind: bug
-status: ready
+status: done
 chapter: all
 parent: none
 priority: normal

@@ -210,7 +210,7 @@ export abstract class MiniGameScene extends Phaser.Scene {
   private keepButton: HTMLButtonElement | undefined;
   /** When the Keep going press wait began: the win, or later when the dialog over it closed. */
   private keepWaitFrom = 0;
-  /** Set only while a dialog covers a won game. */
+  /** Set only while a dialog covers a game that wants the focus: just built, or won. */
   private dialogWatch: MutationObserver | undefined;
 
   init(data: MiniGameSceneData): void {
@@ -278,8 +278,36 @@ export abstract class MiniGameScene extends Phaser.Scene {
     for (const node of mountMiniGameSky(document, this.miniInit.spec.family)) this.trackDom(node);
     this.mountMission();
     this.mountHintButton();
-    this.build();
+    if (otherModalOpen(document)) this.buildBehindDialog();
+    else this.build();
     this.watchHighContrast();
+  }
+
+  /**
+   * A lazy game is started and then paused, so it can be built with the Menu already open. The
+   * dialog keeps the focus: what build() asks to focus gets it when the last dialog closes. The
+   * focus never moves there and back, which a screen reader would read out twice.
+   */
+  private buildBehindDialog(): void {
+    // Unit tests may run without a DOM; every browser has HTMLElement.
+    if (typeof HTMLElement === 'undefined') {
+      this.build();
+      return;
+    }
+    const proto = HTMLElement.prototype;
+    const real = proto.focus;
+    let wanted: (() => void) | undefined;
+    // For the length of build(), which is synchronous, focus() only notes who asked last.
+    proto.focus = function (this: HTMLElement, options?: FocusOptions): void {
+      wanted = () => real.call(this, options);
+    };
+    try {
+      this.build();
+    } finally {
+      proto.focus = real;
+    }
+    // A win inside build() already has Keep going waiting for the focus: it stays first.
+    if (wanted && !this.dialogWatch) this.focusAfterDialogs(wanted);
   }
 
   /** Calls onHighContrastChange when the page's high-contrast attribute changes value. */
@@ -561,23 +589,29 @@ export abstract class MiniGameScene extends Phaser.Scene {
     const button = this.keepButton;
     if (!button) return;
     // A win can come from a settings change (reduced motion): an open dialog keeps its focus.
-    if (otherModalOpen(document)) this.focusAfterDialogs(button);
-    else button.focus();
+    if (!otherModalOpen(document)) {
+      button.focus();
+      return;
+    }
+    this.focusAfterDialogs(() => {
+      // The win is only now in full view: a second press meant for the dialog must not count.
+      this.keepWaitFrom = performance.now();
+      button.focus();
+    });
   }
 
   /**
    * Dialogs leave the DOM when they close, after handing focus back to their opener: watch for
-   * the last one going, then take focus.
+   * the last one going, then take focus. The latest call wins: a win replaces the built control.
    */
-  private focusAfterDialogs(button: HTMLElement): void {
+  private focusAfterDialogs(take: () => void): void {
+    this.stopDialogWatch();
     // Unit tests run without a DOM; every browser has MutationObserver.
-    if (this.dialogWatch || typeof MutationObserver === 'undefined') return;
+    if (typeof MutationObserver === 'undefined') return;
     this.dialogWatch = new MutationObserver(() => {
       if (otherModalOpen(document)) return;
       this.stopDialogWatch();
-      // The win is only now in full view: a second press meant for the dialog must not count.
-      this.keepWaitFrom = performance.now();
-      button.focus();
+      take();
     });
     this.dialogWatch.observe(document.body, { childList: true, subtree: true });
   }
