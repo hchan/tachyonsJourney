@@ -1694,3 +1694,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - In small windows, the Settings list no longer shows under the Done button, and the option you Tab to is no longer hidden behind it. (T-2028)
 - In the fossil game in a very small window, the hint after a wrong stack now stays in view until you move on, and you can read all of it with the arrow keys. (T-2029)
 - Docs now say the chapter 1 dodge game is about hot clumps, and asteroids are only in chapter 11. (T-2030)
+- In Settings, the text size you are choosing now stays in view when the panel changes size, even in a small window. (T-2031)

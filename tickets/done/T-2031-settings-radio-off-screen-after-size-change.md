@@ -2,7 +2,7 @@
 id: T-2031
 title: Settings text-size choice can end up scrolled out of view after the size changes
 kind: bug
-status: ready
+status: done
 chapter: all
 parent: T-1933
 priority: normal

@@ -23,6 +23,7 @@ class FakeEl {
   disabled = false;
   hidden = false;
   own = '';
+  scrollIntoView?: (options: unknown) => void;
   constructor(
     public tag: string,
     public doc: FakeDoc,
@@ -413,6 +414,21 @@ describe('openSettingsPanel', () => {
     expect(root.style.padding).toBe('1rem 1rem 0');
     expect(bar.style.margin).toBe('0 -1rem');
     expect(bar.style.padding).toBe('0.5rem 1rem 1rem');
+  });
+
+  it('brings the chosen text-size radio back into view once the new size is applied', () => {
+    const { doc, byLabel, onChange } = setup();
+    const huge = byLabel('Huge');
+    const log: unknown[] = [];
+    // The caller resizes the panel inside onChange; the scroll has to come after that.
+    onChange.mockImplementation(() => log.push('size applied'));
+    huge.scrollIntoView = (options) => log.push(options);
+    huge.focus();
+    huge.checked = true;
+    huge.dispatch('change');
+    // 'nearest' leaves a radio that is still in view where it is, so a mouse click makes no jump.
+    expect(log).toEqual(['size applied', { block: 'nearest' }]);
+    expect(doc.activeElement).toBe(huge);
   });
 
   it('scrolls a focused control and its focus ring clear of the Done row', () => {

@@ -148,7 +148,11 @@ export function openSettingsPanel(
     group.appendChild(label);
     radios.set(size, radio);
     listen(radio, 'change', () => {
-      if (radio.checked) opts.onChange({ textSize: size });
+      if (!radio.checked) return;
+      opts.onChange({ textSize: size });
+      // The browser scrolled to this radio at the old size; onChange has just resized the panel. 'nearest'
+      // keeps to the scroll padding and leaves a radio that is still in view where it is.
+      radio.scrollIntoView?.({ block: 'nearest' });
     });
   }
   root.appendChild(group);
