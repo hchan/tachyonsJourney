@@ -2,7 +2,7 @@
 id: T-2019
 title: At 480x270 with the largest text, the corner buttons cover the ends of the barcode game's mystery star
 kind: bug
-status: draft
+status: ready
 chapter: ch04
 parent: T-1933
 priority: normal
