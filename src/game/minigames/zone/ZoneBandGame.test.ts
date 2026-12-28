@@ -15,6 +15,7 @@ const {
   ZoneBandGame,
   bandBend,
   paintBand,
+  paintTachyon,
   paintPlanet,
   paintStar,
   paintStarCorona,
@@ -617,16 +618,24 @@ describe('ZoneBandGame steam cue motion', () => {
     }
   });
 
-  it('moves slowly and fades out before wrapping when motion is on', () => {
+  it('moves slowly when motion is on, never jumping and never faint', () => {
     h = createSceneHarness(ZoneBandGame, { init });
     h.create();
     const sc = h.scene as unknown as Puffs;
-    sc.clock = 1599;
-    const top = sc.steamPuff(0);
-    expect(top.lift).toBeGreaterThan(23);
-    expect(top.alpha).toBeLessThan(0.01);
-    sc.clock = 1600;
-    expect(sc.steamPuff(0).lift).toBe(0);
+    for (const i of [0, 1, 2]) {
+      sc.clock = 0;
+      let last = sc.steamPuff(i);
+      // Two whole cycles, one frame at a time: across each wrap too.
+      for (let clock = 16; clock <= 3200; clock += 16) {
+        sc.clock = clock;
+        const now = sc.steamPuff(i);
+        expect(Math.abs(now.lift - last.lift)).toBeLessThan(0.5);
+        expect(Math.abs(now.alpha - last.alpha)).toBeLessThan(0.01);
+        expect(now.alpha).toBeGreaterThanOrEqual(0.7);
+        expect(now.alpha).toBeLessThanOrEqual(0.95);
+        last = now;
+      }
+    }
     sc.clock = 800;
     expect(sc.steamPuff(0).lift).toBeCloseTo(12);
   });
@@ -2254,13 +2263,100 @@ describe('ZoneBandGame curved band, Tachyon and water cues (T-2047)', () => {
         const n = a as number[];
         if (m === 'fillCircle') lows.push(n[1]! + n[2]!);
         if (m === 'fillPoints') for (const p of a[0] as { y: number }[]) lows.push(p.y);
-        if (m === 'lineBetween') lows.push(Math.max(n[1]!, n[3]!) + 1.2);
+        if (m === 'lineBetween') lows.push(Math.max(n[1]!, n[3]!) + 1.6);
       }
       expect(lows.length).toBeGreaterThan(8);
       expect(Math.max(...lows)).toBeLessThanOrEqual(380 - radius);
       // Inside the height the picture is fitted to.
       expect(Math.min(...lows)).toBeGreaterThanOrEqual(290);
     }
+  });
+
+  /** Tachyon's middle, resting or rolling, after a push out (1) or towards the star (-1). */
+  function pushing(
+    position: number,
+    way: 1 | -1,
+    speed: number,
+    clock: number,
+    hc: boolean,
+  ): { x: number; y: number; r: number } {
+    const game = inner() as Inner & { pushWay: number };
+    game.pushWay = way;
+    game.zone = { ...game.zone, position, velocity: way * speed };
+    game.clock = clock;
+    if (!hc) {
+      const rec = recorder();
+      game.art!.tachyon.image = rec.gfx;
+      game.draw();
+      const [x, y] = lastOf(rec.calls, 'setPosition') as [number, number];
+      // His dark outline included.
+      return { x, y, r: 20.5 };
+    }
+    const rec = recorder();
+    game.gfx = rec.gfx;
+    game.draw();
+    const body = rec.calls.findIndex(
+      (c) => c.m === 'fillStyle' && c.a[0] === CAST_GLYPHS.tachyon.body && c.a[1] === 1,
+    );
+    const [x, y, r] = rec.calls.slice(body).find((c) => c.m === 'fillCircle')!.a as number[];
+    return { x: x!, y: y!, r: r! + 1.25 };
+  }
+
+  it.each([false, true])(
+    'keeps Tachyon off both judged points, resting and pushing, high contrast %s',
+    (hc) => {
+      for (const difficulty of ['normal', 'gentle'] as const) {
+        layered({ ...push, difficulty }, hc);
+        const { bandMin, bandMax } = inner().zone.config;
+        for (const edge of [bandMin, bandMax])
+          for (let off = -90; off <= 90; off += 3)
+            for (const way of [1, -1] as const)
+              for (const speed of [0, 0.6])
+                for (const clock of [0, 550, 1650]) {
+                  const t = pushing(edge + off / 960, way, speed, clock, hc);
+                  // The whole of him stays below the side's line at the height it is judged.
+                  expect(t.y - t.r).toBeGreaterThan(380 + 2);
+                }
+        h.shutdown();
+      }
+    },
+  );
+
+  it.each([false, true])('keeps Tachyon off the star and off Earth, high contrast %s', (hc) => {
+    layered(push, hc);
+    for (const scale of [1, 0.6]) {
+      (inner() as unknown as { pictureScale: number }).pictureScale = scale;
+      for (let position = 0; position <= 0.12; position += 0.004)
+        for (const speed of [0, 0.02, 0.6])
+          for (const clock of [0, 550, 1650]) {
+            const t = pushing(position, 1, speed, clock, hc);
+            expect(Math.hypot(t.x - 80, t.y - 380)).toBeGreaterThanOrEqual(66 * scale + t.r * scale);
+            const toEarth = Math.hypot(t.x - (160 + 960 * position), t.y - 380);
+            expect(toEarth).toBeGreaterThanOrEqual(32 * scale + t.r * scale);
+          }
+    }
+  });
+
+  it('outlines Tachyon in a dark ring', () => {
+    const [ring] = filled((g) => paintTachyon(g), 'fillCircle');
+    expect([ring!.c, ring!.alpha, ...ring!.a]).toEqual([0x10163a, 1, 0, 0, 20.5]);
+  });
+
+  it('draws a flat Tachyon and rings the planet in high contrast', () => {
+    const { layers } = layered(push, true);
+    layers[0]!.length = 0;
+    inner().draw();
+    // Inside or out of the band, no shading: each shape is a plain circle, line or box.
+    inner().zone = { ...inner().zone, position: 0.8 };
+    layers[0]!.length = 0;
+    inner().draw();
+    const calls = layers[0]!;
+    expect(calls.filter((c) => c.m === 'fillPoints')).toHaveLength(0);
+    expect(calls.filter((c) => c.m === 'fillStyle' && (c.a[1] as number) < 1)).toHaveLength(0);
+    expect(calls.filter((c) => c.m === 'fillCircle').length).toBeLessThan(12);
+    expect(
+      calls.filter((c) => c.m === 'strokeCircle' && c.a[0] === 928 && c.a[1] === 380),
+    ).toEqual([{ m: 'strokeCircle', a: [928, 380, 33.5] }]);
   });
 
   it('draws curls and six-armed flakes, not blobs and crosses', () => {
