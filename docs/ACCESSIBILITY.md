@@ -103,7 +103,7 @@ Every button made in `src/game` must be sized to at least 44 px: `src/game/ui/hi
 | Input | Where it works |
 |---|---|
 | Tap or click | Everywhere |
-| Enter or Space | `DialogueBox` (first finishes the line, then moves on; a held key's repeat events are ignored, so holding does not skip lines); DOM buttons |
+| Enter or Space | `DialogueBox` (first finishes the line; once it is done, a press (click, Enter or Space) scrolls down to any words still below the box, keeping the last line read at the top, before it moves on; a held key's repeat events are ignored, so holding does not skip lines); DOM buttons |
 | Tab focus | DOM buttons; `DialogueBox` takes focus when shown; every focused control has the yellow ring |
 | Chapter opening card | `ChapterOpeningCard` has one focusable control, Continue. Tab and Shift+Tab keep focus on it |
 | Escape and Tab in dialogs | Settings, Pause menu, Confirm, Chapter select, Credits and Fact book are `aria-modal` dialogs; Escape closes them and Tab stays inside (`src/game/ui/*Panel.ts`, `ConfirmDialog.ts`, `PauseMenu.ts`) |
