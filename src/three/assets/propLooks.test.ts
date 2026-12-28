@@ -6,7 +6,15 @@ import { DEFAULT_PROP_LOOK, PROP_LOOKS, buildPropLook, propLookFor } from './pro
 
 const IDS = [...Object.keys(PROP_LOOKS), 'no-such-prop'];
 /** Flat things rock gently instead of turning edge-on. */
-const SWAYING = ['acorn', 'cosmic-string', 'ring', 'blackboard', 'distant-star', 'black-hole'];
+const SWAYING = [
+  'acorn',
+  'burrow',
+  'cosmic-string',
+  'ring',
+  'blackboard',
+  'distant-star',
+  'black-hole',
+];
 
 function meshesOf(obj: THREE.Object3D): THREE.Mesh[] {
   const meshes: THREE.Mesh[] = [];
@@ -34,6 +42,7 @@ describe('propLooks', () => {
     expect(propLookFor('earth')).toBe(PROP_LOOKS.earth);
     expect(propLookFor('cosmic-string').model).toBe('string');
     expect(propLookFor('acorn-tree').model).toBe('tree');
+    expect(propLookFor('burrow').model).toBe('burrow');
   });
 
   it('falls back to a ball for unknown and inherited ids', () => {
@@ -139,6 +148,41 @@ describe('propLooks', () => {
     const bounds = new THREE.Box3().setFromObject(slot, true);
     expect(Math.max(bounds.max.y, -bounds.min.y)).toBeLessThan(1.5 * size);
     expect(Math.max(bounds.max.x, -bounds.min.x)).toBeLessThan(2.6 * size);
+  });
+
+  /** Every vertex of the prop's solid (not see-through) meshes, unturned and unleaned. */
+  const solidVertices = (id: string, size: number) =>
+    meshesOf(buildPropLook(THREE, id, size))
+      .filter((m) => !(m.material as THREE.ShaderMaterial).transparent)
+      .flatMap((m) => {
+        const at = m.geometry.getAttribute('position');
+        const color = m.geometry.getAttribute('color');
+        return Array.from({ length: at.count }, (_, i) => ({
+          x: at.getX(i),
+          y: at.getY(i),
+          color: [color.getX(i), color.getY(i), color.getZ(i)].join(),
+        }));
+      });
+  const span = (values: readonly number[]) => Math.max(...values) - Math.min(...values);
+
+  it('acorn-tree: stands on a mound that is much wider than its trunk', () => {
+    const all = solidVertices('acorn-tree', 1);
+    const floor = Math.min(...all.map((v) => v.y));
+    const foot = all.filter((v) => v.y < floor + 0.2);
+    expect(span(foot.map((v) => v.x))).toBeGreaterThan(1.4);
+  });
+
+  it('acorn: small enough to carry, under half as tall as the cast', () => {
+    // A cast orb in a row of two is 1.56 units across; chapter props are built at size 0.7.
+    expect(span(solidVertices('acorn', 0.7).map((v) => v.y))).toBeLessThan(1.56 / 2);
+  });
+
+  it('cosmic-string: plain lines of one colour, with no stripes', () => {
+    expect(new Set(solidVertices('cosmic-string', 1).map((v) => v.color)).size).toBe(1);
+  });
+
+  it('cosmic-string: branches reach well above and below the main line', () => {
+    expect(span(solidVertices('cosmic-string', 1).map((v) => v.y))).toBeGreaterThan(2);
   });
 
   it.each(SWAYING)('%s: keeps its face to the viewer while the slot turns', (id) => {

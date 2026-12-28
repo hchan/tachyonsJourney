@@ -25,6 +25,7 @@ export type PropModel =
   | 'box'
   | 'black-hole'
   | 'asteroid'
+  | 'burrow'
   | 'ball';
 
 export interface PropLook {
@@ -52,6 +53,7 @@ export const PROP_LOOKS: Readonly<Record<string, PropLook>> = {
   box: { model: 'box', color: 0xc8914f, accent: 0xf0dca8 },
   'black-hole': { model: 'black-hole', color: 0x05040a, accent: 0xffb44d },
   asteroid: { model: 'asteroid', color: 0x9a7f68, accent: 0x66503f },
+  burrow: { model: 'burrow', color: 0x62ad45, accent: 0xa4683a },
 };
 
 /** The look for a prop id, or the default when the id is not in the table. */
@@ -498,8 +500,9 @@ function acornParts(three: ThreeModule, s: number, look: PropLook): THREE.Buffer
 }
 
 const acorn: Builder = (three, s, look) => {
-  const geos = acornParts(three, s * 0.88, look);
-  for (const g of geos) g.rotateZ(-0.3);
+  // Small enough to carry, and low in its space so that it rests near the cast's feet.
+  const geos = acornParts(three, s * 0.52, look);
+  for (const g of geos) g.rotateZ(-0.3).translate(0, -0.33 * s, 0);
   return [solid(three, geos)];
 };
 
@@ -557,6 +560,27 @@ const tree: Builder = (three, s, look) => {
     [0.92, 0.32, -0.34],
     [0.1, 0.3, -0.95],
   ];
+  // A grassy mound holds the roots, so the tree does not float.
+  const mound = roundLathe(three, [
+    [0, -1.4 * s],
+    [0.6 * s, -1.38 * s],
+    [0.82 * s, -1.27 * s],
+    [0.72 * s, -1.1 * s],
+    [0.45 * s, -0.95 * s],
+    [0, -0.88 * s],
+  ]);
+  const low = new three.Color(shift(three, look.color, -0.16));
+  const high = new three.Color(shift(three, look.color, 0.06));
+  paint(three, mound, (_x, y) => low.clone().lerp(high, smooth(-1.36 * s, -0.95 * s, y)));
+  parts.push(mound);
+  for (const [x, y, z, r] of [
+    [-0.58, -1.12, 0.4, 0.15],
+    [0.42, -1.04, 0.44, 0.11],
+    [0.68, -1.15, 0.2, 0.13],
+  ] as const) {
+    const tuft = new three.SphereGeometry(r * s, 16, 12).scale(1, 0.75, 1);
+    parts.push(tint(three, tuft.translate(x * s, y * s, z * s), look.color));
+  }
   const nutLook = PROP_LOOKS.acorn!;
   for (const [x, y, z] of nuts) {
     const nut = new three.SphereGeometry(0.13 * s, 16, 12).scale(1, 1.25, 1);
@@ -652,42 +676,93 @@ const bandedPlanet: Builder = (three, s, look) => {
   ];
 };
 
-const cosmicString: Builder = (three, s, look) => {
-  // A long wiggly thread with one curl in the middle.
-  const points: readonly (readonly [number, number])[] = [
-    [-1.65, -0.3], [-1.3, 0.22], [-0.92, -0.16], [-0.5, -0.36], [0.08, -0.12], [0.34, 0.34],
-    [0.06, 0.66], [-0.3, 0.42], [-0.16, -0.04], [0.34, -0.36], [0.82, -0.1], [1.14, 0.3],
-    [1.45, 0.02], [1.68, -0.24],
-  ];
-  const curve = new three.CatmullRomCurve3(
-    points.map(
-      ([x, y], i) => new three.Vector3(x * s, y * s, Math.sin(i * 1.3) * 0.14 * s),
-    ),
-  );
-  const radius = 0.11 * s;
-  const tube = new three.TubeGeometry(curve, 360, radius, 16);
-  const base = new three.Color(look.color);
-  const twist = new three.Color(look.accent);
-  // Twisted stripes, as on a cord.
-  paint(three, tube, (_x, _y, _z, i) => {
-    const along = Math.floor(i / 17) / 360;
-    const around = (i % 17) / 16;
-    return (along * 34 + around) % 1 < 0.36 ? twist : base;
-  });
-  const parts: THREE.BufferGeometry[] = [tube];
-  for (const end of [curve.getPoint(0), curve.getPoint(1)]) {
-    const knot = new three.SphereGeometry(radius * 1.6, 20, 14).translate(end.x, end.y, end.z);
-    parts.push(tint(three, knot, look.color));
+type Point = readonly [number, number, number];
+
+/** A round thread along `curve`; `radius` gives its thickness from one end (0) to the other (1). */
+function thread(
+  three: ThreeModule,
+  curve: THREE.Curve<THREE.Vector3>,
+  radius: (t: number) => number,
+  segments: number,
+): THREE.BufferGeometry {
+  const sides = 10;
+  const geo = new three.TubeGeometry(curve, segments, 1, sides);
+  const pos = geo.getAttribute('position');
+  const p = new three.Vector3();
+  for (let ring = 0; ring <= segments; ring++) {
+    const centre = curve.getPointAt(ring / segments);
+    const r = radius(ring / segments);
+    for (let i = ring * (sides + 1); i < (ring + 1) * (sides + 1); i++) {
+      p.fromBufferAttribute(pos, i).sub(centre).multiplyScalar(r).add(centre);
+      pos.setXYZ(i, p.x, p.y, p.z);
+    }
   }
+  return geo;
+}
+
+/** The bright line of the cosmic string, from left to right. */
+const STRING_LINE: readonly Point[] = [
+  [-2.2, -0.3, 0], [-1.7, 0.04, 0.05], [-1.2, 0.14, 0], [-0.55, -0.14, 0], [0.4, -0.04, 0],
+  [0.9, 0.22, 0], [1.45, 0.22, 0], [1.8, 0.3, -0.05], [2.2, 0.58, -0.1],
+];
+
+/**
+ * The thin lines that join it, each drawn from its far end to where it meets another line. Three
+ * meet the bright line at one spot.
+ */
+const STRING_BRANCHES: readonly (readonly Point[])[] = [
+  [[-0.5, 1.15, -0.1], [-0.24, 0.82, 0], [-0.2, 0.46, 0], [0.14, 0.24, 0], [0.4, -0.04, 0]],
+  [[1.3, 1.12, 0.1], [0.96, 0.82, 0.05], [0.9, 0.48, 0], [0.56, 0.26, 0], [0.4, -0.04, 0]],
+  [[-0.2, -1.12, 0.1], [-0.04, -0.74, 0], [0.3, -0.48, 0], [0.4, -0.04, 0]],
+  [[-1.95, 0.9, -0.1], [-1.6, 0.68, 0], [-1.5, 0.38, 0], [-1.2, 0.14, 0]],
+  [[1.9, -0.72, 0.1], [1.54, -0.5, 0.05], [1.62, -0.12, 0], [1.45, 0.22, 0]],
+  [[-1.6, 0.68, 0], [-1.08, 0.58, 0], [-0.68, 0.7, 0], [-0.2, 0.46, 0]],
+  [[-0.04, -0.74, 0], [-0.46, -0.54, 0], [-0.55, -0.14, 0]],
+  [[0.9, 0.48, 0], [1.3, 0.54, 0], [1.45, 0.22, 0]],
+  [[-0.2, 0.46, 0], [0.32, 0.68, 0], [0.9, 0.48, 0]],
+  [[-0.04, -0.74, 0], [0.8, -0.66, 0], [1.54, -0.5, 0.05]],
+];
+
+/** Where many lines lead: the one spot. */
+const STRING_SPOT: Point = [0.4, -0.04, 0];
+/** The other places where lines join. */
+const STRING_JOINTS: readonly Point[] = [
+  [-1.2, 0.14, 0], [1.45, 0.22, 0], [-0.55, -0.14, 0], [-1.6, 0.68, 0], [-0.2, 0.46, 0],
+  [-0.04, -0.74, 0], [0.9, 0.48, 0], [1.54, -0.5, 0.05],
+];
+
+/** A still web of light: one bright line, thin branches and a soft glow. No stripes, no pulse. */
+const cosmicString: Builder = (three, s, look) => {
+  const curveOf = (points: readonly Point[]) =>
+    new three.CatmullRomCurve3(points.map(([x, y, z]) => new three.Vector3(x * s, y * s, z * s)));
+  const line = curveOf(STRING_LINE);
+  const branches = STRING_BRANCHES.map(curveOf);
+  const bead = ([x, y, z]: Point, r: number) =>
+    new three.SphereGeometry(r * s, 16, 12).translate(x * s, y * s, z * s);
+
+  const parts = [
+    // Thinner towards both ends.
+    thread(three, line, (t) => (0.022 + 0.045 * Math.sin(Math.PI * t) ** 0.6) * s, 160),
+    // Thinner towards the far end.
+    ...branches.map((b) => thread(three, b, (t) => (0.018 + 0.018 * t) * s, 48)),
+    bead(STRING_LINE[0]!, 0.03),
+    bead(STRING_LINE[STRING_LINE.length - 1]!, 0.03),
+    ...STRING_BRANCHES.slice(0, 5).map((b) => bead(b[0]!, 0.035)),
+    ...STRING_JOINTS.map((at) => bead(at, 0.06)),
+    bead(STRING_SPOT, 0.17),
+  ].map((g) => tint(three, g, look.accent));
+
+  const behind = 0.08 * s;
+  const along = (curve: THREE.CatmullRomCurve3, count: number) =>
+    curve.getSpacedPoints(count).map((p) => [p.x, p.y, p.z - behind] as const);
+  const at = ([x, y, z]: Point) => [x * s, y * s, z * s - behind] as const;
   return [
-    solid(three, parts, { shade: 0.18, shine: 0.3 }),
-    glow(
-      three,
-      curve.getSpacedPoints(110).map((p) => [p.x, p.y, p.z - radius] as const),
-      radius * 3.4,
-      look.color,
-      0.11,
-    ),
+    // Unshaded: the lines are light, not cord.
+    solid(three, parts, { shade: 0, rim: 0 }),
+    glow(three, along(line, 70), 0.3 * s, look.color, 0.17),
+    glow(three, branches.flatMap((b) => along(b, 18)), 0.14 * s, look.color, 0.15),
+    glow(three, STRING_JOINTS.map(at), 0.28 * s, look.color, 0.5),
+    glow(three, [at(STRING_SPOT)], 0.85 * s, look.color, 0.9),
   ];
 };
 
@@ -1052,6 +1127,94 @@ const blackHole: Builder = (three, s, look) => {
   ];
 };
 
+/**
+ * A grassy mound with a round wooden door and a lit window: a small home. Its flat foot sits at
+ * the height of the cast's feet on the ground beside them, clear of the dialogue box.
+ */
+const burrow: Builder = (three, s, look) => {
+  const wood = look.accent;
+  const stone = 0xecd3a0;
+  const mound = roundLathe(three, [
+    [0, -0.95 * s],
+    [0.98 * s, -0.95 * s],
+    [1.12 * s, -0.82 * s],
+    [1.08 * s, -0.46 * s],
+    [0.93 * s, 0.2 * s],
+    [0.62 * s, 0.72 * s],
+    [0, 0.95 * s],
+  ]).scale(1, 1, 0.46);
+  const grass = new three.Color(look.color);
+  const dark = new three.Color(shift(three, look.color, -0.18));
+  const light = new three.Color(shift(three, look.color, 0.14));
+  paint(three, mound, (x, y, z) =>
+    grass
+      .clone()
+      .lerp(light, smooth(0, 0.9 * s, y))
+      .lerp(dark, smooth(0.55, 0.7, noise((x / s) * 3.4, (y / s) * 3.4, (z / s) * 3.4))),
+  );
+  const parts: THREE.BufferGeometry[] = [mound];
+  const add = (geo: THREE.BufferGeometry, color: number, x: number, y: number, z: number) =>
+    parts.push(tint(three, geo.translate(x * s, y * s, z * s), color));
+  const tuft = (r: number) => new three.SphereGeometry(r * s, 16, 12).scale(1, 0.8, 1);
+  add(tuft(0.2), shift(three, look.color, -0.1), -0.9, -0.82, 0.26);
+  add(tuft(0.14), look.color, -0.76, -0.86, 0.46);
+  add(tuft(0.22), shift(three, look.color, -0.1), 0.89, -0.8, 0.24);
+  add(tuft(0.13), look.color, -0.16, 0.92, 0);
+  add(tuft(0.16), shift(three, look.color, 0.14), 0.08, 0.94, 0.02);
+  // Flowers: [x, y, z, petal colour].
+  for (const [x, y, z, petal] of [
+    [-0.66, 0.32, 0.31, 0xffffff],
+    [0.12, 0.52, 0.36, 0xe9a6e4],
+    [0.6, 0.36, 0.31, 0xffffff],
+  ] as const) {
+    for (let i = 0; i < 5; i++) {
+      const a = (i / 5) * TAU;
+      add(tuft(0.055), petal, x + Math.cos(a) * 0.075, y + Math.sin(a) * 0.075, z);
+    }
+    add(tuft(0.05), 0xffd23f, x, y, z + 0.03);
+  }
+
+  const disc = (r: number, depth: number) =>
+    new three.CylinderGeometry(r * s, r * s, depth * s, 48).rotateX(Math.PI / 2);
+  const hoop = (r: number, tube: number) =>
+    new three.TorusGeometry(r * s, tube * s, 16, 64);
+  // The door, with its planks, frame, knob and step.
+  const [dx, dy, dr] = [-0.26, -0.33, 0.52];
+  add(disc(dr, 0.34), wood, dx, dy, 0.45);
+  for (const x of [-0.18, 0.18]) {
+    const half = Math.sqrt(dr * dr - x * x) * 0.9;
+    parts.push(
+      ...stroke(
+        three,
+        [
+          [(dx + x) * s, (dy - half) * s, 0.62 * s],
+          [(dx + x) * s, (dy + half) * s, 0.62 * s],
+        ],
+        0.022 * s,
+        shift(three, wood, -0.35),
+      ),
+    );
+  }
+  add(hoop(dr + 0.03, 0.075), stone, dx, dy, 0.6);
+  add(tuft(0.075), 0xffd76a, dx + 0.32, dy - 0.02, 0.65);
+  add(tuft(0.2).scale(2, 0.4, 1), 0xbcae98, dx, -0.93, 0.46);
+  // The window frame and its cross.
+  const [wx, wy, wr] = [0.65, -0.16, 0.22];
+  add(hoop(wr + 0.02, 0.05), stone, wx, wy, 0.56);
+  add(roundedBox(three, wr * 2 * s, 0.045 * s, 0.05 * s, 0.02 * s), wood, wx, wy, 0.57);
+  add(roundedBox(three, 0.045 * s, wr * 2 * s, 0.05 * s, 0.02 * s), wood, wx, wy, 0.57);
+  // Lit from inside: the pane is unshaded and has a still, warm glow.
+  const pane = tint(three, disc(wr, 0.3).translate(wx * s, wy * s, 0.4 * s), 0xffe27c);
+  // Drawn round the origin, then raised.
+  const lift = 0.22 * s;
+  for (const geo of [...parts, pane]) geo.translate(0, lift, 0);
+  return [
+    solid(three, parts, { shade: 0.34, rim: 0.3 }),
+    solid(three, [pane], { shade: 0, rim: 0 }),
+    glow(three, [[wx * s, wy * s + lift, 0.64 * s]], 0.5 * s, 0xffa933, 0.6),
+  ];
+};
+
 const ball: Builder = (three, s, look) => {
   const geo = new three.SphereGeometry(s, 64, 48);
   const base = new three.Color(look.color);
@@ -1061,7 +1224,10 @@ const ball: Builder = (three, s, look) => {
   return [solid(three, [geo])];
 };
 
-/** `tilt` leans the top towards the viewer; flat things `sway` instead of turning edge-on. */
+/**
+ * `tilt` leans the top towards the viewer. With `sway` a prop rocks instead of turning: flat
+ * things would be edge-on, and the burrow would hide its door.
+ */
 interface Model {
   readonly build: Builder;
   readonly tilt: number;
@@ -1083,6 +1249,7 @@ const MODELS: Readonly<Record<PropModel, Model>> = {
   box: { build: box, tilt: 0.55 },
   'black-hole': { build: blackHole, tilt: 0.3, sway: true },
   asteroid: { build: asteroid, tilt: 0.2 },
+  burrow: { build: burrow, tilt: 0.06, sway: true },
   ball: { build: ball, tilt: 0.2 },
 };
 
