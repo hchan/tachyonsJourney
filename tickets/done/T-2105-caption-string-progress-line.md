@@ -2,7 +2,7 @@
 id: T-2105
 title: The sound caption covers the middle of the string game's progress line at 1280x720
 kind: bug
-status: ready
+status: done
 chapter: ch12
 parent: T-1933
 priority: normal

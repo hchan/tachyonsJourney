@@ -1,5 +1,5 @@
 import { stringSkipVisibleLine } from '../../../story/miniGameLines';
-import { uiFont } from '../../../core/uiScale';
+import { computeUiScale, uiFont } from '../../../core/uiScale';
 import { SOUND_CUE_EVENT } from '../../../core/audio/cueEvents';
 import { stringNoteId } from '../../../core/audio/stringNotes';
 import Phaser from 'phaser';
@@ -54,6 +54,12 @@ const BESIDE_FACES_CAPTION_CSS =
   'html[data-text-size="max"] .ui-root > .sound-caption{top:68px !important;transform:translate(-50%,max(-100%,-56px)) !important;' +
   `font-size:min(20px,${uiFont(1)}) !important;padding:4px 8px !important;` +
   'white-space:normal !important;max-width:168px !important;box-sizing:border-box !important}';
+/** The shared caption's own top and padding (rem) and line height, as SoundCaption sets them. */
+const CAPTION_TOP_REM = 0.75;
+const CAPTION_PAD_REM = 0.25;
+const CAPTION_LINE = 1.2;
+/** Kept above a caption that has moved, CSS px: under the progress bar or the mission line. */
+const CAPTION_GAP_PX = 4;
 /** The text column: the intro's 720px at normal size, wider at large text so the block stays low. */
 const TEXT_COLUMN = 'max(720px,min(45rem,100% - 7rem - 16px))';
 const BLOCK_WIDTH = `calc(${TEXT_COLUMN} + 16px)`;
@@ -342,7 +348,7 @@ export class StringGame extends MiniGameScene {
   private blockPad = BLOCK_PAD_PX;
   /** The overlay size and font at which the block is squeezed, or '' when it is not. */
   private squeezedFor = '';
-  /** Holds BESIDE_FACES_CAPTION_CSS in a narrow stage; part of the overlay, so it goes with it. */
+  /** Holds the game's own place for the sound caption; part of the overlay, so it goes with it. */
   private captionStyle: HTMLStyleElement | null = null;
   private skipBtn: HTMLButtonElement | null = null;
   private skipText: HTMLElement | null = null;
@@ -989,9 +995,9 @@ export class StringGame extends MiniGameScene {
     const box = this.textBox;
     const overlay = root?.parentElement;
     if (!root || !box || !overlay?.clientHeight) return;
-    this.placeCaption(overlay.clientWidth);
     const mission = overlay.querySelectorAll<HTMLElement>('[data-mission]')[0];
     const missionEnd = mission ? mission.offsetTop + mission.offsetHeight : 0;
+    this.placeCaption(overlay, mission);
     const cssPx = overlay.clientHeight / H;
     this.cssPx = cssPx;
     const buttonsEnd = Math.max(
@@ -1040,10 +1046,33 @@ export class StringGame extends MiniGameScene {
     );
   }
 
-  /** Keeps the sound caption off the two faces; written only when it changes. */
-  private placeCaption(stageWidth: number): void {
+  /**
+   * Keeps the sound caption off the two faces in a narrow stage, and off the progress bar in a
+   * tall one. Where the bar reaches under the caption's own place, the caption goes just below
+   * the bar if one line fits above the mission line (large text, which starts that line lower),
+   * and below the mission line if not. Written only when it changes.
+   */
+  private placeCaption(overlay: HTMLElement, mission: HTMLElement | undefined): void {
     const style = this.captionStyle!;
-    const css = stageWidth < FACES_BESIDE_CAPTION_PX ? BESIDE_FACES_CAPTION_CSS : '';
+    const page = document.documentElement;
+    const rem =
+      (page && typeof getComputedStyle === 'function'
+        ? parseFloat(getComputedStyle(page).fontSize)
+        : 0) || 16;
+    const barEnd = ((BAR_Y + BAR_H) * overlay.clientHeight) / H;
+    let css = '';
+    if (overlay.clientWidth < FACES_BESIDE_CAPTION_PX) css = BESIDE_FACES_CAPTION_CSS;
+    else if (barEnd > CAPTION_TOP_REM * rem) {
+      // One line of it: uiFont(1) at the scale the UI layer takes from the stage's width.
+      const font = rem * computeUiScale(overlay.clientWidth);
+      const height = font * CAPTION_LINE + 2 * CAPTION_PAD_REM * rem;
+      let top = Math.ceil(barEnd) + CAPTION_GAP_PX;
+      if (mission && top + height > mission.offsetTop) {
+        const missionEnd = mission.offsetTop + mission.offsetHeight;
+        top = Math.ceil(Math.max(missionEnd, barEnd)) + CAPTION_GAP_PX;
+      }
+      css = `.ui-root > .sound-caption{top:${top}px !important}`;
+    }
     if (style.textContent !== css) style.textContent = css;
   }
 

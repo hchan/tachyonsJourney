@@ -1764,3 +1764,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - In a very small window with the largest text, the motor push game no longer covers the second line of its Mission. (T-2107)
 - In the fusion game, a small window with the largest text no longer draws the game's words over the mission line; they scroll under it, with the arrow keys too. (T-2108)
 - In the two Goldilocks Zone games in a very small window (480x270) with the largest text, the instructions can now be read one line at a time, scrolling with the keyboard or mouse wheel. (T-2109)
+- In the string game, the sound caption no longer lies over the progress line. (T-2105)
