@@ -9,7 +9,7 @@ priority: normal
 size: S
 model: sonnet
 depends: [T-1975]
-files: [src/core/timingRing.ts, src/core/timingRing.test.ts, src/game/minigames/timing/TimingRingGame.ts, src/game/minigames/timing/TimingRingGame.test.ts]
+files: [src/core/timingRing.ts, src/core/timingRing.test.ts, src/game/minigames/timing/TimingRingGame.ts, src/game/minigames/timing/TimingRingGame.test.ts, src/game/minigames/winSparkle.contract.test.ts]
 ---
 
 ## Goal
