@@ -44,6 +44,18 @@ const ofStageW = (design: number): string => `calc(var(--stage-w,1280px) * ${des
 const CAPTION_TOP = 'max(0.75rem, env(safe-area-inset-top))';
 const CAPTION_END = `calc(${CAPTION_CLEAR} - 0.25rem)`;
 /**
+ * In a small window at the largest text (a stage under 344px tall) the sound caption and the corner
+ * buttons reach down over the star, so the text round it moves to the sides (T-2011). CSS has no
+ * "if": the middle of each clamp is hugely positive or negative, so one of its bounds wins.
+ */
+const CROWDED_FROM = ofStageH(144);
+/** `tight` when crowded, else `usual`. `tight` must be the larger of the two. */
+const grows = (usual: string, tight: string): string =>
+  `clamp(${usual}, calc((${CAPTION_END} - ${CROWDED_FROM}) * 9999), ${tight})`;
+/** The same, for a `tight` that is the smaller of the two. */
+const shrinks = (usual: string, tight: string): string =>
+  `clamp(${tight}, calc((${CROWDED_FROM} - ${CAPTION_END}) * 9999), ${usual})`;
+/**
  * Caps for text squeezed between the canvas art. --ui-scale stops shrinking under 960px wide while
  * the art does not, so each cap also follows the canvas itself; none bites from 960px up, except
  * that strip names never follow the text size past their row. The second value in a max() is the
@@ -537,8 +549,11 @@ export class StarBarcodeGame extends MiniGameScene {
 
     const roundLine = document.createElement('p');
     roundLine.setAttribute('data-barcode-round', '');
+    // Crowded, how far down the line moves: under Menu.
+    const below = `calc(${ofStageH(60)} + 1.25em)`;
     // 1.25em is the line's own height, so large text ends above the star, clear of the ruler.
-    roundLine.style.cssText = `position:absolute;left:0;right:0;top:min(${MISSION_CLEAR}, calc(${pct(STAR_Y, HEIGHT)} - 1.25em));margin:0;text-align:center;font-size:${capped(1.25, '--barcode-round-cap')};`;
+    // Crowded, it wraps in the column right of the star and rows, under Menu.
+    roundLine.style.cssText = `position:absolute;left:${grows('0px', pct(X0 + SPAN + STAR_PAD, WIDTH))};right:0;top:min(${MISSION_CLEAR}, calc(${pct(STAR_Y, HEIGHT)} - 1.25em));margin:0;margin-top:${grows('0px', below)};text-align:center;font-size:${capped(1.25, '--barcode-round-cap')};`;
     this.roundLine = roundLine;
     root.append(roundLine);
 
@@ -548,24 +563,27 @@ export class StarBarcodeGame extends MiniGameScene {
     for (const nm of RULER_NM) {
       const t = this.label(
         String(nm),
-        `left:${pct(xOf(nm), WIDTH)};top:${pct(STAR_Y + STAR_H + 8, HEIGHT)};transform:translateX(-50%);`,
+        // Crowded, 700 ends at its tick, clear of the round line beside the star.
+        `left:${pct(xOf(nm), WIDTH)};top:${pct(STAR_Y + STAR_H + 8, HEIGHT)};transform:translateX(${nm === 700 ? shrinks('-50%', '-100%') : '-50%'});`,
         capped(0.85, '--barcode-ruler-cap'),
       );
       ruler.append(t);
     }
     const nameSize = capped(0.85, '--barcode-name-cap');
+    const unitLeft = `max(${pct(X0, WIDTH)}, 4rem)`;
     ruler.append(
       this.label(
         'nanometres (nm)',
         // At least 4rem in, clear of Hint and Keep going, top left in small windows (T-1864).
-        `left:max(${pct(X0, WIDTH)}, 4rem);top:${pct(STAR_Y - 28, HEIGHT)};`,
+        // Crowded, it ends left of the ruler numbers, under the star's label.
+        `left:${shrinks(unitLeft, pct(X0 - 10, WIDTH))};top:${grows(pct(STAR_Y - 28, HEIGHT), pct(STAR_Y + 76, HEIGHT))};transform:translateX(${shrinks('0%', '-100%')});`,
         nameSize,
       ),
     );
     ruler.append(
       this.label(
         'The mystery star',
-        `left:0;width:${pct(X0 - 10, WIDTH)};top:${pct(STAR_Y + 18, HEIGHT)};text-align:right;`,
+        `left:0;width:${pct(X0 - 10, WIDTH)};top:${grows(pct(STAR_Y + 18, HEIGHT), pct(STAR_Y + 54, HEIGHT))};text-align:right;`,
         nameSize,
       ),
     );
