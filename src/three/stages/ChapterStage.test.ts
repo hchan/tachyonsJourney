@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { CHAPTERS } from '../../story/chapters';
 import { beatArt, type ChapterArt, type StagedArt } from '../../story/types';
+import { PROP_LOOKS } from '../assets/propLooks';
 import type { GltfLike, GltfSource } from '../assets/GltfAssets';
 import { SPEAK_SCALE, sharedCastGeometryRefs } from '../cast/CastOrb';
 import { BOB_AMPLITUDE, CAST_IDS } from '../cast/castLooks';
@@ -692,6 +693,71 @@ describe('ChapterStage framing at 1280x720', () => {
       expect(rect.bottom).toBeGreaterThan(castBottom - 60);
       expect(rect.bottom).toBeLessThanOrEqual(DIALOGUE_TOP);
     });
+  });
+
+  /**
+   * Screen width of the widest single piece of `color` in a slot: triangles that share a corner
+   * belong to the same piece.
+   */
+  function widestPiece(stage: ChapterStage, slot: number, color: number): number {
+    const want = new THREE.Color(color);
+    const parent = new Map<string, string>();
+    const find = (k: string): string => {
+      const up = parent.get(k) ?? k;
+      if (up === k) return k;
+      const top = find(up);
+      parent.set(k, top);
+      return top;
+    };
+    const screenX = new Map<string, number>();
+    stage.slots[slot]!.root.traverse((o) => {
+      const mesh = o as THREE.Mesh;
+      if (!mesh.isMesh) return;
+      const position = mesh.geometry.getAttribute('position');
+      const colors = mesh.geometry.getAttribute('color');
+      const index = mesh.geometry.getIndex()!;
+      for (let f = 0; f < index.count; f += 3) {
+        const corners = [0, 1, 2].map((n) => index.getX(f + n));
+        if (Math.abs(colors.getX(corners[0]!) - want.r) > 1e-4) continue;
+        if (Math.abs(colors.getY(corners[0]!) - want.g) > 1e-4) continue;
+        if (Math.abs(colors.getZ(corners[0]!) - want.b) > 1e-4) continue;
+        const keys = corners.map((i) => {
+          const v = new THREE.Vector3().fromBufferAttribute(position, i);
+          const key = v
+            .toArray()
+            .map((n) => n.toFixed(4))
+            .join();
+          screenX.set(key, project(stage, v.applyMatrix4(mesh.matrixWorld)).x);
+          return key;
+        });
+        for (const key of keys.slice(1)) parent.set(find(key), find(keys[0]!));
+      }
+    });
+    const pieces = new Map<string, number[]>();
+    for (const [key, x] of screenX) {
+      const piece = pieces.get(find(key)) ?? [];
+      piece.push(x);
+      pieces.set(find(key), piece);
+    }
+    return Math.max(...[...pieces.values()].map((xs) => Math.max(...xs) - Math.min(...xs)));
+  }
+
+  it("ch08.home: the wooden front door is at least as wide as Molly's body", () => {
+    const art = staged.find(([id]) => id === 'ch08.home')![1];
+    const stage = new ChapterStage(THREE, art);
+    stage.resize(W, H);
+    stage.camera.updateMatrixWorld();
+    stage.scene.updateMatrixWorld(true);
+    const burrow = 1 + art.props.findIndex((p) => p.id === 'burrow');
+    const molly = stage.slots[1 + art.props.length + art.cast.indexOf('molly')]!;
+    const at = molly.root.position;
+    const r = molly.root.children[0]!.scale.x;
+    const body =
+      project(stage, new THREE.Vector3(at.x + r, at.y, 0)).x -
+      project(stage, new THREE.Vector3(at.x - r, at.y, 0)).x;
+    expect(body).toBeGreaterThan(180);
+    expect(widestPiece(stage, burrow, PROP_LOOKS.burrow!.accent)).toBeGreaterThanOrEqual(body);
+    stage.dispose();
   });
 
   // Every prop shape, the two tallest (with a cap) included.
