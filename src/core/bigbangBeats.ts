@@ -17,7 +17,7 @@ export const SCREAM_AT_MS = 10000;
 
 /** Legacy growth: 1.01 per 60 Hz frame, i.e. about x1.82 per second. */
 export const GROWTH_PER_SECOND = 1.01 ** 60;
-/** Legacy start: 0.1 of the screen width, in a square. */
+/** Legacy start: 0.1 of the screen width, taken as the sprite's height. */
 export const SCREAM_START_FRACTION = 0.1;
 /** The set piece ends when the scream is this fraction of the screen height. */
 export const SCREAM_END_FRACTION = 0.9;
@@ -34,9 +34,13 @@ export const FLASH_PEAK_ALPHA = 0.55;
 export const FLASH_FADE_MS = 900;
 /** Reduced motion: no growth or spin, the scream fades in instead. */
 export const REDUCED_FADE_MS = 1200;
-/** Animation frame rate of the scream sprite (full motion only). */
-export const SCREAM_FRAME_MS = 100;
-export const SCREAM_FRAME_COUNT = 12;
+/**
+ * Time each face is held (full motion only). Slow enough that changing faces cannot flash more than
+ * 3 times a second: there are at most 3 changes in any second, 2.5 on average.
+ */
+export const SCREAM_FRAME_MS = 400;
+/** Faces on the sheet (see SPRITESHEETS.tachyonScreaming). */
+export const SCREAM_FRAME_COUNT = 4;
 
 /** Size multiplier m(t) after `sinceScreamMs` of growth, starting at 1.0001 as in the legacy build. */
 export function growthMultiplier(sinceScreamMs: number): number {
@@ -45,7 +49,7 @@ export function growthMultiplier(sinceScreamMs: number): number {
 
 export interface ScreamState {
   readonly visible: boolean;
-  /** Side of the square sprite in px. */
+  /** Height of the sprite in px, its longer side. The width follows the frame's shape. */
   readonly size: number;
   readonly rotationDeg: number;
   readonly alpha: number;

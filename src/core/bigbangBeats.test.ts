@@ -72,6 +72,29 @@ describe('reduced motion', () => {
   });
 });
 
+describe('changing faces (T-2061)', () => {
+  it('changes face at most 3 times in any second, so nothing flashes faster', () => {
+    const changes: number[] = [];
+    let last = screamState(10000, W, H, false).frame;
+    for (let t = 10000; t <= 20000; t++) {
+      const { frame } = screamState(t, W, H, false);
+      if (frame !== last) changes.push(t);
+      last = frame;
+    }
+    expect(changes.length).toBeGreaterThan(0);
+    for (const at of changes)
+      expect(changes.filter((c) => c >= at && c < at + 1000).length).toBeLessThanOrEqual(3);
+  });
+  it('shows every face before the growth ends', () => {
+    const seen = new Set<number>();
+    for (let t = 10000; t < finishTimeMs(W, H); t += 16) seen.add(screamState(t, W, H, false).frame);
+    expect([...seen].sort()).toEqual([0, 1, 2, 3]);
+  });
+  it('holds one face in reduced motion', () => {
+    for (let t = 10000; t <= 20000; t += 16) expect(screamState(t, W, H, true).frame).toBe(0);
+  });
+});
+
 describe('flash safety', () => {
   it('never allows more than 3 flashes in any second', () => {
     const starts: number[] = [];

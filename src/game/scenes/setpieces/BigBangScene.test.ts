@@ -13,10 +13,17 @@ vi.mock('phaser', () => ({
 const uiRoot = vi.hoisted(() => ({ el: undefined as unknown }));
 vi.mock('../../ui/uiRoot', () => ({ uiRootFor: () => ({ el: uiRoot.el }) }));
 
-const { END_FADE_MS, END_FADE_REDUCED_MS, endFadeMs, BigBangScene, CAPTION_SHADE } =
-  await import('./BigBangScene');
-const { FLASH_COLOUR, FLASH_PEAK_ALPHA, isSaturatedRed } =
+const {
+  END_FADE_MS,
+  END_FADE_REDUCED_MS,
+  endFadeMs,
+  BigBangScene,
+  CAPTION_SHADE,
+  SHADE_FADE_MS,
+} = await import('./BigBangScene');
+const { FLASH_COLOUR, FLASH_PEAK_ALPHA, SCREAM_AT_MS, isSaturatedRed } =
   await import('../../../core/bigbangBeats');
+const { SPRITESHEETS } = await import('../../assets');
 
 describe('BigBangScene end fade', () => {
   it('fades for at least 300 ms, longer when motion is allowed', () => {
@@ -517,20 +524,36 @@ describe('BigBangScene young universe (T-2043)', () => {
     h: number;
     tint: number;
     alpha: number;
+    frame: number;
+    visible: boolean;
     live: boolean;
     [method: string]: unknown;
   }
 
   function fakeImage(x: number, y: number, key: string): FakeImage {
-    const img: FakeImage = { key, x, y, w: 0, h: 0, tint: 0xffffff, alpha: 1, live: true };
+    const img: FakeImage = {
+      key,
+      x,
+      y,
+      w: 0,
+      h: 0,
+      tint: 0xffffff,
+      alpha: 1,
+      frame: 0,
+      visible: false,
+      live: true,
+    };
     const set = (f: (...a: number[]) => void) => (...a: number[]) => {
       f(...a);
       return img;
     };
     img['setDepth'] = set(() => {});
-    img['setVisible'] = set(() => {});
+    img['setVisible'] = (v: boolean) => {
+      img.visible = v;
+      return img;
+    };
     img['setAngle'] = set(() => {});
-    img['setFrame'] = set(() => {});
+    img['setFrame'] = set((f) => (img.frame = f!));
     img['setAlpha'] = set((a) => (img.alpha = a!));
     img['setDisplaySize'] = set((w, h) => {
       img.w = w!;
@@ -692,9 +715,60 @@ describe('BigBangScene young universe (T-2043)', () => {
     vi.unstubAllGlobals();
   });
 
-  it('keeps the shade behind the caption to the end, when Tachyon is behind it too', () => {
+  it('keeps the shade behind the caption until it fades, and drops it before Tachyon appears', () => {
+    for (const reduced of [false, true]) {
+      const t = build(reduced);
+      let last = Infinity;
+      t.runTo(12600, (at) => {
+        const shade = t.caption().style.backgroundImage!;
+        const [scream] = t.of('tachyonScreaming');
+        if (at <= SCREAM_AT_MS - SHADE_FADE_MS) expect(shade).toBe(CAPTION_SHADE);
+        if (at >= SCREAM_AT_MS) {
+          expect(shade).toBe('none');
+          expect(scream!.visible).toBe(true);
+          return;
+        }
+        expect(scream!.visible).toBe(false);
+        // It only fades: never darker again.
+        const alpha = Number(/rgba\(8,6,20,([\d.]+)\) 65%/.exec(shade)![1]);
+        expect(alpha).toBeLessThanOrEqual(last);
+        last = alpha;
+      });
+      expect(last).toBeLessThan(0.1);
+      t.shutdown();
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('shows each face in its own shape, changing at most 3 times a second', () => {
+    const { frameWidth, frameHeight, frames } = SPRITESHEETS.tachyonScreaming;
     const t = build();
-    t.runTo(12600, () => expect(t.caption().style.backgroundImage).toBe(CAPTION_SHADE));
+    const changes: number[] = [];
+    const seen = new Set<number>();
+    let last = 0;
+    t.runTo(12600, (at) => {
+      const [scream] = t.of('tachyonScreaming');
+      if (!scream!.visible) return;
+      expect(scream!.w / scream!.h).toBeCloseTo(frameWidth / frameHeight, 6);
+      expect(scream!.h).toBeLessThanOrEqual(0.9 * 720 + 1e-6);
+      if (scream!.frame !== last) changes.push(at);
+      last = scream!.frame;
+      seen.add(scream!.frame);
+    });
+    expect(seen.size).toBe(frames);
+    for (const at of changes)
+      expect(changes.filter((c) => c >= at && c < at + 1000).length).toBeLessThanOrEqual(3);
+    t.shutdown();
+    vi.unstubAllGlobals();
+  });
+
+  it('reduced motion: one face, in its own shape', () => {
+    const { frameWidth, frameHeight } = SPRITESHEETS.tachyonScreaming;
+    const t = build(true);
+    t.runTo(11150, () => expect(t.of('tachyonScreaming')[0]!.frame).toBe(0));
+    const [scream] = t.of('tachyonScreaming');
+    expect(scream!.h).toBeCloseTo(0.9 * 720, 6);
+    expect(scream!.w).toBeCloseTo((0.9 * 720 * frameWidth) / frameHeight, 6);
     t.shutdown();
     vi.unstubAllGlobals();
   });
@@ -771,10 +845,36 @@ describe('BigBangScene young universe (T-2043)', () => {
     vi.unstubAllGlobals();
   });
 
+  it('gives every letter a solid dark edge with 4.5:1 or better, whatever is behind it', () => {
+    for (const reduced of [false, true]) {
+      const t = build(reduced);
+      t.runTo(12600, () => {
+        const style = t.caption().style;
+        // Unblurred copies of the letters, shifted all round: together they outline each one.
+        const ring = [
+          ...style['textShadow']!.matchAll(/(-?[\d.]+)em (-?[\d.]+)em 0 (#[0-9a-f]{6})/g),
+        ].map((m) => ({ x: Number(m[1]), y: Number(m[2]), colour: Number.parseInt(m[3]!.slice(1), 16) }));
+        expect(ring.length).toBeGreaterThanOrEqual(16);
+        const angles = ring.map((r) => Math.atan2(r.y, r.x)).sort((a, b) => a - b);
+        angles.push(angles[0]! + 2 * Math.PI);
+        for (let i = 1; i < angles.length; i++)
+          expect(angles[i]! - angles[i - 1]!).toBeLessThan(Math.PI / 8 + 0.05);
+        const text = luminance(channels(Number.parseInt(style['color']!.slice(1), 16)));
+        for (const r of ring) {
+          expect(Math.hypot(r.x, r.y)).toBeGreaterThanOrEqual(0.06);
+          expect((text + 0.05) / (luminance(channels(r.colour)) + 0.05)).toBeGreaterThanOrEqual(4.5);
+        }
+      });
+      t.shutdown();
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('keeps the caption at 4.5:1 or better over anything that can pass behind it', () => {
     const t = build();
     let worst = Infinity;
-    t.runTo(12600, () => {
+    // Up to where the shade starts to go; after that the dark edge round the letters carries it.
+    t.runTo(SCREAM_AT_MS - SHADE_FADE_MS, () => {
       const style = t.caption().style;
       const m =
         /radial-gradient\(([\d.]+)em ([\d.]+)em at 50% 50%, rgba\((\d+),(\d+),(\d+),([\d.]+)\) ([\d.]+)%/.exec(
@@ -786,7 +886,7 @@ describe('BigBangScene young universe (T-2043)', () => {
       const shade = alpha! * Math.min(1, (1 - edge) / (1 - core! / 100));
       const text = luminance(channels(Number.parseInt(style['color']!.slice(1), 16)));
       const sky = [...t.of('bigbang-mottle'), ...t.of('bigbang-puff')].map((i) => i.tint);
-      // White too: the sparks and the whites of Tachyon's eyes pass behind the letters.
+      // White too: the sparks pass behind the letters.
       for (const colour of [0xffffff, t.background.colour, ...sky]) {
         const behind = channels(colour).map((v, i) => v * (1 - shade) + [r!, g!, b!][i]! * shade);
         worst = Math.min(worst, (text + 0.05) / (luminance(behind) + 0.05));

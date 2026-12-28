@@ -4,6 +4,7 @@ import {
   FLASH_COLOUR,
   FLASH_FADE_MS,
   REDUCED_FADE_MS,
+  SCREAM_AT_MS,
   canFlash,
   flashAlpha,
   screamState,
@@ -16,6 +17,7 @@ import { HIT_CSS, uiFont } from '../../../core/uiScale';
 import { displayFontStack } from '../../ui/fonts';
 import { ensureParticleTexture } from '../../ui/particleTexture';
 import { uiRootFor } from '../../ui/uiRoot';
+import { SPRITESHEETS } from '../../assets';
 import { SceneKey } from '../keys';
 import { REDUCED_MOTION_REGISTRY_KEY, readReducedMotion } from '../../reducedMotionRead';
 
@@ -198,12 +200,35 @@ const SPARK_DRIFT = 0.085;
 const SPARK_COUNT = 160;
 const SPARK_TINTS = [0xfff4dc, 0xffd98a, 0xffc0ae, 0xcdbbff, 0xffffff];
 
+/** Time the shade behind the caption takes to go. It ends as Tachyon appears. */
+export const SHADE_FADE_MS = 1000;
+
 /**
- * Dark soft patch behind the caption. It stays to the end and is solid across the whole line, so the
- * yellow text keeps 4.5:1 even over white (a spark, or Tachyon's eyes).
+ * Dark soft patch behind the caption, `ms` after the bang. It is solid across the whole line, so the
+ * yellow text keeps 4.5:1 over a white spark. Gone once Tachyon is on screen: it would dim him.
  */
-export const CAPTION_SHADE =
-  'radial-gradient(10em 1.25em at 50% 50%, rgba(8,6,20,0.72) 65%, rgba(8,6,20,0))';
+export function captionShade(ms: number): string {
+  const level = Math.min(1, (SCREAM_AT_MS - ms) / SHADE_FADE_MS);
+  if (level <= 0) return 'none';
+  const alpha = (0.72 * level).toFixed(3);
+  return `radial-gradient(10em 1.25em at 50% 50%, rgba(8,6,20,${alpha}) 65%, rgba(8,6,20,0))`;
+}
+
+export const CAPTION_SHADE = captionShade(0);
+
+/**
+ * A solid dark edge round every letter (16 shifted copies), then a soft glow. It keeps the text at
+ * 4.5:1 over Tachyon's yellow face and the whites of his eyes, with no patch over him.
+ */
+const CAPTION_EDGE = [
+  ...Array.from({ length: 16 }, (_, i) => {
+    const turn = (i * Math.PI) / 8;
+    const x = (0.08 * Math.cos(turn)).toFixed(3);
+    const y = (0.08 * Math.sin(turn)).toFixed(3);
+    return `${x}em ${y}em 0 #080614`;
+  }),
+  '0 0 0.25em #080614',
+].join(', ');
 
 /**
  * Chapter 1 set piece. Beats come from core/bigbangBeats and are driven by elapsed
@@ -389,13 +414,19 @@ export class BigBangScene extends Phaser.Scene {
       this.flashOverlay.setAlpha(flashAlpha(this.elapsedMs - last, this.reduced));
     }
     this.paintSky();
+    if (this.caption) this.caption.style.backgroundImage = captionShade(this.elapsedMs);
 
     const state = screamState(this.elapsedMs, DESIGN_WIDTH, DESIGN_HEIGHT, this.reduced);
     if (this.scream && state.visible) {
       this.scream
         .setVisible(true)
         .setAlpha(state.alpha)
-        .setDisplaySize(state.size, state.size)
+        // The frame keeps its own shape: `size` is its height.
+        .setDisplaySize(
+          (state.size * SPRITESHEETS.tachyonScreaming.frameWidth) /
+            SPRITESHEETS.tachyonScreaming.frameHeight,
+          state.size,
+        )
         .setAngle(state.rotationDeg)
         .setFrame(state.frame);
     }
@@ -490,7 +521,7 @@ export class BigBangScene extends Phaser.Scene {
       bottom: 'calc(12% - 0.7em)',
       padding: '0.7em 0',
       backgroundImage: CAPTION_SHADE,
-      textShadow: '0 0 0.25em #080614',
+      textShadow: CAPTION_EDGE,
       whiteSpace: 'nowrap',
       textAlign: 'center',
       textTransform: 'uppercase',
