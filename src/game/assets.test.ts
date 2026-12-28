@@ -4,8 +4,6 @@ import { inflateSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 import {
   AUDIO,
-  FONTS,
-  FONT_KEYS,
   IMAGES,
   IMAGE_KEYS,
   SPRITESHEETS,
@@ -96,8 +94,7 @@ describe('asset manifest', () => {
     const expected =
       Object.keys(IMAGES).length +
       Object.keys(SPRITESHEETS).length +
-      Object.keys(AUDIO).length +
-      Object.keys(FONTS).length;
+      Object.keys(AUDIO).length;
     expect(allAssetPaths()).toHaveLength(expected);
   });
 
@@ -111,8 +108,8 @@ describe('asset manifest', () => {
     expect(paths.filter((p, i) => paths.indexOf(p) !== i)).toEqual([]);
   });
 
-  it('asset keys are unique across images, spritesheets, audio and fonts', () => {
-    const keys = [...IMAGE_KEYS, ...SPRITESHEET_KEYS, ...Object.keys(AUDIO), ...FONT_KEYS];
+  it('asset keys are unique across images, spritesheets and audio', () => {
+    const keys = [...IMAGE_KEYS, ...SPRITESHEET_KEYS, ...Object.keys(AUDIO)];
     const dupes = keys.filter((k, i) => keys.indexOf(k) !== i);
     expect(dupes).toEqual([]);
   });
@@ -120,6 +117,5 @@ describe('asset manifest', () => {
   it('key lists match the records', () => {
     expect([...IMAGE_KEYS].sort()).toEqual(Object.keys(IMAGES).sort());
     expect([...SPRITESHEET_KEYS].sort()).toEqual(Object.keys(SPRITESHEETS).sort());
-    expect([...FONT_KEYS].sort()).toEqual(Object.keys(FONTS).sort());
   });
 });
