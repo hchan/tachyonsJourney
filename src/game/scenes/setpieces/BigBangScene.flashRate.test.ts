@@ -41,7 +41,15 @@ function build(reduced: boolean) {
   uiRoot.el = { append: vi.fn() };
   vi.stubGlobal('document', { activeElement: null, createElement: () => fakeEl() });
   const chain: Record<string, unknown> = {};
-  for (const k of ['setDepth', 'setVisible', 'setAlpha', 'setDisplaySize', 'setAngle', 'setFrame'])
+  for (const k of [
+    'setDepth',
+    'setVisible',
+    'setAlpha',
+    'setDisplaySize',
+    'setAngle',
+    'setFrame',
+    'destroy',
+  ])
     chain[k] = () => chain;
   const alphas: number[] = [];
   const cues: Array<{ cue: string; at: number }> = [];

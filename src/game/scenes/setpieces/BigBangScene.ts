@@ -3,6 +3,7 @@ import {
   BIGBANG_BEATS,
   FLASH_COLOUR,
   FLASH_FADE_MS,
+  REDUCED_FADE_MS,
   canFlash,
   flashAlpha,
   screamState,
@@ -37,6 +38,172 @@ export function advanceElapsed(total: number, delta: number): number {
 export function endFadeMs(reduced: boolean): number {
   return reduced ? END_FADE_REDUCED_MS : END_FADE_MS;
 }
+
+/*
+ * The young universe: hot, the same everywhere, then expanding and cooling. A mottled glow
+ * fills the view, soft clumps and sparks move apart from each other (space stretches), and
+ * the colour goes cream, gold, rose, violet, navy. The glow rises once and then only fades.
+ */
+
+/** Time the glow takes to rise. It is the only brightening in the scene. */
+export const GLOW_RISE_MS = 450;
+export const GLOW_RISE_REDUCED_MS = REDUCED_FADE_MS;
+
+/**
+ * Cooling colours as [ms, glowing plasma, the sky between it]. The first row, mixed, is no
+ * brighter than the designed flash, and every later row is darker than the one before.
+ */
+const COOLING: ReadonlyArray<readonly [number, number, number]> = [
+  [900, 0xb48c58, 0x763e2a], // cream over amber
+  [2800, 0xb47a2c, 0x702c28], // gold
+  [4800, 0xa84e66, 0x541a4e], // rose over plum
+  [7000, 0x7a46a6, 0x32165e], // violet
+  [9500, 0x3c3a8c, 0x18184a],
+  [12500, 0x1e2258, 0x0a0d2a], // navy, close to the story's space colour
+];
+
+const rgb = (r: number, g: number, b: number): number =>
+  (Math.round(r) << 16) | (Math.round(g) << 8) | Math.round(b);
+
+const channel = (colour: number, shift: number): number => (colour >> shift) & 255;
+
+function mixColour(a: number, b: number, f: number): number {
+  const mix = (shift: number): number =>
+    channel(a, shift) + (channel(b, shift) - channel(a, shift)) * f;
+  return rgb(mix(16), mix(8), mix(0));
+}
+
+/** Colours at full glow, `ms` after the bang: `light` for the plasma, `deep` for the sky. */
+export function coolingColour(ms: number, part: 'light' | 'deep'): number {
+  const at = part === 'light' ? 1 : 2;
+  let from = COOLING[0]!;
+  for (const to of COOLING) {
+    if (ms <= to[0]) {
+      const span = to[0] - from[0];
+      return mixColour(from[at], to[at], span === 0 ? 0 : Math.max(0, (ms - from[0]) / span));
+    }
+    from = to;
+  }
+  return from[at];
+}
+
+function scaleColour(colour: number, k: number): number {
+  const ch = (shift: number): number => Math.min(255, channel(colour, shift) * k);
+  return rgb(ch(16), ch(8), ch(0));
+}
+
+const smooth = (t: number): number => {
+  const c = Math.min(1, Math.max(0, t));
+  return c * c * (3 - 2 * c);
+};
+
+/** 0 to 1: how much of the glow has arrived. Never falls; the cooling colours do the fading. */
+export function glowLevel(ms: number, calm: boolean): number {
+  return smooth(ms / (calm ? GLOW_RISE_REDUCED_MS : GLOW_RISE_MS));
+}
+
+/** How far apart things have moved, 1 at the bang. Fast at first, then slower. */
+export function expansion(ms: number): number {
+  return Math.sqrt(1 + Math.max(0, ms) / 3200);
+}
+
+/** Repeatable 0 to 1 value for a grid point, so every replay paints the same sky. */
+function hash(x: number, y: number): number {
+  let h = Math.imul(x, 374761393) ^ Math.imul(y, 668265263);
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967295;
+}
+
+function noise(x: number, y: number): number {
+  const xi = Math.floor(x);
+  const yi = Math.floor(y);
+  const fx = smooth(x - xi);
+  const fy = smooth(y - yi);
+  const top = hash(xi, yi) + (hash(xi + 1, yi) - hash(xi, yi)) * fx;
+  const bottom = hash(xi, yi + 1) + (hash(xi + 1, yi + 1) - hash(xi, yi + 1)) * fx;
+  return top + (bottom - top) * fy;
+}
+
+function fractal(x: number, y: number): number {
+  let sum = 0;
+  let amp = 0.5;
+  for (let i = 0, f = 1; i < 5; i++, f *= 2, amp /= 2) sum += amp * noise(x * f, y * f);
+  return sum / 0.96875;
+}
+
+type Rgba = readonly [number, number, number, number];
+
+/** Paint a texture once. False when the texture manager cannot make one (the sky stays plain). */
+function bake(
+  textures: Phaser.Textures.TextureManager,
+  key: string,
+  width: number,
+  height: number,
+  pixel: (x: number, y: number) => Rgba,
+): boolean {
+  if (textures.exists(key)) return true;
+  const texture = textures.createCanvas?.(key, width, height);
+  if (!texture) return false;
+  const picture = texture.context.createImageData(width, height);
+  for (let y = 0, i = 0; y < height; y++) {
+    for (let x = 0; x < width; x++, i += 4) picture.data.set(pixel(x, y), i);
+  }
+  texture.context.putImageData(picture, 0, 0);
+  texture.refresh();
+  return true;
+}
+
+export const MOTTLE_KEY = 'bigbang-mottle';
+export const PUFF_KEY = 'bigbang-puff';
+
+/** Uneven wisps of plasma: white, more or less see-through, tinted by the cooling colour. */
+function mottlePixel(x: number, y: number): Rgba {
+  const u = x / 56;
+  const v = y / 56;
+  const n = fractal(
+    u + 1.3 * fractal(u + 5.2, v + 1.3),
+    v + 1.3 * fractal(u + 8.7, v + 2.8),
+  );
+  return [255, 255, 255, 255 * smooth((n - 0.3) / 0.42)];
+}
+
+const PUFF_SIZE = 128;
+
+/** A soft lumpy clump, clear at the edges. */
+function puffPixel(x: number, y: number): Rgba {
+  const half = PUFF_SIZE / 2;
+  const r = Math.hypot(x + 0.5 - half, y + 0.5 - half) / half;
+  const q = r + (fractal(x / 22, y / 22) - 0.5) * 0.9;
+  const a = Math.max(0, 1 - q) ** 1.5 * smooth((1 - r) / 0.3);
+  return [255, 255, 255, 255 * Math.min(1, a * 1.6)];
+}
+
+// Few and small: together they paint about half a screen, which software drawing can afford.
+const PUFF_COLUMNS = 6;
+const PUFF_ROWS = 4;
+const PUFF_ALPHA = 0.4;
+
+interface Puff {
+  image: Phaser.GameObjects.Image;
+  /** Offset from the middle of the view before any stretching. */
+  dx: number;
+  dy: number;
+  size: number;
+  /** This clump cools this much later than the sky around it. */
+  lagMs: number;
+}
+
+/** Sparks move away from the middle in proportion to their distance from it, per second. */
+const SPARK_DRIFT = 0.085;
+const SPARK_COUNT = 160;
+const SPARK_TINTS = [0xfff4dc, 0xffd98a, 0xffc0ae, 0xcdbbff, 0xffffff];
+
+/**
+ * Dark soft patch behind the caption. It stays to the end and is solid across the whole line, so the
+ * yellow text keeps 4.5:1 even over white (a spark, or Tachyon's eyes).
+ */
+export const CAPTION_SHADE =
+  'radial-gradient(10em 1.25em at 50% 50%, rgba(8,6,20,0.72) 65%, rgba(8,6,20,0))';
 
 /**
  * Chapter 1 set piece. Beats come from core/bigbangBeats and are driven by elapsed
@@ -73,6 +240,10 @@ export class BigBangScene extends Phaser.Scene {
   private flashOverlay?: Phaser.GameObjects.Rectangle;
   private scream?: Phaser.GameObjects.Image;
   private burst?: Phaser.GameObjects.Particles.ParticleEmitter;
+  private mottle?: Phaser.GameObjects.Image;
+  private puffs: Puff[] = [];
+  /** Reduced motion at the start: the glow rises slowly and never moves. */
+  private calm = false;
   private caption?: HTMLElement;
   private skipButton?: HTMLButtonElement;
   /**
@@ -84,6 +255,7 @@ export class BigBangScene extends Phaser.Scene {
     cam: Phaser.Cameras.Scene2D.Camera;
     tweens: Phaser.Tweens.TweenManager;
     time: Phaser.Time.Clock;
+    textures: Phaser.Textures.TextureManager;
   };
 
   constructor() {
@@ -104,23 +276,26 @@ export class BigBangScene extends Phaser.Scene {
     this.beats = timeline(BIGBANG_BEATS);
     this.flashStarts = [];
     this.reduced = this.readReducedMotion();
+    this.calm = this.reduced;
     this.flashOff = false;
 
-    const { width, height } = this.scale;
     this.refs = {
       events: this.game.events,
       cam: this.cameras.main,
       tweens: this.tweens,
       time: this.time,
+      textures: this.textures,
     };
     this.cameras.main.setBackgroundColor(0x000000);
+    this.createSky();
+    // Design coordinates throughout: the camera zooms to them, the game size grows with the screen.
     this.flashOverlay = this.add
-      .rectangle(width / 2, height / 2, width, height, FLASH_COLOUR, 0)
+      .rectangle(DESIGN_WIDTH / 2, DESIGN_HEIGHT / 2, DESIGN_WIDTH, DESIGN_HEIGHT, FLASH_COLOUR, 0)
       .setDepth(10);
     // A missing file (see `missingAssets` in PreloadScene) is skipped quietly: the beats, fade and finish still run.
     if (this.textures.exists('tachyonScreaming')) {
       this.scream = this.add
-        .image(width / 2, height / 2, 'tachyonScreaming', 0)
+        .image(DESIGN_WIDTH / 2, DESIGN_HEIGHT / 2, 'tachyonScreaming', 0)
         .setVisible(false)
         .setAlpha(0);
     }
@@ -133,7 +308,57 @@ export class BigBangScene extends Phaser.Scene {
     reg.on(`changedata-${REDUCED_MOTION_REGISTRY_KEY}`, this.onReducedMotionChanged, this);
   }
 
-  /** A mid-scene change to on clears the flash, stops particles and shortens the fade. Off does nothing. */
+  private createSky(): void {
+    const textures = this.textures;
+    const cx = DESIGN_WIDTH / 2;
+    const cy = DESIGN_HEIGHT / 2;
+    if (bake(textures, MOTTLE_KEY, 512, 288, mottlePixel)) {
+      this.mottle = this.add.image(cx, cy, MOTTLE_KEY).setDepth(-30);
+      this.mottle.setDisplaySize(DESIGN_WIDTH, DESIGN_HEIGHT);
+    }
+    if (bake(textures, PUFF_KEY, PUFF_SIZE, PUFF_SIZE, puffPixel)) {
+      const cellW = DESIGN_WIDTH / PUFF_COLUMNS;
+      const cellH = DESIGN_HEIGHT / PUFF_ROWS;
+      for (let i = 0; i < PUFF_COLUMNS * PUFF_ROWS; i++) {
+        const dx = ((i % PUFF_COLUMNS) + 0.1 + 0.8 * hash(i, 1)) * cellW - cx;
+        const dy = (Math.floor(i / PUFF_COLUMNS) + 0.1 + 0.8 * hash(i, 2)) * cellH - cy;
+        const size = 90 + 140 * hash(i, 3) ** 2;
+        const image = this.add.image(cx + dx, cy + dy, PUFF_KEY).setDepth(-20);
+        image.setDisplaySize(size, size).setAngle(Math.round(360 * hash(i, 4)));
+        // Added light: where clumps overlap they glow.
+        image.blendMode = 'ADD';
+        this.puffs.push({ image, dx, dy, size, lagMs: 300 + 2700 * hash(i, 5) });
+      }
+    }
+    this.paintSky();
+  }
+
+  /** Colour, and unless motion is reduced the stretching, both taken from elapsed time. */
+  private paintSky(): void {
+    const t = this.elapsedMs;
+    const level = glowLevel(t, this.calm);
+    this.cameras.main.setBackgroundColor(scaleColour(coolingColour(t, 'deep'), level));
+    if (this.mottle) this.mottle.tint = scaleColour(coolingColour(t, 'light'), level);
+    const thinning = 1 - 0.4 * Math.min(1, t / 12000);
+    for (const p of this.puffs) {
+      p.image.tint = scaleColour(coolingColour(t - p.lagMs, 'light'), level);
+      p.image.setAlpha(PUFF_ALPHA * thinning * level);
+    }
+    if (this.burst) this.burst.alpha = level;
+    if (this.reduced) return;
+
+    const apart = expansion(t);
+    this.mottle?.setDisplaySize(DESIGN_WIDTH * apart, DESIGN_HEIGHT * apart);
+    for (const p of this.puffs) {
+      p.image.x = DESIGN_WIDTH / 2 + p.dx * apart;
+      p.image.y = DESIGN_HEIGHT / 2 + p.dy * apart;
+      // Clumps grow much less than the gaps between them.
+      const size = p.size * apart ** 0.35;
+      p.image.setDisplaySize(size, size);
+    }
+  }
+
+  /** A mid-scene change to on clears the flash, stops all movement and shortens the fade. Off does nothing. */
   private onReducedMotionChanged(_parent: unknown, value: unknown): void {
     if (value !== true || this.reduced) return;
     this.reduced = true;
@@ -156,6 +381,7 @@ export class BigBangScene extends Phaser.Scene {
       const last = Math.max(-Infinity, ...this.flashStarts);
       this.flashOverlay.setAlpha(flashAlpha(this.elapsedMs - last, this.reduced));
     }
+    this.paintSky();
 
     const state = screamState(this.elapsedMs, DESIGN_WIDTH, DESIGN_HEIGHT, this.reduced);
     if (this.scream && state.visible) {
@@ -184,21 +410,36 @@ export class BigBangScene extends Phaser.Scene {
   private bang(): void {
     if (!this.flashOff && canFlash(this.flashStarts, this.elapsedMs))
       this.flashStarts.push(this.elapsedMs);
-    // Particles are skipped in reduced motion: the soft overlay fade carries the moment.
-    if (!this.reduced) {
+    // Particles are skipped in reduced motion: the still glow carries the moment.
+    if (!this.reduced && !this.burst) {
       this.burst = this.add.particles(
         DESIGN_WIDTH / 2,
         DESIGN_HEIGHT / 2,
         ensureParticleTexture(this),
         {
-          speed: { min: 40, max: 320 },
-          lifespan: 4000,
-          scale: { start: 0.6, end: 0 },
-          alpha: { start: 0.9, end: 0 },
+          // Sparks start all over the view, not at one point, and every gap between them widens.
+          emitZone: {
+            type: 'random',
+            source: {
+              getRandomPoint: (point: { x?: number; y?: number }) => {
+                point.x = (Math.random() - 0.5) * DESIGN_WIDTH;
+                point.y = (Math.random() - 0.5) * DESIGN_HEIGHT;
+              },
+            },
+          },
+          speedX: { onEmit: (spark?: { x: number }) => (spark?.x ?? 0) * SPARK_DRIFT },
+          speedY: { onEmit: (spark?: { y: number }) => (spark?.y ?? 0) * SPARK_DRIFT },
+          lifespan: 14000,
+          scale: { min: 0.15, max: 0.55 },
+          blendMode: 'ADD',
+          alpha: { start: 0.95, end: 0.25 },
+          tint: SPARK_TINTS,
           emitting: false,
         },
       );
-      this.burst.explode(60);
+      this.burst.depth = -10;
+      this.burst.alpha = 0;
+      this.burst.explode(SPARK_COUNT);
     }
   }
 
@@ -238,7 +479,12 @@ export class BigBangScene extends Phaser.Scene {
       position: 'absolute',
       left: '0',
       right: '0',
-      bottom: '12%',
+      // The padding gives the shade room; the text itself stays 12% up.
+      bottom: 'calc(12% - 0.7em)',
+      padding: '0.7em 0',
+      backgroundImage: CAPTION_SHADE,
+      textShadow: '0 0 0.25em #080614',
+      whiteSpace: 'nowrap',
       textAlign: 'center',
       textTransform: 'uppercase',
       color: '#ffe84a',
@@ -297,7 +543,13 @@ export class BigBangScene extends Phaser.Scene {
     this.caption = undefined;
     this.skipButton = undefined;
     this.flashOverlay = undefined;
+    this.scream?.destroy();
     this.scream = undefined;
+    this.mottle?.destroy();
+    this.mottle = undefined;
+    for (const p of this.puffs) p.image.destroy();
+    this.puffs = [];
+    for (const key of [MOTTLE_KEY, PUFF_KEY]) refs?.textures?.remove?.(key);
     refs?.cam?.off(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, this.complete, this);
     refs?.cam?.resetFX?.();
     refs?.tweens?.killAll();

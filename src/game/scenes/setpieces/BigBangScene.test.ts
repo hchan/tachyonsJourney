@@ -11,8 +11,10 @@ vi.mock('phaser', () => ({
 const uiRoot = vi.hoisted(() => ({ el: undefined as unknown }));
 vi.mock('../../ui/uiRoot', () => ({ uiRootFor: () => ({ el: uiRoot.el }) }));
 
-const { END_FADE_MS, END_FADE_REDUCED_MS, endFadeMs, BigBangScene } =
+const { END_FADE_MS, END_FADE_REDUCED_MS, endFadeMs, BigBangScene, CAPTION_SHADE } =
   await import('./BigBangScene');
+const { FLASH_COLOUR, FLASH_PEAK_ALPHA, isSaturatedRed } =
+  await import('../../../core/bigbangBeats');
 
 describe('BigBangScene end fade', () => {
   it('fades for at least 300 ms, longer when motion is allowed', () => {
@@ -77,6 +79,9 @@ describe('BigBangScene teardown (T-0275)', () => {
     chain['setDepth'] = () => chain;
     chain['setVisible'] = () => chain;
     chain['setAlpha'] = () => chain;
+    chain['setDisplaySize'] = () => chain;
+    chain['setAngle'] = () => chain;
+    chain['destroy'] = () => chain;
     const cam = {
       setBackgroundColor: vi.fn(),
       off: vi.fn(),
@@ -135,6 +140,9 @@ describe('BigBangScene teardown (T-0275)', () => {
     chain['setDepth'] = () => chain;
     chain['setVisible'] = () => chain;
     chain['setAlpha'] = () => chain;
+    chain['setDisplaySize'] = () => chain;
+    chain['setAngle'] = () => chain;
+    chain['destroy'] = () => chain;
     const scene = new BigBangScene() as unknown as Record<string, unknown> & {
       init(d: unknown): void;
       create(): void;
@@ -243,6 +251,7 @@ describe('BigBangScene sound cues (T-0154)', () => {
       'setDisplaySize',
       'setAngle',
       'setFrame',
+      'destroy',
     ])
       chain[k] = () => chain;
     const cam = {
@@ -493,6 +502,325 @@ describe('BigBangScene sound cues (T-0154)', () => {
     expect(docState.active).toBe(skip);
     shutdown();
     expect(docState.active).toBeNull();
+    vi.unstubAllGlobals();
+  });
+});
+
+describe('BigBangScene young universe (T-2043)', () => {
+  interface FakeImage {
+    key: string;
+    x: number;
+    y: number;
+    w: number;
+    h: number;
+    tint: number;
+    alpha: number;
+    live: boolean;
+    [method: string]: unknown;
+  }
+
+  function fakeImage(x: number, y: number, key: string): FakeImage {
+    const img: FakeImage = { key, x, y, w: 0, h: 0, tint: 0xffffff, alpha: 1, live: true };
+    const set = (f: (...a: number[]) => void) => (...a: number[]) => {
+      f(...a);
+      return img;
+    };
+    img['setDepth'] = set(() => {});
+    img['setVisible'] = set(() => {});
+    img['setAngle'] = set(() => {});
+    img['setFrame'] = set(() => {});
+    img['setAlpha'] = set((a) => (img.alpha = a!));
+    img['setDisplaySize'] = set((w, h) => {
+      img.w = w!;
+      img.h = h!;
+    });
+    img['destroy'] = () => (img.live = false);
+    return img;
+  }
+
+  interface SparkConfig {
+    emitZone: { source: { getRandomPoint(p: { x?: number; y?: number }): void } };
+    speedX: { onEmit(p: { x: number }): number };
+    speedY: { onEmit(p: { y: number }): number };
+  }
+
+  function build(reduced = false, scale = { width: 1280, height: 720 }) {
+    const root = { append: vi.fn() };
+    uiRoot.el = root;
+    vi.stubGlobal('document', { activeElement: null, createElement: () => fakeEl() });
+    const textures = new Set<string>();
+    const images: FakeImage[] = [];
+    const emitters: Array<{ live: boolean; x: number; y: number; config: SparkConfig }> = [];
+    let flash: FakeImage | undefined;
+    const background = { colour: 0 };
+    const reg = makeRegistry();
+    let shutdown: () => void = () => {};
+    const scene = new BigBangScene() as unknown as {
+      init(d: unknown): void;
+      create(): void;
+      update(t: number, d: number): void;
+    };
+    Object.assign(scene, {
+      scale,
+      cameras: {
+        main: {
+          setBackgroundColor: (c: number) => (background.colour = c),
+          off: vi.fn(),
+          once: vi.fn(),
+          resetFX: vi.fn(),
+          fadeOut: vi.fn(),
+        },
+      },
+      add: {
+        rectangle: (x: number, y: number, w: number, h: number) => {
+          flash = fakeImage(x, y, 'flash');
+          Object.assign(flash, { w, h });
+          return flash;
+        },
+        image: (x: number, y: number, key: string) => {
+          const img = fakeImage(x, y, key);
+          images.push(img);
+          return img;
+        },
+        particles: (x: number, y: number, _key: string, config: SparkConfig) => {
+          const e = { live: true, x, y, config, explode: vi.fn(), stop: vi.fn(), destroy: () => {} };
+          e.destroy = () => void (e.live = false);
+          emitters.push(e);
+          return e;
+        },
+      },
+      textures: {
+        exists: (k: string) => k === 'tachyonScreaming' || textures.has(k),
+        createCanvas: (k: string) => {
+          textures.add(k);
+          return {
+            context: {
+              createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }),
+              putImageData: vi.fn(),
+            },
+            refresh: vi.fn(),
+          };
+        },
+        remove: (k: string) => void textures.delete(k),
+      },
+      make: {
+        graphics: () => ({
+          fillStyle: vi.fn(),
+          fillCircle: vi.fn(),
+          generateTexture: vi.fn(),
+          destroy: vi.fn(),
+        }),
+      },
+      game: { events: { emit: vi.fn() } },
+      tweens: { killAll: vi.fn() },
+      time: { removeAllEvents: vi.fn() },
+      registry: { get: () => reduced, events: reg.events },
+      events: {
+        once: (_e: string, f: () => void, c: unknown) => (shutdown = f.bind(c)),
+        emit: vi.fn(),
+      },
+    });
+    scene.init({});
+    scene.create();
+
+    let now = 0;
+    /** Step the scene to `ms` in frames of 50 ms, calling `each` after every frame. */
+    const runTo = (ms: number, each?: (at: number) => void): void => {
+      while (now < ms) {
+        const step = Math.min(50, ms - now);
+        scene.update(now, step);
+        now += step;
+        each?.(now);
+      }
+    };
+    const of = (key: string) => images.filter((i) => i.key === key);
+    const caption = () => root.append.mock.calls.at(-1)?.[0] as { style: Record<string, string> };
+    return {
+      scene,
+      runTo,
+      of,
+      caption,
+      textures,
+      images,
+      emitters,
+      flash: () => flash!,
+      background,
+      reg,
+      shutdown: () => shutdown(),
+    };
+  }
+
+  const channels = (c: number) => [(c >> 16) & 255, (c >> 8) & 255, c & 255];
+  const luminance = (c: number[]) =>
+    c
+      .map((v) => v / 255)
+      .map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
+      .reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i]!, 0);
+  /** Where the clumps are and how big: everything that would count as movement. */
+  const shape = (t: ReturnType<typeof build>) =>
+    [...t.of('bigbang-mottle'), ...t.of('bigbang-puff')].map((i) => [i.x, i.y, i.w, i.h]);
+
+  it('keeps a lit glow over the whole view from the bang to the end, and only fades it', () => {
+    const t = build();
+    const flash = luminance(channels(FLASH_COLOUR).map((v) => v * FLASH_PEAK_ALPHA));
+    let last = Infinity;
+    t.runTo(12600, (at) => {
+      const [sky] = t.of('bigbang-mottle');
+      expect(sky).toBeDefined();
+      expect(sky!.w).toBeGreaterThanOrEqual(1280);
+      expect(sky!.h).toBeGreaterThanOrEqual(720);
+      if (at < 500) return;
+      const light = channels(sky!.tint);
+      const deep = channels(t.background.colour);
+      const middle = luminance(light.map((v, i) => (v + deep[i]!) / 2));
+      expect(middle).toBeGreaterThan(0.008);
+      expect(middle).toBeLessThanOrEqual(Math.min(last, flash));
+      last = middle;
+    });
+    expect(luminance(channels(t.background.colour))).toBeGreaterThan(0.003);
+    t.shutdown();
+    vi.unstubAllGlobals();
+  });
+
+  it('keeps the shade behind the caption to the end, when Tachyon is behind it too', () => {
+    const t = build();
+    t.runTo(12600, () => expect(t.caption().style.backgroundImage).toBe(CAPTION_SHADE));
+    t.shutdown();
+    vi.unstubAllGlobals();
+  });
+
+  it('never shows a saturated red', () => {
+    const t = build();
+    t.runTo(12600, () => {
+      const colours = [t.background.colour, ...t.images.map((i) => i.tint)];
+      for (const colour of colours.filter((c) => c !== 0xffffff)) {
+        const [r, g, b] = channels(colour) as [number, number, number];
+        const max = Math.max(r, g, b);
+        const saturation = max === 0 ? 0 : (max - Math.min(r, g, b)) / max;
+        const reddish = max === r && (g - b) / (max - Math.min(r, g, b) || 1) < 1 / 3;
+        expect(isSaturatedRed(colour)).toBe(false);
+        if (reddish && saturation > 0.7) expect(max).toBeLessThan(40);
+      }
+    });
+    t.shutdown();
+    vi.unstubAllGlobals();
+  });
+
+  it('moves every clump away from every other, and sparks away all over the view', () => {
+    const t = build();
+    const spots = () => t.of('bigbang-puff').map((i) => [i.x, i.y] as const);
+    const gaps = (p: ReturnType<typeof spots>) =>
+      p.flatMap((a, i) => p.slice(i + 1).map((b) => Math.hypot(a[0] - b[0], a[1] - b[1])));
+    t.runTo(1000);
+    const early = gaps(spots());
+    t.runTo(9000);
+    const late = gaps(spots());
+    expect(early.length).toBeGreaterThan(100);
+    late.forEach((d, i) => expect(d).toBeGreaterThan(early[i]!));
+
+    const { config } = t.emitters[0]!;
+    const starts = Array.from({ length: 200 }, () => {
+      const p: { x?: number; y?: number } = {};
+      config.emitZone.source.getRandomPoint(p);
+      return p as { x: number; y: number };
+    });
+    expect(Math.max(...starts.map((p) => p.x)) - Math.min(...starts.map((p) => p.x))).toBeGreaterThan(
+      1000,
+    );
+    for (const p of starts) {
+      expect(config.speedX.onEmit(p) * p.x).toBeGreaterThanOrEqual(0);
+      expect(config.speedY.onEmit(p) * p.y).toBeGreaterThanOrEqual(0);
+    }
+    t.shutdown();
+    vi.unstubAllGlobals();
+  });
+
+  it('reduced motion: a still glow whose colour fades, and no sparks', () => {
+    const t = build(true);
+    t.runTo(2000);
+    const still = shape(t);
+    const early = t.of('bigbang-mottle')[0]!.tint;
+    expect(still.length).toBeGreaterThan(1);
+    t.runTo(9000);
+    expect(shape(t)).toEqual(still);
+    expect(t.of('bigbang-mottle')[0]!.tint).not.toBe(early);
+    expect(t.emitters).toEqual([]);
+    t.shutdown();
+    vi.unstubAllGlobals();
+  });
+
+  it('reduced motion turned on mid-scene stops the stretching and removes the sparks', () => {
+    const t = build();
+    t.runTo(3000);
+    t.reg.events.emit('changedata-reducedMotion', undefined, true);
+    const still = shape(t);
+    t.runTo(9000);
+    expect(shape(t)).toEqual(still);
+    expect(t.emitters.map((e) => e.live)).toEqual([false]);
+    t.shutdown();
+    vi.unstubAllGlobals();
+  });
+
+  it('keeps the caption at 4.5:1 or better over anything that can pass behind it', () => {
+    const t = build();
+    let worst = Infinity;
+    t.runTo(12600, () => {
+      const style = t.caption().style;
+      const m =
+        /radial-gradient\(([\d.]+)em ([\d.]+)em at 50% 50%, rgba\((\d+),(\d+),(\d+),([\d.]+)\) ([\d.]+)%/.exec(
+          style['backgroundImage']!,
+        )!;
+      const [rx, ry, r, g, b, alpha, core] = m.slice(1).map(Number) as number[];
+      // The letters reach about 4.5em to each side and 0.4em above and below the middle.
+      const edge = Math.hypot(4.5 / rx!, 0.4 / ry!);
+      const shade = alpha! * Math.min(1, (1 - edge) / (1 - core! / 100));
+      const text = luminance(channels(Number.parseInt(style['color']!.slice(1), 16)));
+      const sky = [...t.of('bigbang-mottle'), ...t.of('bigbang-puff')].map((i) => i.tint);
+      // White too: the sparks and the whites of Tachyon's eyes pass behind the letters.
+      for (const colour of [0xffffff, t.background.colour, ...sky]) {
+        const behind = channels(colour).map((v, i) => v * (1 - shade) + [r!, g!, b!][i]! * shade);
+        worst = Math.min(worst, (text + 0.05) / (luminance(behind) + 0.05));
+      }
+    });
+    expect(worst).toBeGreaterThanOrEqual(4.5);
+    t.shutdown();
+    vi.unstubAllGlobals();
+  });
+
+  it('leaving twice leaves no textures, images, emitters or listeners', () => {
+    const t = build();
+    for (let round = 0; round < 2; round++) {
+      if (round > 0) t.scene.create();
+      expect([...t.textures].sort()).toEqual(['bigbang-mottle', 'bigbang-puff']);
+      expect(t.images.filter((i) => i.live).length).toBeGreaterThan(20);
+      t.scene.update(0, 0);
+      t.scene.update(0, 2000);
+      t.shutdown();
+      expect([...t.textures]).toEqual([]);
+      expect(t.images.filter((i) => i.live)).toEqual([]);
+      expect(t.emitters.filter((e) => e.live)).toEqual([]);
+      expect(t.reg.count()).toBe(0);
+    }
+    vi.unstubAllGlobals();
+  });
+
+  it('places everything in the 1280x720 world on a 2560x1440 screen', () => {
+    const plain = build();
+    plain.runTo(2000);
+    const expected = shape(plain);
+    plain.shutdown();
+
+    const t = build(false, { width: 2560, height: 1440 });
+    const flash = t.flash();
+    expect([flash.x, flash.y, flash.w, flash.h]).toEqual([640, 360, 1280, 720]);
+    const [scream] = t.of('tachyonScreaming');
+    expect([scream!.x, scream!.y]).toEqual([640, 360]);
+    const [sky] = t.of('bigbang-mottle');
+    expect([sky!.x, sky!.y, sky!.w, sky!.h]).toEqual([640, 360, 1280, 720]);
+    t.runTo(2000);
+    expect([t.emitters[0]!.x, t.emitters[0]!.y]).toEqual([640, 360]);
+    expect(shape(t)).toEqual(expected);
+    t.shutdown();
     vi.unstubAllGlobals();
   });
 });
