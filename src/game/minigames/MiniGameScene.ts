@@ -307,7 +307,35 @@ export abstract class MiniGameScene extends Phaser.Scene {
       proto.focus = real;
     }
     // A win inside build() already has Keep going waiting for the focus: it stays first.
-    if (wanted && !this.dialogWatch) this.focusAfterDialogs(wanted);
+    if (!wanted || this.dialogWatch) return;
+    const take = wanted;
+    this.focusAfterDialogs(() => {
+      this.dropHeldEnter();
+      take();
+    });
+  }
+
+  /**
+   * An Enter held on the button that closed the dialog repeats onto the control that gets the focus,
+   * and would press it: drop the repeats until the key is let go or another goes down.
+   */
+  private dropHeldEnter(): void {
+    // Unit tests may run without a full DOM; every browser has this.
+    if (typeof document.addEventListener !== 'function') return;
+    const stop = (): void => {
+      document.removeEventListener('keydown', down, true);
+      document.removeEventListener('keyup', up, true);
+    };
+    const down = (e: KeyboardEvent): void => {
+      if (e.key === 'Enter' && e.repeat) e.preventDefault();
+      else stop();
+    };
+    const up = (e: KeyboardEvent): void => {
+      if (e.key === 'Enter') stop();
+    };
+    document.addEventListener('keydown', down, true);
+    document.addEventListener('keyup', up, true);
+    this.cleanups.push(stop);
   }
 
   /** Calls onHighContrastChange when the page's high-contrast attribute changes value. */

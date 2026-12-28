@@ -1674,3 +1674,270 @@ describe('created behind an open dialog (T-2036)', () => {
     expect(t.watching.size).toBe(0);
   });
 });
+
+describe('a game that loads behind the real Menu (T-2041)', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  type Key = { key: string; repeat: boolean; defaultPrevented: boolean; preventDefault(): void };
+  type Listener = (e: Key) => void;
+
+  /** A small page: the real PauseMenu over a game built by the real MiniGameScene. */
+  function boot() {
+    const watching = new Set<() => void>();
+    const docListeners: { type: string; fn: Listener; capture: boolean }[] = [];
+    class El {
+      type = '';
+      textContent = '';
+      hidden = false;
+      tabIndex = 0;
+      parent: El | null = null;
+      children: El[] = [];
+      attrs: Record<string, string> = {};
+      style: Record<string, string> = {};
+      listeners: Record<string, Listener[]> = {};
+      constructor(readonly tag: string) {}
+      setAttribute(k: string, v: string): void {
+        this.attrs[k] = v;
+      }
+      removeAttribute(k: string): void {
+        delete this.attrs[k];
+      }
+      appendChild(c: El): El {
+        c.parent = this;
+        this.children.push(c);
+        return c;
+      }
+      contains(n: unknown): boolean {
+        return n === this || this.children.some((c) => c.contains(n));
+      }
+      get isConnected(): boolean {
+        return body.contains(this);
+      }
+      remove(): void {
+        if (!this.parent) return;
+        // As a browser: focus inside a removed node falls to the body, observers hear it later.
+        if (this.contains(doc.activeElement)) doc.activeElement = body;
+        this.parent.children.splice(this.parent.children.indexOf(this), 1);
+        this.parent = null;
+        queueMicrotask(() => [...watching].forEach((f) => f()));
+      }
+      addEventListener(type: string, fn: Listener): void {
+        (this.listeners[type] ??= []).push(fn);
+      }
+      removeEventListener(type: string, fn: Listener): void {
+        this.listeners[type] = (this.listeners[type] ?? []).filter((f) => f !== fn);
+      }
+      focus(): void {
+        doc.activeElement = this;
+      }
+      click(): void {
+        for (const fn of this.listeners['click'] ?? []) fn({} as Key);
+      }
+      all(): El[] {
+        return [this, ...this.children.flatMap((c) => c.all())];
+      }
+    }
+    const body = new El('body');
+    const doc = {
+      body,
+      activeElement: body as El,
+      createElement: (tag: string) => new El(tag),
+      querySelector: (s: string) =>
+        (s === '[aria-modal="true"]' && body.all().find((n) => n.attrs['aria-modal'] === 'true')) ||
+        null,
+      addEventListener(type: string, fn: Listener, capture?: boolean): void {
+        docListeners.push({ type, fn, capture: capture === true });
+      },
+      removeEventListener(type: string, fn: Listener, capture?: boolean): void {
+        const at = docListeners.findIndex(
+          (l) => l.type === type && l.fn === fn && l.capture === (capture === true),
+        );
+        if (at >= 0) docListeners.splice(at, 1);
+      },
+    };
+    class Observer {
+      constructor(private readonly fire: () => void) {}
+      observe(): void {
+        watching.add(this.fire);
+      }
+      disconnect(): void {
+        watching.delete(this.fire);
+      }
+    }
+    vi.stubGlobal('document', doc);
+    vi.stubGlobal('window', {});
+    vi.stubGlobal('HTMLElement', El);
+    vi.stubGlobal('MutationObserver', Observer);
+
+    const button = (label: string): El => body.all().find((n) => n.textContent === label)!;
+    let presses = 0;
+    let shutdown: (() => void) | undefined;
+    class Probe extends (MiniGameScene as unknown as new () => object) {
+      build(): void {
+        const control = new El('button');
+        control.textContent = 'Play';
+        control.addEventListener('click', () => (presses += 1));
+        body.appendChild(control);
+        control.focus();
+      }
+      resetAttempt(): void {}
+    }
+    const scene = Object.assign(new Probe(), {
+      game: { events: { emit: () => {} }, canvas: {}, scale: {} },
+      events: {
+        once: (e: string, f: () => void) => {
+          if (e === 'shutdown') shutdown = f;
+        },
+        off: () => {},
+        emit: () => {},
+      },
+      registry: { get: () => undefined, events: { on() {}, off() {} } },
+      time: { removeAllEvents: () => {} },
+      tweens: { killAll: () => {} },
+      mountOverlay: (node: El): El => node,
+    }) as unknown as { init(d: unknown): void; create(): void };
+
+    const title = new El('button');
+    title.textContent = 'New game';
+    const menu = mountPauseMenu(doc as unknown as Document, body as unknown as HTMLElement, {
+      onPause: () => {},
+      onResume: () => {},
+      // As shell.ts: Settings lies over the inert Menu, and closing it closes the Menu too.
+      onOpenSettings: () => {
+        menu.setInert(true);
+        const panel = body.appendChild(new El('div'));
+        panel.setAttribute('aria-modal', 'true');
+        const done = panel.appendChild(new El('button'));
+        done.textContent = 'Done';
+        done.addEventListener('click', () => {
+          panel.remove();
+          menu.setInert(false);
+          menu.close({ resume: true });
+        });
+        done.focus();
+      },
+      onOpenFactBook: () => {},
+      onExitToTitle: () => {
+        shutdown?.();
+        body.appendChild(title);
+        title.focus();
+      },
+    });
+
+    const key = (type: 'keydown' | 'keyup', name: string, repeat = false): void => {
+      const target = doc.activeElement;
+      const e: Key = {
+        key: name,
+        repeat,
+        defaultPrevented: false,
+        preventDefault: () => (e.defaultPrevented = true),
+      };
+      const on = (capture: boolean): void => {
+        for (const l of [...docListeners]) if (l.type === type && l.capture === capture) l.fn(e);
+      };
+      on(true);
+      for (const fn of target.listeners[type] ?? []) fn(e);
+      on(false);
+      if (type === 'keydown' && name === 'Enter' && !e.defaultPrevented && target.tag === 'button')
+        target.click();
+    };
+    return {
+      button,
+      key,
+      /** The Menu is opened while the game's code is still on its way; then the game starts. */
+      startBehindMenu(): void {
+        button('Menu').focus();
+        button('Menu').click();
+        scene.init({ init, onFinish: () => {} });
+        scene.create();
+      },
+      shutdown: (): void => shutdown?.(),
+      /** Lets the observers run. */
+      settle: (): Promise<void> => Promise.resolve(),
+      focused: (): string => doc.activeElement.textContent,
+      presses: (): number => presses,
+      watchers: (): number => watching.size,
+      keyListeners: (): number => docListeners.length,
+    };
+  }
+
+  const CLOSE = {
+    Escape: (t: ReturnType<typeof boot>) => t.key('keydown', 'Escape'),
+    Resume: (t: ReturnType<typeof boot>) => t.button('Resume').click(),
+    'Settings, then Done': (t: ReturnType<typeof boot>) => {
+      t.button('Settings').click();
+      t.button('Done').click();
+    },
+  };
+
+  it.each(Object.keys(CLOSE) as (keyof typeof CLOSE)[])(
+    'keeps the focus in the Menu, then gives it to the game’s control after %s',
+    async (how) => {
+      const t = boot();
+      t.startBehindMenu();
+      await t.settle();
+      expect(t.focused()).toBe('Resume');
+      CLOSE[how](t);
+      await t.settle();
+      expect(t.focused()).toBe('Play');
+      expect(t.watchers()).toBe(0);
+      expect(t.presses()).toBe(0);
+      // The first press afterwards is the player's own.
+      t.key('keydown', 'Enter');
+      expect(t.presses()).toBe(1);
+    },
+  );
+
+  it('leaves the title its focus after Exit to title, with no watcher or listener left', async () => {
+    const t = boot();
+    const before = t.keyListeners();
+    t.startBehindMenu();
+    t.button('Exit to title').click();
+    await t.settle();
+    t.button('Yes, go back').click();
+    await t.settle();
+    expect(t.focused()).toBe('New game');
+    expect(t.watchers()).toBe(0);
+    expect(t.keyListeners()).toBe(before);
+  });
+
+  it.each([
+    ['Resume', (t: ReturnType<typeof boot>) => t.button('Resume').focus()],
+    [
+      'Done',
+      (t: ReturnType<typeof boot>) => {
+        t.button('Settings').click();
+        t.button('Done').focus();
+      },
+    ],
+  ])('an Enter held on %s does not press the game’s control', async (_name, reach) => {
+    const t = boot();
+    t.startBehindMenu();
+    // The scene's own listeners are in; the guard comes only when the dialog has gone.
+    const before = t.keyListeners();
+    reach(t);
+    t.key('keydown', 'Enter');
+    await t.settle();
+    expect(t.focused()).toBe('Play');
+    for (let i = 0; i < 3; i += 1) t.key('keydown', 'Enter', true);
+    expect(t.presses()).toBe(0);
+    t.key('keyup', 'Enter');
+    expect(t.keyListeners()).toBe(before);
+    // Let go and pressed again, the key works as always, held or not.
+    t.key('keydown', 'Enter');
+    t.key('keydown', 'Enter', true);
+    expect(t.presses()).toBe(2);
+  });
+
+  it('takes the held-key guard away with the scene', async () => {
+    const t = boot();
+    const before = t.keyListeners();
+    t.startBehindMenu();
+    t.button('Resume').click();
+    await t.settle();
+    t.shutdown();
+    expect(t.keyListeners()).toBe(before);
+  });
+});

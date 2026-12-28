@@ -172,6 +172,39 @@ describe('DodgeGame restart', () => {
   });
 });
 
+describe('DodgeGame textures', () => {
+  it.each(['ch01.game', 'ch11.game'])('%s leaves none over after two restarts', (id) => {
+    h = createSceneHarness(DodgeGame, { init: { ...init, spec: { ...spec, id } } });
+    const live = new Set<string>();
+    const scene = h.scene as unknown as { textures: unknown; add: { graphics(): unknown } };
+    scene.textures = {
+      exists: (k: string) => live.has(k),
+      remove: (k: string) => live.delete(k),
+    };
+    scene.add.graphics = () => {
+      const g: unknown = new Proxy(() => g, {
+        get: (_t, m) =>
+          m === 'then'
+            ? undefined
+            : m === 'generateTexture'
+              ? (k: string) => (live.add(k), g)
+              : () => g,
+      });
+      return g;
+    };
+    const made: number[] = [];
+    for (let run = 0; run < 3; run += 1) {
+      h.create();
+      made.push(live.size);
+      h.update(16);
+      h.shutdown();
+      expect([...live]).toEqual([]);
+    }
+    expect(made[0]).toBeGreaterThan(0);
+    expect(made).toEqual([made[0], made[0], made[0]]);
+  });
+});
+
 describe('DodgeGame colour-only cues (docs/ACCESSIBILITY.md Gap 4)', () => {
   type P = { gfx: unknown; msg: { textContent: string } };
   function recorder(): { gfx: unknown; calls: { m: string; a: unknown[] }[] } {
@@ -1366,6 +1399,18 @@ describe('DodgeGame art (T-2048)', () => {
     vi.mocked(drawCastGlyph).mockClear();
     return { s, calls, images };
   }
+
+  // Behind the Menu the scene is paused before any update: what build() left is what shows.
+  it.each(['ch01.game', 'ch11.game'])('%s places both halos before the first update', (id) => {
+    const { s, images } = start(id);
+    const leader = leaderPos(0, false);
+    // The halos are baked last: the leader's, then the player's.
+    expect(images.slice(-2).map((art) => art.at)).toEqual([
+      [leader.x, leader.y],
+      [s.player.x, s.player.y],
+    ]);
+    h.shutdown();
+  });
 
   it.each(['ch01.game', 'ch11.game'])(
     '%s draws the progress bar low down, away from the sound caption',

@@ -432,6 +432,8 @@ export class DodgeGame extends MiniGameScene {
     this.bindInput();
     this.resetAttempt();
     this.watchSize();
+    // Behind the Menu the scene is paused before its first update: place everything now.
+    this.draw(0);
   }
 
   private buildScenery(): void {
