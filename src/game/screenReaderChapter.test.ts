@@ -21,7 +21,10 @@ vi.mock('phaser', async () => phaserMock());
 
 const hoisted = vi.hoisted(() => ({ root: undefined as unknown }));
 vi.mock('./ui/uiRoot', () => ({ uiRootFor: () => ({ el: hoisted.root }) }));
-vi.mock('./scenes/storyStage', () => ({ mountStoryStage: async () => undefined }));
+vi.mock('./scenes/storyStage', () => ({
+  mountStoryStage: async () => undefined,
+  watchClearBand: () => () => undefined,
+}));
 
 class KNode extends FakeNode {
   dataset: Record<string, string> = {};

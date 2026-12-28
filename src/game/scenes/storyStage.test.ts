@@ -38,8 +38,14 @@ vi.mock('../../three/stages/ChapterStage', () => ({
   },
 }));
 
-const { mountStoryStage, watchContextLoss, starFallbackFade, CONTEXT_LOSS_FALLBACK_MS } =
-  await import('./storyStage');
+const {
+  mountStoryStage,
+  measureClearBand,
+  watchClearBand,
+  watchContextLoss,
+  starFallbackFade,
+  CONTEXT_LOSS_FALLBACK_MS,
+} = await import('./storyStage');
 import type { ThreeHost } from '../../three/ThreeHost';
 
 const art: ChapterArt = {
@@ -194,6 +200,139 @@ describe('mountStoryStage', () => {
       expect(events.listenerCount()).toBe(0);
     }
     expect(built()).toHaveLength(2);
+  });
+});
+
+/**
+ * A picture-sized layer with a bottom-aligned dialogue box: 60px for the name and padding, and 20px
+ * for every row of `perRow` characters. The sound caption's strip is 36px.
+ */
+function boxLayer() {
+  const layout = { height: 720, perRow: 40, hidden: false };
+  const inLayer = new Set<object>();
+  const observers: FakeObserver[] = [];
+  class FakeObserver {
+    readonly seen: unknown[] = [];
+    disconnected = false;
+    constructor(readonly fire: () => void) {
+      observers.push(this);
+    }
+    observe(node: unknown): void {
+      this.seen.push(node);
+    }
+    disconnect(): void {
+      this.disconnected = true;
+    }
+  }
+  const view: { ResizeObserver: typeof FakeObserver | undefined } = {
+    ResizeObserver: FakeObserver,
+  };
+  const root = {
+    get clientHeight() {
+      return layout.height;
+    },
+    append: (node: object) => void inLayer.add(node),
+  };
+  function makeBox(): Record<string, unknown> {
+    const parts = {
+      '.dialogue-box__speaker': { textContent: '', style: {} },
+      '.dialogue-box__text': { textContent: '', style: {} },
+    };
+    const box: Record<string, unknown> = {
+      style: {},
+      setAttribute: () => undefined,
+      querySelector: (selector: keyof typeof parts) => parts[selector],
+      cloneNode: makeBox,
+      remove: () => void inLayer.delete(box),
+      ownerDocument: {
+        defaultView: view,
+        createElement: () => {
+          const caption = { style: {}, offsetHeight: 36, remove: () => inLayer.delete(caption) };
+          return caption;
+        },
+      },
+    };
+    Object.defineProperties(box, {
+      offsetParent: { get: () => (layout.hidden ? null : root) },
+      offsetTop: {
+        get: () => {
+          const rows = Math.ceil(parts['.dialogue-box__text'].textContent.length / layout.perRow);
+          return layout.height - 60 - rows * 20;
+        },
+      },
+    });
+    return box;
+  }
+  return {
+    layout,
+    inLayer,
+    observers,
+    view,
+    root: root as unknown as HTMLElement,
+    box: makeBox() as unknown as HTMLElement,
+  };
+}
+
+const spoken = [
+  { id: 'b.1', speaker: 'narrator', text: 'x'.repeat(30) },
+  { id: 'b.2', speaker: 'Tachyon', text: 'x'.repeat(110) },
+  { id: 'b.3', speaker: 'Tera', text: 'x' },
+];
+
+describe('measureClearBand', () => {
+  it('leaves free what the caption and the tallest line of the beat do not cover', () => {
+    const { box, root, inLayer } = boxLayer();
+    expect(measureClearBand(box, root, spoken)).toEqual({
+      top: 36 / 720,
+      bottom: (720 - 60 - 3 * 20) / 720,
+    });
+    expect(inLayer.size).toBe(0);
+  });
+
+  it('has nothing to say while the box is hidden or the layer has no size', () => {
+    const hidden = boxLayer();
+    hidden.layout.hidden = true;
+    expect(measureClearBand(hidden.box, hidden.root, spoken)).toBeNull();
+    const empty = boxLayer();
+    empty.layout.height = 0;
+    expect(measureClearBand(empty.box, empty.root, spoken)).toBeNull();
+  });
+});
+
+describe('watchClearBand', () => {
+  it('measures at once and again only when the free part changes, until it is told to stop', () => {
+    const { box, root, layout, inLayer, observers } = boxLayer();
+    const apply = vi.fn();
+    const stop = watchClearBand(box, root, spoken, apply);
+    expect(apply.mock.calls).toEqual([[{ top: 0.05, bottom: 600 / 720 }]]);
+    expect(observers).toHaveLength(1);
+    expect(observers[0]!.seen).toEqual([box, root]);
+    // Another line of the same beat changes the box, not what is left free.
+    observers[0]!.fire();
+    expect(apply).toHaveBeenCalledOnce();
+    // Larger text, or a narrower window: fewer characters to a row.
+    layout.perRow = 20;
+    observers[0]!.fire();
+    expect(apply).toHaveBeenLastCalledWith({ top: 0.05, bottom: 540 / 720 });
+    expect(inLayer.size).toBe(0);
+    expect(observers[0]!.disconnected).toBe(false);
+    stop();
+    expect(observers[0]!.disconnected).toBe(true);
+  });
+
+  it('measures once where nothing can watch for changes', () => {
+    const { box, root, view } = boxLayer();
+    view.ResizeObserver = undefined;
+    const apply = vi.fn();
+    watchClearBand(box, root, spoken, apply)();
+    expect(apply).toHaveBeenCalledOnce();
+  });
+
+  it('does nothing without a box in a page', () => {
+    const apply = vi.fn();
+    watchClearBand(undefined, {} as HTMLElement, spoken, apply)();
+    watchClearBand({} as HTMLElement, {} as HTMLElement, spoken, apply)();
+    expect(apply).not.toHaveBeenCalled();
   });
 });
 
