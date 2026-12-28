@@ -100,6 +100,35 @@ function setup() {
 }
 
 describe('openConfirm', () => {
+  it('takes its overlay and key handler back when opening throws, without answering (T-2101)', () => {
+    const doc = new FakeDoc();
+    const host = doc.createElement('div');
+    const onYes = vi.fn();
+    const onNo = vi.fn();
+    const error = new Error('open failed');
+    let atThrow: number[] = [];
+    const focus = vi.spyOn(FakeEl.prototype, 'focus').mockImplementation(() => {
+      atThrow = [host.kids.length, doc.count()];
+      throw error;
+    });
+    expect(() =>
+      openConfirm(doc as unknown as Document, host as unknown as HTMLElement, {
+        title: 'Sure?',
+        body: 'Really?',
+        yesLabel: 'Yes',
+        noLabel: 'No',
+        onYes,
+        onNo,
+      }),
+    ).toThrow(error);
+    focus.mockRestore();
+    expect(atThrow).toEqual([1, 1]); // the overlay and the key handler were in place
+    expect(host.kids).toHaveLength(0);
+    expect(doc.count()).toBe(0);
+    expect(onYes).not.toHaveBeenCalled();
+    expect(onNo).not.toHaveBeenCalled();
+  });
+
   it('is an alertdialog with focus on No', () => {
     const { root, doc, btn, host } = setup();
     expect(root.attrs.role).toBe('alertdialog');

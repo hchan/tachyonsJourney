@@ -1,7 +1,7 @@
 import { HIT_CSS, uiFont } from '../../core/uiScale';
 import type { StorageLike } from '../../core/save';
-import { openConfirm, type ConfirmHandle } from './ConfirmDialog';
-import { openFeedbackPanel, type FeedbackHandle } from './FeedbackPanel';
+import { openConfirm, type ConfirmHandle, type ConfirmOptions } from './ConfirmDialog';
+import { openFeedbackPanel, type FeedbackHandle, type FeedbackPanelOptions } from './FeedbackPanel';
 
 /** Always-available Menu button plus pause dialog. DOM only: callbacks, no Phaser, no Director. */
 
@@ -197,13 +197,21 @@ export function mountPauseMenu(doc: Document, host: HTMLElement, opts: PauseMenu
     if (resume) opts.onResume();
   };
 
+  // The dialog on top is gone: wake the Menu, then focus. An inert button cannot take the focus.
+  const release = (opener: Focusable | undefined): void => {
+    inert = false;
+    applyInert();
+    if (open) opener?.focus();
+  };
+
   const askFeedback = (): void => {
     const fb = opts.feedback;
     if (feedbackPanel || !fb) return;
     const cur = fb.current();
+    const feedbackButton = buttons[buttons.length - 2];
     inert = true;
     applyInert();
-    feedbackPanel = openFeedbackPanel(doc, host, {
+    const options: FeedbackPanelOptions = {
       store: fb.store,
       chapterId: cur.chapterId,
       stepIndex: cur.stepIndex,
@@ -213,7 +221,13 @@ export function mountPauseMenu(doc: Document, host: HTMLElement, opts: PauseMenu
         inert = false;
         applyInert();
       },
-    });
+    };
+    try {
+      feedbackPanel = openFeedbackPanel(doc, host, options);
+    } catch (error) {
+      console.error('Feedback could not open', error);
+      release(feedbackButton);
+    }
   };
 
   const askExit = (): void => {
@@ -221,7 +235,7 @@ export function mountPauseMenu(doc: Document, host: HTMLElement, opts: PauseMenu
     const exitButton = buttons[buttons.length - 1];
     inert = true;
     applyInert();
-    confirm = openConfirm(doc, host, {
+    const options: ConfirmOptions = {
       title: PAUSE_TEXT.confirmTitle,
       body: PAUSE_TEXT.confirmBody,
       yesLabel: PAUSE_TEXT.yes,
@@ -233,12 +247,16 @@ export function mountPauseMenu(doc: Document, host: HTMLElement, opts: PauseMenu
       },
       onNo: () => {
         confirm = null;
-        inert = false;
-        applyInert();
         // The confirm tried to restore focus while the dialog was still inert; do it again now.
-        if (open) exitButton?.focus();
+        release(exitButton);
       },
-    });
+    };
+    try {
+      confirm = openConfirm(doc, host, options);
+    } catch (error) {
+      console.error('Exit question could not open', error);
+      release(exitButton);
+    }
   };
 
   const typing = (): boolean => {

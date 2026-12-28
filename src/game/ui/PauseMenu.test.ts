@@ -1,5 +1,5 @@
-import { describe, expect, it, vi } from 'vitest';
-import { mountPauseMenu } from './PauseMenu';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { mountPauseMenu, type PauseMenuOptions } from './PauseMenu';
 
 // Minimal fake DOM: vitest runs in node here and jsdom is not a dependency.
 type Fn = (e: unknown) => void;
@@ -79,7 +79,7 @@ class FakeDoc extends FakeEl {
   }
 }
 
-function setup(withRoot = false) {
+function setup(withRoot = false, extra: Partial<PauseMenuOptions> = {}) {
   const doc = new FakeDoc();
   const host = doc.createElement('div');
   const uiRoot = doc.createElement('div');
@@ -88,6 +88,7 @@ function setup(withRoot = false) {
   const h = mountPauseMenu(doc as unknown as Document, host as unknown as HTMLElement, {
     ...opts,
     ...(withRoot ? { buttonHost: uiRoot as unknown as HTMLElement } : {}),
+    ...extra,
   });
   const find = (t: string): FakeEl | undefined => [...host.all(), ...uiRoot.all()].find((e) => e.tag === 'button' && e.own === t);
   const btn = (t: string): FakeEl => {
@@ -640,5 +641,83 @@ describe('mountPauseMenu: an Enter held while the Menu closes', () => {
     h.destroy();
     expect(listeners()).toEqual([0, 0]);
     expect(keys.down('Enter', true).prevented).toBe(false);
+  });
+});
+
+describe('a dialog that throws while it opens (T-2101)', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  const DIALOGS = [
+    { button: 'Feedback', title: /^feedback-title-/ },
+    { button: 'Exit to title', title: /^confirm-title-/ },
+  ];
+  const feedback: NonNullable<PauseMenuOptions['feedback']> = {
+    store: { getItem: () => null, setItem() {}, removeItem() {} },
+    chapterIds: ['a'],
+    current: () => ({ chapterId: 'a', stepIndex: 0 }),
+  };
+
+  /**
+   * Opens the Menu and makes the dialog's own first focus() throw. That is its last step, so its
+   * overlay and its key handler are already in place.
+   */
+  function broken({ button: label, title }: (typeof DIALOGS)[number]) {
+    const s = setup(false, { feedback });
+    s.btn('Menu').dispatch('click');
+    const panel = (): FakeEl | undefined => s.host.all().find((e) => title.test(e.attrs['aria-labelledby'] ?? ''));
+    const pause = s.dialogs()[0] as FakeEl;
+    const error = new Error('open failed');
+    const focus = vi.spyOn(FakeEl.prototype, 'focus').mockImplementation(function (this: FakeEl) {
+      if (panel()?.contains(this)) throw error;
+      // As in a browser, nothing inside an inert dialog takes the focus.
+      if (pause.attrs.inert !== undefined && pause.contains(this)) return;
+      this.doc.activeElement = this;
+    });
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const button = s.btn(label);
+    const listeners = s.doc.count();
+    const nodes = [...s.host.kids];
+    const press = (): void => {
+      s.doc.activeElement = null; // a browser drops the focus from an inert dialog
+      button.dispatch('click');
+    };
+    return { ...s, button, panel, pause, error, focus, log, listeners, nodes, press };
+  }
+
+  it.each(DIALOGS)('$button: the Menu is usable again, and a second press tries again', (d) => {
+    const s = broken(d);
+    s.press();
+    expect(s.log).toHaveBeenCalledTimes(1);
+    expect(s.log).toHaveBeenCalledWith(expect.any(String), s.error);
+    expect(s.pause.attrs.inert).toBeUndefined();
+    expect(s.pause.attrs['aria-hidden']).toBeUndefined();
+    expect(s.doc.activeElement).toBe(s.button);
+    expect(s.host.kids).toEqual(s.nodes);
+    expect(s.doc.count()).toBe(s.listeners);
+
+    s.press();
+    expect(s.log).toHaveBeenCalledTimes(2);
+
+    s.focus.mockRestore();
+    s.press();
+    expect(s.panel()).toBeDefined();
+    expect(s.pause.attrs.inert).toBe('');
+    s.h.destroy();
+    expect(s.doc.count()).toBe(0);
+  });
+
+  it.each(DIALOGS)('$button: Tab and Escape work in the Menu afterwards', (d) => {
+    const s = broken(d);
+    s.press();
+    s.btn('Exit to title').focus();
+    s.doc.dispatch('keydown', { key: 'Tab' });
+    expect(s.doc.activeElement).toBe(s.btn('Resume'));
+    s.doc.dispatch('keydown', { key: 'Tab', shiftKey: true });
+    expect(s.doc.activeElement).toBe(s.btn('Exit to title'));
+    s.doc.dispatch('keydown', { key: 'Escape' });
+    expect(s.h.isOpen()).toBe(false);
+    expect(s.opts.onResume).toHaveBeenCalledTimes(1);
   });
 });
