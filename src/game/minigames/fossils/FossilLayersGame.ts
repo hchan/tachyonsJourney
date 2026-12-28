@@ -1046,20 +1046,23 @@ export class FossilLayersGame extends MiniGameScene {
   }
 
   /**
-   * In a very short window the words and the layers share one scroll, where the focused layer can
-   * leave no room for the hint, or be out of sight itself. The focus then waits on the hint, from
-   * its first line: the arrows scroll it, and Tab, Enter or Space goes on to that layer.
+   * In a very short window the words and the layers share one scroll, where the hint may not be
+   * seen whole with the focused layer, or that layer may be out of sight itself. The focus then
+   * waits on the hint, from its first line: the arrows scroll it, and Tab, Enter or Space goes on
+   * to that layer. Until new words come, Shift+Tab leads back to it.
    */
   private holdHint(): void {
     const { root, status } = this;
     const next = this.layerBtns[0];
     if (!this.oneScroll || !root || !status || !next) return;
     const view = root.getBoundingClientRect();
+    const hint = status.getBoundingClientRect();
     const fits =
-      status.getBoundingClientRect().top >= view.top - 1 &&
+      hint.top >= view.top - 1 &&
+      hint.bottom <= view.bottom + 1 &&
       next.getBoundingClientRect().bottom <= view.bottom + 1;
     if (fits) return;
-    status.setAttribute('tabindex', '-1');
+    status.setAttribute('tabindex', '0');
     // The focus ring is drawn inside the hint; this keeps the words clear of it.
     status.style.padding = '0 5px';
     status.focus();
@@ -1118,11 +1121,15 @@ export class FossilLayersGame extends MiniGameScene {
     this.status.setAttribute('aria-live', 'polite');
     // Inside its edges, or the scroll clips the ring (high contrast sets the offset too).
     this.status.style.cssText += 'outline-offset:-3px!important;';
-    // Focused by script only (holdHint). A held Enter from the last placement must not leave.
+    // Focusable only while held (holdHint). A held Enter from the last placement must not leave.
     this.status.addEventListener('keydown', (e) => {
       if (e.key !== 'Enter' && e.key !== ' ') return;
       e.preventDefault();
       if (!e.repeat) this.focusFirstCard();
+    });
+    // The browser's own focus scroll shows the end of a hint taller than the view.
+    this.status.addEventListener('focus', () => {
+      if (this.root && this.status?.matches?.(':focus-visible')) this.root.scrollTop = 0;
     });
     this.factEl = para('data-fossil-fact', `font-size:${uiFont(1)};`);
     this.factEl.hidden = true;
@@ -1352,6 +1359,10 @@ export class FossilLayersGame extends MiniGameScene {
         if (art) art.style.cssText = two ? TIGHT_ART : ROOMY_ART;
       }
       this.markCard(id, b);
+    }
+    // A held hint is a Tab stop only in the one scroll; elsewhere it just keeps any focus it has.
+    if (this.status?.hasAttribute?.('tabindex')) {
+      this.status.setAttribute('tabindex', one ? '0' : '-1');
     }
     // The painted rock layers would lie behind the text in two columns.
     this.art?.image.setVisible(!two);
