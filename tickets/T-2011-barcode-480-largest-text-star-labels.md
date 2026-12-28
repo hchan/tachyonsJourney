@@ -2,7 +2,7 @@
 id: T-2011
 title: At 480x270 with the largest text, the corner buttons cover the barcode game's star labels
 kind: bug
-status: draft
+status: ready
 chapter: ch04
 parent: T-1933
 priority: low

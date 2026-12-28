@@ -2,7 +2,7 @@
 id: T-2017
 title: The spin pair game's words do not run into each other in a 440x248 window with the largest text
 kind: bug
-status: draft
+status: ready
 chapter: ch01
 parent: none
 priority: low
