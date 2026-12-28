@@ -68,7 +68,11 @@ export function openSettingsPanel(
   root.setAttribute('role', 'dialog');
   root.setAttribute('aria-modal', 'true');
   root.setAttribute('aria-labelledby', 'settings-title');
-  root.style.padding = '1rem';
+  // No bottom padding here: a sticky row stops at it, and options would show underneath. The Done row has it.
+  root.style.padding = '1rem 1rem 0';
+  // Focus scrolls a control clear of the Done row (0.5rem + button + 1rem) and keeps its focus ring in view:
+  // 5px of ring, 1px for rounding.
+  root.style.scrollPadding = `6px 0 calc(1.5rem + ${HIT} + 6px)`;
   root.style.background = '#1b2540'; // opaque, so the sticky Done row hides what scrolls under it
   root.style.color = '#e8eefc';
   // A 390x219 frame cannot hold every row: scroll inside the dialog.
@@ -220,7 +224,9 @@ export function openSettingsPanel(
   bar.style.position = 'sticky';
   bar.style.bottom = '0';
   bar.style.background = 'inherit';
-  bar.style.paddingTop = '0.5rem';
+  // Edge to edge, so a focus ring or control scrolling past cannot peek out beside it either.
+  bar.style.margin = '0 -1rem';
+  bar.style.padding = '0.5rem 1rem 1rem';
   bar.appendChild(done);
   root.appendChild(bar);
 
@@ -289,7 +295,8 @@ export function openSettingsPanel(
     const outside = !active || !items.includes(active as Focusable);
     if (e.shiftKey && (outside || active === first)) {
       e.preventDefault();
-      last.focus();
+      // Done is always in view; a scroll here would only jolt the list behind it.
+      last.focus({ preventScroll: true });
     } else if (!e.shiftKey && (outside || active === last)) {
       e.preventDefault();
       first.focus();
