@@ -173,6 +173,47 @@ export const TITLE_CAPTION_CSS =
   `${TITLE_SECTION}::before{margin-bottom:-${SHORT_WINDOW_GAP}}` +
   `${TITLE_SECTION}::after{margin-top:-${SHORT_WINDOW_GAP}}}`;
 
+/** Above normal text in a short window, and in one too small for the name's two lines. */
+const ABOVE_NORMAL = 'html[data-text-size]:not([data-text-size="normal"]) ';
+const HUGE_OR_MAX = 'html:is([data-text-size="huge"],[data-text-size="max"]) ';
+
+/** Closer rows, a name with no spare line height and flatter buttons, for the text sizes in `at`. */
+const closer = (at: string, padding: string, lineHeight: number): string =>
+  `${at}${TITLE_SECTION}{gap:4px !important}` +
+  `${at}${TITLE_SECTION}::before{margin-bottom:-4px}` +
+  `${at}${TITLE_SECTION}::after{margin-top:-4px}` +
+  `${at}${TITLE_SECTION}>h1{line-height:1}` +
+  `${at}${TITLE_SECTION} [data-title-buttons]>button` +
+  `{padding:${padding} !important;line-height:${lineHeight}}`;
+
+/**
+ * The name and the whole focused button on the screen as the title opens (T-2022). Normal text
+ * fits as it is. At larger text a full-width button in a short window stops short of the edges, so
+ * its focus ring is not cut off at the sides. Huge and largest text also need closer rows there,
+ * and a name that stays on one line, in the plain font too. In a tiny window any larger text takes
+ * the name on one line, sized to the picture (9% of its width) and never under the buttons' text;
+ * and where height is shortest, "Early preview" leaves the column for the bottom left corner, level
+ * with the Privacy link, at huge and largest text.
+ */
+export const TITLE_FIT_CSS =
+  '@media (max-height:450px), (max-width:800px){' +
+  `${ABOVE_NORMAL}${TITLE_SECTION} [data-title-buttons]>button` +
+  '{max-width:calc(100% - 10px) !important}' +
+  `${HUGE_OR_MAX}${TITLE_SECTION}>h1{font-size:min(calc(80px * var(--ui-scale,1)),` +
+  ' calc(var(--stage-w, 100vw) * 0.09)) !important}' +
+  `${closer(HUGE_OR_MAX, '0.25rem 0.8rem', 1.15)}}` +
+  '@media (max-height:330px), (max-width:586px){' +
+  closer(ABOVE_NORMAL, '2px 0.5rem', 1.1) +
+  `${ABOVE_NORMAL}${TITLE_SECTION}>h1{font-size:max(calc(1.65rem * var(--ui-scale,1)),` +
+  ' min(calc(var(--stage-w, 100vw) * 0.09), calc(var(--stage-h, 100vh) * 0.16))) !important}}' +
+  '@media (max-height:330px){' +
+  `${HUGE_OR_MAX}${TITLE_SECTION}>h1+p` +
+  '{position:fixed;left:8px;bottom:8px;min-height:44px;display:flex;align-items:center}' +
+  // Out of the scroll box it would show half hidden behind a panel. Panels mount beside the
+  // title, not in it, so this looks for one anywhere, as index.html does for the Privacy link.
+  `${HUGE_OR_MAX}body:has([aria-modal="true"]:not([hidden],[hidden] *)) ${TITLE_SECTION}>h1+p` +
+  '{visibility:hidden}}';
+
 /** Readable title text is DOM. The heading is scaled by transform from the tween. */
 export function buildTitleDom(doc: Document, handlers: TitleHandlers): TitleDom {
   const root = doc.createElement('section');
@@ -239,6 +280,9 @@ export function buildTitleDom(doc: Document, handlers: TitleHandlers): TitleDom 
   const captionLine = doc.createElement('style');
   captionLine.textContent = TITLE_CAPTION_CSS;
   root.appendChild(captionLine);
+  const fit = doc.createElement('style');
+  fit.textContent = TITLE_FIT_CSS;
+  root.appendChild(fit);
 
   let cleanups: Array<() => void> = [];
   const dom: TitleDom = {
@@ -816,12 +860,12 @@ export function createTitleController(deps: TitleControllerDeps): TitleControlle
   const dom = buildTitleDom(doc, handlers());
   (deps.uiRoot ?? host).appendChild(dom.root);
   // The title opens at its top, so the name shows. In a very small window with large text the
-  // focused button can then be below the edge: Tab scrolls to the next one by itself, and the first
-  // arrow key brings the focused one into view. Only the first: after that the arrows scroll as
-  // usual, also back up to the name.
+  // focused button can still be below the edge: Tab scrolls to the next one by itself, and the first
+  // ArrowDown brings the focused one into view. Only the first: after that the arrows scroll as
+  // usual, also back up to the name. An ArrowUp at the top has nothing above to show.
   (dom.continueButton ?? dom.newButton).focus({ preventScroll: true });
   const revealFocused = (e: KeyboardEvent): void => {
-    if (!e.key.startsWith('Arrow') || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.key !== 'ArrowDown' || e.altKey || e.ctrlKey || e.metaKey) return;
     const focused = dom.buttons.find((b) => b === e.target);
     if (!focused) return;
     dom.root.removeEventListener('keydown', revealFocused);
@@ -835,7 +879,7 @@ export function createTitleController(deps: TitleControllerDeps): TitleControlle
     openExplore,
     focusTrailer() {
       const b = trailerButton();
-      b?.focus();
+      b?.focus({ preventScroll: true }); // the name stays in view, as on opening
       return b !== undefined;
     },
     dispose() {

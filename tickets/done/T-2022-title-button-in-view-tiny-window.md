@@ -2,7 +2,7 @@
 id: T-2022
 title: The title shows the focused button together with the name in a very small window with large text
 kind: task
-status: ready
+status: done
 chapter: all
 parent: T-1933
 priority: normal
