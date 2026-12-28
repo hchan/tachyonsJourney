@@ -26,6 +26,8 @@ import { DESIGN_HEIGHT, DESIGN_WIDTH } from '../../../core/design';
 export const KITCHEN_SCENE_KEY = 'minigame-kitchen';
 
 const FADE_MS = 350;
+/** How far the shared win sparkle reaches from its middle, in world px: its drift and half a spark. */
+const SPARK_REACH = 130;
 /** Scroll room under the last line, so it can be moved above the fixed Privacy link. */
 const LINK_CLEAR = 'max(52px, calc(1.25rem * var(--ui-scale,1) + 8px))';
 /**
@@ -387,11 +389,44 @@ export class StarKitchenGame extends MiniGameScene {
     if (this.isFinished) return;
     // Only in the live message: it is read out, and it describes Keep going.
     this.say(kitchenWonLine(FUSION_FACT.text, tagLabel(FUSION_FACT.tag).toLowerCase()));
-    winSparkle(this, DESIGN_WIDTH / 2, DESIGN_HEIGHT / 2, !!this.miniInit.reducedMotion);
     this.win();
     // The press that won is not scrolling.
     this.handScrolled = false;
     this.showWinLine();
+    // Placed after that scroll, by what is then on screen.
+    const { x, y } = this.sparkleSpot();
+    winSparkle(this, x, y, !!this.miniInit.reducedMotion);
+  }
+
+  /**
+   * Where the win sparkle shows, in world px. It is drawn on the canvas, under this board, so it
+   * goes left of the tiles, level with the middle of what shows of them, and below any words that
+   * reach that far left. With no room there it stays mid-world.
+   */
+  private sparkleSpot(): { x: number; y: number } {
+    const middle = { x: DESIGN_WIDTH / 2, y: DESIGN_HEIGHT / 2 };
+    const { grid, status } = this;
+    const canvas = this.game.canvas.getBoundingClientRect();
+    if (!grid || !status || !canvas.width) return middle;
+    // All in screen px from the canvas's corner, until the answer.
+    const toWorld = DESIGN_WIDTH / canvas.width;
+    const reach = SPARK_REACH / toWorld;
+    const board = grid.getBoundingClientRect();
+    const words = status.getBoundingClientRect();
+    const boardLeft = board.left - canvas.left;
+    // A narrow strip will do: the sparks are still close together while they are bright.
+    if (boardLeft < reach) return middle;
+    const x = boardLeft / 2;
+    const under =
+      words.left - canvas.left < x + reach
+        ? Math.max(0, words.top + words.height - canvas.top)
+        : 0;
+    if (canvas.height - under < 2 * reach) return middle;
+    const boardTop = board.top - canvas.top;
+    const top = Math.max(under, boardTop);
+    const foot = Math.min(canvas.height, boardTop + board.height);
+    const y = Math.min(canvas.height - reach, Math.max(under + reach, (top + foot) / 2));
+    return { x: Math.round(x * toWorld), y: Math.round(y * toWorld) };
   }
 
   private finish(): void {
