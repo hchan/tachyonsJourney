@@ -2,7 +2,7 @@
 id: T-2102
 title: Credits, chapter list and Explore clean up after a throwing open
 kind: bug
-status: draft
+status: ready
 chapter: none
 parent: none
 priority: low
