@@ -5,6 +5,7 @@ import { MiniGameScene, MISSION_CLEAR } from '../MiniGameScene';
 import { winSparkle } from '../winSparkle';
 import { introLine } from '../introLine';
 import { stillArt, type StillArt, type StillBox, type StillPaint } from '../stillArt';
+import { CAST_GLYPHS, drawCastGlyph } from '../castGlyph';
 import { DESIGN_HEIGHT, DESIGN_WIDTH } from '../../../core/design';
 import {
   inBand,
@@ -54,9 +55,43 @@ type Gfx = Phaser.GameObjects.Graphics;
 /** The star's middle: left of the band, its glow still inside the canvas. */
 const STAR_X = X0 - 80;
 const BAND_HALF = 80;
-const PLANET_R = 24;
+/** Earth (ch07) is drawn larger than the plain planet: its middle is what the rules judge. */
+const EARTH_R = 32;
+const PLANET_R = 28;
+const TACHYON_R = 18;
+/** His dark outline, so that he stands clear of the band's pale side. */
+const TACHYON_RIM = 2.5;
+const TACHYON_GAP = 5;
+/** How far below the planet's path his middle is: the judged point of each side stays in sight. */
+const TACHYON_DROP = 30;
+/** How far the star and its flames reach from its middle. */
+const STAR_REACH = 66;
+const INK = 0x10163a;
+/** The band is a piece of a ring round the star: how tightly its two sides curve. */
+const BAND_CURVE_R = 200;
 const LAND = 0x2e8b57;
 const MOON = 0xaaaaaa;
+const TEAL = 0x2a9d8f;
+/** The band's near side, from its edge inwards, and its far side likewise. */
+const WARM = [0xff9d47, 0xf4d06f] as const;
+const ICY = [0xe2f5ff, 0x58a9e0] as const;
+
+/**
+ * How far the band's sides lie back towards the star, `y` above or below the planet's path.
+ * Nothing on the path itself, so there each side is exactly on the edge the rules judge.
+ */
+export function bandBend(y: number): number {
+  return BAND_CURVE_R - Math.sqrt(BAND_CURVE_R * BAND_CURVE_R - y * y);
+}
+
+/** The colour `t` of the way from one to the other. */
+function mix(from: number, to: number, t: number): number {
+  const part = (shift: number): number => {
+    const a = (from >> shift) & 0xff;
+    return Math.round(a + (((to >> shift) & 0xff) - a) * t) << shift;
+  };
+  return part(16) | part(8) | part(0);
+}
 
 // Still art. Each function paints one picture round (0, 0) in design units, no taller than
 // PICTURE_HALF either way. It is baked once (stillArt): the scene then only moves, scales and
@@ -64,13 +99,14 @@ const MOON = 0xaaaaaa;
 const around = (r: number): StillBox => ({ x: -r, y: -r, width: 2 * r, height: 2 * r });
 const TRACK_BOX: StillBox = { x: -(X1 - X0) / 2, y: -2, width: X1 - X0 + 4, height: 4 };
 /** Earth's box also holds the Moon, up and to the right. */
-const EARTH_BOX: StillBox = { x: -26, y: -30, width: 69, height: 57 };
-const bandBox = (width: number): StillBox => ({
-  x: -width / 2,
-  y: -BAND_HALF,
-  width,
-  height: 2 * BAND_HALF,
-});
+const EARTH_BOX: StillBox = { x: -35, y: -40, width: 93, height: 76 };
+/** Whole numbers, so that the band's rows land on whole pixels and leave no seams. */
+const bandBox = (width: number): StillBox => {
+  // Rounded first: a width worked out again from the edges can be a hair off.
+  const half = Math.ceil(Math.round(width) / 2);
+  const bulge = Math.ceil(bandBend(BAND_HALF)) + 1;
+  return { x: -half - bulge, y: -BAND_HALF, width: 2 * half + bulge, height: 2 * BAND_HALF };
+};
 
 /** A faint dashed line: the planet's way from the star out into the cold. */
 export function paintTrack(g: Gfx): void {
@@ -79,34 +115,69 @@ export function paintTrack(g: Gfx): void {
 }
 
 /**
- * The liquid-water band: soft at the top and bottom, sharp at its two sides, which are the
- * rules' edges. Ripples and drops say "water" without words.
+ * The liquid-water band, a piece of a ring round the star: warm on the near side, icy on the far
+ * side, soft at the top and bottom. Its two sides cross the planet's path exactly on the rules'
+ * edges. Ripples and drops say "water" without words.
  */
 export function paintBand(g: Gfx, width: number): void {
-  const left = -width / 2;
+  const half = width / 2;
+  const span = Math.round(width);
+  const reach = span * 0.46;
   for (let y = -BAND_HALF; y < BAND_HALF; y += 2) {
     const t = Math.min(1, (BAND_HALF - Math.abs(y + 1)) / 36);
     // Eased, so the fade has no visible start.
-    g.fillStyle(0x2a9d8f, 0.04 + 0.58 * t * (2 - t)).fillRect(left, y, width, 2);
+    const soft = t * (2 - t);
+    const left = Math.round(-half - bandBend(y + 1));
+    g.fillStyle(TEAL, 0.04 + 0.58 * soft).fillRect(left, y, span, 2);
+    for (let x = 0; x < reach; x += 4) {
+      const u = (x + 2) / reach;
+      const alpha = Math.max(0, 1 - u) * (0.06 + 0.88 * soft);
+      g.fillStyle(mix(WARM[0], WARM[1], u), alpha).fillRect(left + x, y, 4, 2);
+      g.fillStyle(mix(ICY[0], ICY[1], u), alpha).fillRect(left + span - x - 4, y, 4, 2);
+    }
   }
+  const at = (part: number, y: number): number => -half + width * part - bandBend(y);
   for (const [row, alpha] of [
-    [42, 0.65],
-    [60, 0.4],
+    [42, 0.75],
+    [59, 0.45],
   ] as const) {
     const wave: { x: number; y: number }[] = [];
-    for (let x = 14; x <= width - 14; x += 6)
-      wave.push({ x: left + x, y: row + 3.5 * Math.sin(x / 11) });
-    g.lineStyle(3, 0xa8f0e6, alpha).strokePoints(wave as Phaser.Math.Vector2[], false, false);
+    for (let x = 16; x <= width - 16; x += 6) {
+      const y = row + 3.5 * Math.sin(x / 11);
+      wave.push({ x: -half + x - bandBend(y), y });
+    }
+    g.lineStyle(3.5, 0xd4fff6, alpha).strokePoints(wave as Phaser.Math.Vector2[], false, false);
   }
-  for (const [at, y, r] of [
-    [0.18, -48, 6],
-    [0.68, -58, 4.5],
-    [0.84, -38, 5],
+  for (const [part, y, r] of [
+    [0.22, -46, 6],
+    [0.63, -57, 4.5],
+    [0.79, -38, 5],
   ] as const) {
-    const x = left + width * at;
-    g.fillStyle(0xa8f0e6, 0.85).fillCircle(x, y, r);
+    const x = at(part, y);
+    g.fillStyle(0xd4fff6, 0.92).fillCircle(x, y, r);
     g.fillTriangle(x - r * 0.9, y - r * 0.45, x, y - r * 2.3, x + r * 0.9, y - r * 0.45);
-    g.fillStyle(0xffffff, 0.8).fillCircle(x - r * 0.3, y - r * 0.1, r * 0.28);
+    g.fillStyle(0xffffff, 0.9).fillCircle(x - r * 0.3, y - r * 0.1, r * 0.28);
+  }
+  // Glints of sunshine on the near side and of frost on the far side, apart by shape.
+  g.fillStyle(0xfff0b8, 0.8);
+  for (const [part, y, r] of [
+    [0.1, -18, 3.5],
+    [0.16, 16, 2.5],
+  ] as const)
+    g.fillCircle(at(part, y), y, r);
+  g.fillStyle(0xffffff, 0.9);
+  for (const [part, y, r] of [
+    [0.89, -14, 7],
+    [0.83, 19, 5],
+  ] as const) {
+    const x = at(part, y);
+    const star: { x: number; y: number }[] = [];
+    for (let i = 0; i < 8; i += 1) {
+      const a = (i * Math.PI) / 4;
+      const long = i % 2 === 0 ? r : r * 0.28;
+      star.push({ x: x + Math.cos(a) * long, y: y + Math.sin(a) * long });
+    }
+    g.fillPoints(star as Phaser.Math.Vector2[], true);
   }
 }
 
@@ -155,10 +226,16 @@ export function paintStar(g: Gfx): void {
 
 /** A soft round planet lit from the star's side; Earth has land, clouds and its Moon. */
 export function paintPlanet(g: Gfx, earth: boolean): void {
-  const R = PLANET_R;
+  const R = earth ? EARTH_R : PLANET_R;
+  // The features were laid out on a radius of 24.
+  const k = R / 24;
+  const dot = (x: number, y: number, r: number): void => {
+    g.fillCircle(x * k, y * k, r * k);
+  };
   g.fillStyle(0x3f8fd0, 1).fillCircle(0, 0, R);
-  g.fillStyle(0x66ccff, 1).fillCircle(-3, -1, R - 3);
-  g.fillStyle(0x9fe0ff, 0.7).fillCircle(-9, -8, 10);
+  g.fillStyle(0x66ccff, 1).fillCircle(-3 * k, -k, R - 3 * k);
+  g.fillStyle(0x9fe0ff, 0.7);
+  dot(-9, -8, 10);
   if (earth) {
     g.fillStyle(LAND, 1);
     for (const [x, y, r] of [
@@ -170,8 +247,10 @@ export function paintPlanet(g: Gfx, earth: boolean): void {
       [12, -3, 4],
       [-6, 15, 4],
     ] as const)
-      g.fillCircle(x, y, r);
-    g.fillStyle(0x58b872, 1).fillCircle(-10, -7, 4).fillCircle(7, 3, 3);
+      dot(x, y, r);
+    g.fillStyle(0x58b872, 1);
+    dot(-10, -7, 4);
+    dot(7, 3, 3);
   }
   // Clouds: little rows of puffs.
   g.fillStyle(0xffffff, earth ? 0.85 : 0.75);
@@ -183,7 +262,7 @@ export function paintPlanet(g: Gfx, earth: boolean): void {
     [8, -13, 3.5],
     [13, -11, 2.5],
   ] as const)
-    g.fillCircle(x, y, r);
+    dot(x, y, r);
   // The side away from the star is in shadow.
   const shade: { x: number; y: number }[] = [];
   for (let d = -90; d <= 90; d += 10) {
@@ -195,15 +274,29 @@ export function paintPlanet(g: Gfx, earth: boolean): void {
     shade.push({ x: Math.cos(a) * R * 0.4, y: Math.sin(a) * R });
   }
   g.fillStyle(0x0b1540, 0.32).fillPoints(shade as Phaser.Math.Vector2[], true);
-  g.fillStyle(0xffffff, 0.9).fillCircle(-12, -11, 3);
+  g.fillStyle(0xffffff, 0.9);
+  dot(-12, -11, 3);
   // A pale rim of air keeps the edge clear against the band and the sky.
   g.lineStyle(2, 0xd6f2ff, 1).strokeCircle(0, 0, R);
   if (!earth) return;
-  g.fillStyle(MOON, 1).fillCircle(35, -22, 7);
-  g.fillStyle(0x80808c, 1).fillCircle(37, -24, 2).fillCircle(33, -19, 1.5).fillCircle(39, -20, 1.2);
+  g.fillStyle(MOON, 1);
+  dot(35, -22, 7);
+  g.fillStyle(0x80808c, 1);
+  dot(37, -24, 2);
+  dot(33, -19, 1.5);
+  dot(39, -20, 1.2);
 }
 
-type Art = Record<'track' | 'band' | 'glow' | 'star' | 'planet', StillArt>;
+/** Tachyon, who does the pushing in ch07, with a dark outline. */
+export function paintTachyon(g: Gfx): void {
+  g.fillStyle(INK, 1).fillCircle(0, 0, TACHYON_R + TACHYON_RIM);
+  drawCastGlyph(g, 0, 0, TACHYON_R, CAST_GLYPHS.tachyon);
+}
+
+type Art = Record<'track' | 'band' | 'glow' | 'star' | 'planet', StillArt> & {
+  /** Only in push mode. */
+  tachyon?: StillArt;
+};
 
 /** Chooses the mode from the spec id: ch07 pushes, everything else holds. */
 export function zoneModeFor(specId: string): ZoneMode {
@@ -225,6 +318,8 @@ export class ZoneBandGame extends MiniGameScene {
   /** Width the band was last painted at. */
   private bandPainted = 0;
   private steer = 0;
+  /** The way of the last shot: 1 out into the cold, -1 towards the star. */
+  private pushWay = 1;
   /** True when a pointer on a steer button started the steering: only then does lifting stop it. */
   private pointerSteer = false;
   private steerPointer: number | undefined;
@@ -277,6 +372,7 @@ export class ZoneBandGame extends MiniGameScene {
     this.failed = false;
     this.noteUntil = 0;
     this.steer = 0;
+    this.pushWay = 1;
     this.dragStart = null;
     this.strength = DEFAULT_STRENGTH;
     this.strengthEl = null;
@@ -688,6 +784,7 @@ export class ZoneBandGame extends MiniGameScene {
     // Retry keeps the current hold (round).
     this.zone = newZone(zoneConfig(this.mode, this.miniInit.difficulty), this.zone.round);
     this.failed = false;
+    this.pushWay = 1;
     this.noteUntil = 0;
     this.wasInside = false;
     this.announcedAt = null;
@@ -701,6 +798,7 @@ export class ZoneBandGame extends MiniGameScene {
   private fire(pull: number): void {
     if (this.hintOpen || this.isFinished) return;
     this.zone = shoot(this.zone, -pull);
+    if (this.zone.velocity !== 0) this.pushWay = Math.sign(this.zone.velocity);
     this.clearHeard();
   }
 
@@ -798,14 +896,19 @@ export class ZoneBandGame extends MiniGameScene {
     }
   }
 
+  /** Where one curl of steam is in its STEAM_CYCLE_MS, 0 to 1. Still under reduced motion. */
+  private steamTurn(i: number): number {
+    return this.reduced ? 0 : (this.clock / STEAM_CYCLE_MS + i / 3) % 1;
+  }
+
   /**
-   * One steam puff: it rises 24 px over STEAM_CYCLE_MS and fades to nothing at the top, so
-   * the wrap back to the bottom is invisible (no flicker). Reduced motion: no lift, steady.
+   * One steam puff: it lifts 12 px and settles again over STEAM_CYCLE_MS, brightest at the top
+   * and never faint, so there is no jump and no flicker. Reduced motion: no lift, steady.
    */
   private steamPuff(i: number): { lift: number; alpha: number } {
     if (this.reduced) return { lift: 0, alpha: 0.8 };
-    const t = (this.clock / STEAM_CYCLE_MS + i / 3) % 1;
-    return { lift: t * 24, alpha: 0.8 * (1 - t) };
+    const up = (1 - Math.cos(this.steamTurn(i) * Math.PI * 2)) / 2;
+    return { lift: 12 * up, alpha: 0.7 + 0.25 * up };
   }
 
   /** Bakes the still pictures; each removes itself on shutdown. */
@@ -818,7 +921,7 @@ export class ZoneBandGame extends MiniGameScene {
     const c = this.zone.config;
     this.bandPainted = (X1 - X0) * (c.bandMax - c.bandMin);
     const earth = this.mode === 'push';
-    return {
+    const art: Art = {
       track: still('track', -7, TRACK_BOX, paintTrack),
       band: still('band', -6, bandBox(this.bandPainted), (g) => paintBand(g, this.bandPainted)),
       // Glow and flames are one picture: the glow is round, so its turning never shows.
@@ -827,8 +930,32 @@ export class ZoneBandGame extends MiniGameScene {
         paintStarCorona(g);
       }),
       star: still('star', -3, around(53), paintStar),
-      planet: still('planet', -1, earth ? EARTH_BOX : around(26), (g) => paintPlanet(g, earth)),
+      planet: still('planet', -1, earth ? EARTH_BOX : around(30), (g) => paintPlanet(g, earth)),
     };
+    if (earth) art.tachyon = still('tachyon', -1, around(TACHYON_R + 4), paintTachyon);
+    return art;
+  }
+
+  /** The planet's drawn radius, at full size. */
+  private planetR(): number {
+    return this.mode === 'push' ? EARTH_R : PLANET_R;
+  }
+
+  /**
+   * Where Tachyon is: behind and a little below Earth, on the side the last shot pushed from,
+   * falling a little back while it rolls fast. All from the play state.
+   */
+  private tachyonAt(px: number): { x: number; y: number } {
+    const s = this.pictureScale;
+    const far = EARTH_R + TACHYON_R + TACHYON_GAP;
+    const trail = Math.min(10, Math.abs(this.zone.velocity) * 20);
+    let back = Math.sqrt(far * far - TACHYON_DROP * TACHYON_DROP) + trail;
+    // Next to the star there is no room behind Earth: he slides round underneath instead.
+    if (this.pushWay > 0)
+      back = Math.min(back, (px - STAR_X) / s - STAR_REACH - TACHYON_R - TACHYON_RIM);
+    const drop = Math.max(TACHYON_DROP, Math.sqrt(Math.max(0, far * far - back * back)));
+    const bob = this.reduced ? 0 : 2 * Math.sin(this.clock / 350);
+    return { x: px - this.pushWay * back * s, y: this.pictureY + (drop + bob) * s };
   }
 
   private draw(): void {
@@ -845,43 +972,98 @@ export class ZoneBandGame extends MiniGameScene {
     if (art) this.placeArt(art, e0, e1, px);
     else {
       g.fillStyle(0xffb347, 1).fillCircle(STAR_X, y, 60 * s);
-      g.fillStyle(0x2a9d8f, 1).fillRect(e0, y - BAND_HALF * s, e1 - e0, 2 * BAND_HALF * s);
+      g.fillStyle(TEAL, 1).fillRect(e0, y - BAND_HALF * s, e1 - e0, 2 * BAND_HALF * s);
       g.lineStyle(3, 0xffffff, 1).strokeRect(e0, y - BAND_HALF * s, e1 - e0, 2 * BAND_HALF * s);
     }
-    // Edge marks: the band reads by shape, not only by teal. They pulse unless motion is reduced.
+    // Edge marks: the band reads by shape, not only by colour. They pulse unless motion is reduced.
     const a = this.reduced || !art ? 1 : 0.85 + 0.15 * Math.sin(this.clock / 400);
     g.lineStyle(4, 0xffffff, a);
-    g.lineBetween(e0, y - PICTURE_HALF * s, e0, y + PICTURE_HALF * s);
-    g.lineBetween(e1, y - PICTURE_HALF * s, e1, y + PICTURE_HALF * s);
     if (art) {
+      for (const e of [e0, e1]) this.drawEdge(e, y, s);
       // Pointers at both ends of each edge, turned inwards: "stay between these".
       g.fillStyle(0xffffff, a);
-      for (const [x, inward] of [
+      for (const [e, inward] of [
         [e0, 1],
         [e1, -1],
       ] as const) {
         for (const up of [-1, 1]) {
           const tip = y + up * PICTURE_HALF * s;
-          g.fillTriangle(x, tip, x + inward * 14 * s, tip, x, tip - up * 14 * s);
+          const x = e - bandBend(PICTURE_HALF);
+          g.fillTriangle(
+            x,
+            tip,
+            x + inward * 14 * s,
+            tip,
+            e - bandBend(PICTURE_HALF - 14),
+            tip - up * 14 * s,
+          );
         }
       }
       // A ring round the planet while it is inside: a shape to go with "In the zone".
       if (inBand(c, this.zone.position))
-        g.lineStyle(3, 0xffffff, 0.8).strokeCircle(px, y, (PLANET_R + 7) * s);
+        g.lineStyle(3, 0xffffff, 0.8).strokeCircle(px, y, (this.planetR() + 7) * s);
+    } else {
+      g.lineBetween(e0, y - PICTURE_HALF * s, e0, y + PICTURE_HALF * s);
+      g.lineBetween(e1, y - PICTURE_HALF * s, e1, y + PICTURE_HALF * s);
     }
     this.drawWaterCue(px, y, s);
+    if (this.mode === 'push') this.drawDashes(px, s);
     if (art) return;
-    g.fillStyle(0x66ccff, 1).fillCircle(px, y, PLANET_R * s);
+    const R = this.planetR();
+    g.fillStyle(0x66ccff, 1).fillCircle(px, y, R * s);
     if (this.mode === 'push') {
       // Earth-like look: fixed offsets from the planet, so land and moon travel with it.
+      const k = (R / 24) * s;
       g.fillStyle(LAND, 1);
-      g.fillCircle(px - 8 * s, y - 6 * s, 8 * s);
-      g.fillCircle(px + 8 * s, y + 5 * s, 7 * s);
-      g.fillCircle(px - 4 * s, y + 12 * s, 5 * s);
-      g.fillStyle(MOON, 1).fillCircle(px + 36 * s, y - 20 * s, 6 * s);
+      g.fillCircle(px - 8 * k, y - 6 * k, 8 * k);
+      g.fillCircle(px + 8 * k, y + 5 * k, 7 * k);
+      g.fillCircle(px - 4 * k, y + 12 * k, 5 * k);
+      g.fillStyle(MOON, 1).fillCircle(px + 36 * k, y - 20 * k, 6 * k);
+      this.drawPlainTachyon(px, s);
     }
+    // A ring round the planet: blue on the teal band is faint without it.
+    g.lineStyle(3, 0xffffff, 1).strokeCircle(px, y, R * s + 1.5);
     g.lineStyle(3, 0xffffff, 1);
     g.strokeRect(0, 0, W, H);
+  }
+
+  /** Tachyon for high contrast: a flat body and a plain eye, cheap to draw every frame. */
+  private drawPlainTachyon(px: number, s: number): void {
+    const g = this.gfx;
+    const at = this.tachyonAt(px);
+    const r = TACHYON_R * s;
+    g.fillStyle(CAST_GLYPHS.tachyon.body, 1).fillCircle(at.x, at.y, r);
+    g.fillStyle(0xffffff, 1).fillCircle(at.x, at.y - r * 0.18, r * 0.4);
+    // He looks at Earth.
+    g.fillStyle(0x000000, 1).fillCircle(at.x + this.pushWay * r * 0.1, at.y - r * 0.18, r * 0.2);
+    g.lineStyle(TACHYON_RIM, INK, 1).strokeCircle(at.x, at.y, r);
+  }
+
+  /** One curved side of the band, in the line style in force: at `e` on the planet's path. */
+  private drawEdge(e: number, y: number, s: number): void {
+    const points: { x: number; y: number }[] = [];
+    for (let t = -PICTURE_HALF; t <= PICTURE_HALF; t += 10)
+      points.push({ x: e - bandBend(t), y: y + t * s });
+    this.gfx.strokePoints(points as Phaser.Math.Vector2[], false, false);
+  }
+
+  /** Little dashes behind Tachyon while Earth rolls: he is the one pushing. */
+  private drawDashes(px: number, s: number): void {
+    const speed = Math.abs(this.zone.velocity);
+    if (speed < 0.05) return;
+    const at = this.tachyonAt(px);
+    this.gfx.fillStyle(CAST_GLYPHS.tachyon.body, Math.min(0.9, speed * 3));
+    for (const [back, down, r] of [
+      [27, -8, 3.5],
+      [37, -8, 2.5],
+      [29, 9, 3],
+      [38, 9, 2],
+    ] as const) {
+      const x = at.x - this.pushWay * back * s;
+      // Next to the star there is no room for them.
+      if (x - r * s < STAR_X + STAR_REACH * s) continue;
+      this.gfx.fillCircle(x, at.y + down * s, r * s);
+    }
   }
 
   /** Moves the baked pictures to their places; the star's flames turn and breathe slowly. */
@@ -903,34 +1085,96 @@ export class ZoneBandGame extends MiniGameScene {
       .setRotation(this.reduced ? 0 : this.clock / 9000);
     art.star.image.setPosition(STAR_X, y).setScale(s);
     art.planet.image.setPosition(px, y).setScale(s);
+    if (art.tachyon) {
+      const at = this.tachyonAt(px);
+      // He looks at Earth, from whichever side.
+      art.tachyon.image
+        .setPosition(at.x, at.y)
+        .setScale(s)
+        .setFlipX(this.pushWay < 0);
+    }
   }
 
   /**
-   * Water-state cue by shape (static under reduced motion): steam puffs rise when hot,
-   * snowflakes sit above the planet when cold.
+   * Water-state cue by shape (static under reduced motion): curls of steam rise when hot,
+   * snowflakes sit above the planet when cold. Both stay clear of the planet's face.
    */
   private drawWaterCue(px: number, y: number, s: number): void {
-    const g = this.gfx;
     this.edgeCue = zoneEdgeCue(this.zone);
+    const R = this.planetR();
     if (this.edgeCue === 'steam') {
       for (let i = 0; i < 3; i += 1) {
         const puff = this.steamPuff(i);
-        const x = px + (i * 20 - 20) * s;
-        const py = y - (40 + i * 8 + puff.lift) * s;
-        g.fillStyle(0xffffff, puff.alpha).fillCircle(x, py, (8 - i) * s);
-        g.fillCircle(x - (7 - i) * s, py + 3 * s, (5 - i * 0.6) * s);
-        g.fillCircle(x + (7 - i) * s, py + 2 * s, (5.5 - i * 0.6) * s);
+        const foot = y - (R + 4 + puff.lift) * s;
+        const tall = (i === 1 ? 36 : 30) * s;
+        this.drawCurl(px + (i - 1) * 22 * s, foot, tall, s, puff.alpha, this.steamTurn(i));
       }
     } else if (this.edgeCue === 'ice') {
-      g.lineStyle(2.5, 0xe6f6ff, 1);
       for (let i = 0; i < 3; i += 1) {
-        const ix = px + (i * 24 - 24) * s;
-        const iy = y - (i === 1 ? 50 : 39) * s;
-        for (let arm = 0; arm < 3; arm += 1) {
-          const dx = Math.cos((arm * Math.PI) / 3) * 8.5 * s;
-          const dy = Math.sin((arm * Math.PI) / 3) * 8.5 * s;
-          g.lineBetween(ix - dx, iy - dy, ix + dx, iy + dy);
-        }
+        const up = R + (i === 1 ? 28 : 16);
+        this.drawFlake(px + (i - 1) * 30 * s, y - up * s, (i === 1 ? 13 : 11) * s, s);
+      }
+    }
+  }
+
+  /**
+   * A soft white curl of steam rising from (x, foot): an S, thin at both ends. As `flow` goes
+   * from 0 to 1 the wave climbs it once.
+   */
+  private drawCurl(
+    x: number,
+    foot: number,
+    tall: number,
+    s: number,
+    alpha: number,
+    flow: number,
+  ): void {
+    const swing = 5.5 * s;
+    // A faint wider curl first, so that the edges are soft.
+    for (const [grow, part] of [
+      [1.6 * s, 0.3],
+      [0, 1],
+    ] as const) {
+      const left: { x: number; y: number }[] = [];
+      const right: { x: number; y: number }[] = [];
+      for (let i = 0; i <= 16; i += 1) {
+        const u = i / 16;
+        const turn = (u - flow) * Math.PI * 2;
+        const at = { x: x + swing * Math.sin(turn), y: foot - tall * u };
+        const half = (0.8 + 3.6 * Math.sqrt(Math.sin(Math.PI * u))) * s + grow;
+        // Across the curl, square to the way it is going.
+        const dx = swing * Math.PI * 2 * Math.cos(turn);
+        const long = Math.hypot(dx, tall);
+        const nx = (tall / long) * half;
+        const ny = (dx / long) * half;
+        left.push({ x: at.x - nx, y: at.y - ny });
+        right.unshift({ x: at.x + nx, y: at.y + ny });
+      }
+      this.gfx.fillStyle(0xffffff, alpha * part);
+      this.gfx.fillPoints([...left, ...right] as Phaser.Math.Vector2[], true);
+    }
+  }
+
+  /** A small snowflake: six arms, each with a round tip and two short twigs. */
+  private drawFlake(x: number, y: number, r: number, s: number): void {
+    const g = this.gfx;
+    g.lineStyle(3.2 * s, 0xf2fbff, 1);
+    g.fillStyle(0xf2fbff, 1).fillCircle(x, y, 3.2 * s);
+    for (let arm = 0; arm < 6; arm += 1) {
+      const a = (arm * Math.PI) / 3 + Math.PI / 6;
+      const cos = Math.cos(a);
+      const sin = Math.sin(a);
+      g.lineBetween(x, y, x + cos * r, y + sin * r);
+      g.fillCircle(x + cos * r, y + sin * r, 2.3 * s);
+      const fork = { x: x + cos * r * 0.55, y: y + sin * r * 0.55 };
+      for (const turn of [-1, 1]) {
+        const b = a + (turn * Math.PI) / 4;
+        g.lineBetween(
+          fork.x,
+          fork.y,
+          fork.x + Math.cos(b) * r * 0.32,
+          fork.y + Math.sin(b) * r * 0.32,
+        );
       }
     }
   }

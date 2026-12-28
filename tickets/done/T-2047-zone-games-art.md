@@ -2,7 +2,7 @@
 id: T-2047
 title: The two zone games show a soft band round the star, with Tachyon in chapter 7
 kind: task
-status: ready
+status: done
 chapter: ch07
 parent: T-1933
 priority: high
