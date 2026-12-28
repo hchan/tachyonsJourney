@@ -2,9 +2,9 @@
 id: T-new
 title: In high contrast the redshift game loses the dashed border on marked cards
 kind: bug
-status: draft
+status: ready
 chapter: ch10
-parent: none
+parent: T-1970
 priority: normal
 size: S
 model: sonnet
@@ -20,6 +20,7 @@ After a missed Check, `ch10.redshift` draws a 6px dashed border on the two cards
 
 - [ ] In high contrast, the two named cards look different from the others without relying on colour, checked by screenshot after a missed Check.
 - [ ] A test that fails without the change.
+- [ ] From the T-2000 leak review: a test that the strips picture is re-pointed after a high contrast switch (the fake `setTexture` does nothing today), and one that switches after shutdown and restart, then counts pictures and textures.
 
 ## Notes / DO NOT
 
