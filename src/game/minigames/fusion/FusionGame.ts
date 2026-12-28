@@ -47,11 +47,11 @@ const CORE_HEART = 0x9c5a24;
 const MEET_R = 62;
 const GUIDE = 0xffe4b8;
 
-/** An orb and its dark edge cover the actor's red proton (radius 18), even when dropped. */
+/** A cast orb and its dark edge. */
 const ORB_R = 29;
 const ORB_EDGE = 3;
 const OUTLINE = 0x15101f;
-/** The neutron of heavy hydrogen shows half beside Harry; with his orb it covers the second dot. */
+/** The neutron of heavy hydrogen shows half beside Harry. */
 const NEUTRON_DX = 32;
 /** Heavy hydrogen's partner is not Helen, so it wears no accessory. */
 const PLAIN_HYDROGEN: CastLook = { body: CAST_GLYPHS.helen.body, eyes: 2 };
@@ -244,8 +244,7 @@ export class FusionGame extends MiniGameScene {
   }
 
   preload(): void {
-    // Normally Preload has loaded these; standalone runs load them here.
-    if (!this.textures.exists('redBall')) this.load.image('redBall', IMAGES.redBall);
+    // Normally Preload has loaded the electron; standalone runs load it here.
     if (!this.textures.exists('blueBall')) this.load.image('blueBall', IMAGES.blueBall);
     ensureParticleTexture(this);
   }
@@ -339,7 +338,7 @@ export class FusionGame extends MiniGameScene {
     this.paintLook();
   }
 
-  /** The star behind everything, and the cast over the actors' plain balls. */
+  /** The star behind everything, and the cast where the two atoms are. */
   private paintStage(): void {
     this.paintLook();
     // Orbs sit between the far and near halves of the electrons' orbits (depth -1 and 1).
@@ -491,12 +490,11 @@ export class FusionGame extends MiniGameScene {
   }
 
   /**
-   * Round 2: Harry is the joined pair (heavy hydrogen, a two-dot core) and Helen is the new
+   * Round 2: Harry is the joined pair (heavy hydrogen, a neutron beside him) and Helen is the new
    * hydrogen. The launch buttons are renamed so the DOM says the same. Round 1 is unchanged.
    */
   private showRoundLook(): void {
     const second = this.state.joins >= 1;
-    this.actors?.harry.setHeavy(second);
     this.showPictures(second, false);
     if (this.harryBtn)
       this.harryBtn.textContent = second
