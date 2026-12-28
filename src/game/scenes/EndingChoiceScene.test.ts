@@ -43,7 +43,7 @@ vi.mock('../ui/EndingsFoundList', () => ({
   },
 }));
 
-const { EndingChoiceScene } = await import('./EndingChoiceScene');
+const { ENDING_CHOICE_CSS, EndingChoiceScene } = await import('./EndingChoiceScene');
 const { FATE_QUESTIONS } = await import('../../story/endingChoices');
 
 function noReg() {
@@ -102,6 +102,20 @@ describe('EndingChoiceScene', () => {
     const host = uiRoot.el as { append: ReturnType<typeof vi.fn> };
     const container = host.append.mock.calls[0]![0] as { style: Record<string, string> };
     expect(Number(container.style.zIndex)).toBeLessThan(10);
+  });
+
+  it('paints a still space backdrop with rings of light, plain black in high contrast (T-2050)', () => {
+    const rules = ENDING_CHOICE_CSS.split('\n');
+    const sky = rules.find((l) => l.startsWith('.ending-choice {'));
+    const plain = rules.find((l) => l.startsWith('html'));
+    expect(sky).toContain('background-color: #0B0E2A');
+    expect(sky).toContain('radial-gradient(circle at 50% 45%');
+    // The sound caption adds clear borders: a sky painted from the padding box would repeat in them.
+    expect(sky).toContain('background-origin: border-box');
+    expect(sky).toContain('background-repeat: no-repeat');
+    expect(plain).toContain('html[data-high-contrast="true"]');
+    expect(plain).toContain('background: #000000');
+    expect(ENDING_CHOICE_CSS).not.toMatch(/animation|transition|@keyframes/);
   });
 
   it('puts the question before the found strip in the page, as it is read', async () => {

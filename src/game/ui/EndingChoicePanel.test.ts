@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { FATE_QUESTIONS } from '../../story/endingChoices';
-import { ENDING_CHOICE_TEXT, EndingChoicePanel } from './EndingChoicePanel';
+import { ENDING_CHOICE_PANEL_CSS, ENDING_CHOICE_TEXT, EndingChoicePanel } from './EndingChoicePanel';
 import { textScale } from '../../core/settings';
 
 // Minimal fake DOM: vitest runs in node here and jsdom is not a dependency.
@@ -19,6 +19,7 @@ class FakeEl {
   disabled = false;
   tabIndex = 0;
   textContent = '';
+  innerHTML = '';
   constructor(
     public tag: string,
     public ownerDocument: FakeDoc,
@@ -327,5 +328,58 @@ describe('EndingChoicePanel', () => {
     panel.destroy();
     expect(opt.key('Enter', true)).toBe(false);
     expect(next.key('Enter', true)).toBe(false);
+  });
+
+  describe('the drawings (T-2050)', () => {
+    const questions = Object.values(FATE_QUESTIONS);
+    const draw = (q: (typeof questions)[number]) => {
+      const host = new FakeDoc().createElement('div');
+      const panel = new EndingChoicePanel(host as unknown as HTMLElement, q, { onChoose: vi.fn() });
+      const options = host.all().filter((e) => e.dataset.optionId);
+      return { host, panel, options };
+    };
+    const arts = (e: FakeEl) => e.all().filter((k) => k.className === 'ending-choice-panel__art');
+
+    it('gives every choice its own inline SVG, hidden from readers and free of ids', () => {
+      const seen: string[] = [];
+      for (const q of questions) {
+        const { options } = draw(q);
+        expect(options).toHaveLength(q.options.length);
+        for (const [i, b] of options.entries()) {
+          expect(arts(b)).toHaveLength(1);
+          const art = arts(b)[0]!;
+          expect(art.attrs['aria-hidden']).toBe('true');
+          expect(art.innerHTML).toMatch(/^<svg viewBox="0 0 120 56" focusable="false">.+<\/svg>$/);
+          expect(art.innerHTML).not.toMatch(/\bid=|url\(|<text|<animate|<image|href/);
+          // The words are still the whole name of the button.
+          expect(b.textContent).toBe(q.options[i]?.label);
+          seen.push(art.innerHTML);
+        }
+      }
+      expect(new Set(seen).size).toBe(seen.length);
+    });
+
+    it('takes the drawings off the page with the panel, twice over', () => {
+      for (let round = 0; round < 2; round++) {
+        const { host, panel } = draw(FATE_QUESTIONS.q1);
+        expect(arts(host)).toHaveLength(3);
+        panel.destroy();
+        expect(arts(host)).toHaveLength(0);
+      }
+    });
+
+    it('keeps the three cards side by side in a short, wide window', () => {
+      expect(ENDING_CHOICE_PANEL_CSS).toMatch(
+        /@media \(min-width: 560px\) and \(max-height: 420px\) \{[^}]*flex-basis: 11\.5em/,
+      );
+    });
+
+    it('draws them still, out of the pointer\'s way, and fades the drawing rather than the button', () => {
+      expect(ENDING_CHOICE_PANEL_CSS).toMatch(/\.ending-choice-panel__art \{[^}]*pointer-events: none/);
+      expect(ENDING_CHOICE_PANEL_CSS).not.toMatch(/animation|transition|@keyframes/);
+      const faded = ENDING_CHOICE_PANEL_CSS.split('\n').filter((l) => l.includes('opacity'));
+      expect(faded.length).toBeGreaterThan(0);
+      for (const rule of faded) expect(rule.split('{')[0]).toMatch(/\.ending-choice-panel__art $/);
+    });
   });
 });

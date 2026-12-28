@@ -15,12 +15,28 @@ const HC = 'html[data-high-contrast="true"]';
 const CORNER = 'calc(3.5rem * var(--ui-scale, 1) + 2rem)';
 
 /**
- * The choice screen's look (T-1966): the fact card's starry navy sky behind a centred column.
+ * The sky behind the column (T-2050), top layer first: a dimmer under the words, the stars, two soft
+ * clouds and wide rings of light. Painted on the scroller itself, so it stays put as it scrolls, and
+ * from its border box, so no seam shows in the clear strips the sound caption adds as borders.
+ */
+const SKY = [
+  'radial-gradient(ellipse 45% 55% at 50% 40%, rgba(11, 14, 42, 0.65), transparent 100%)',
+  starSkyCss(90, 1966),
+  'radial-gradient(ellipse 45% 40% at 8% 92%, rgba(229, 138, 200, 0.16), transparent 100%)',
+  'radial-gradient(ellipse 45% 45% at 94% 12%, rgba(169, 212, 245, 0.16), transparent 100%)',
+  'radial-gradient(circle at 50% 45%, rgba(138, 110, 255, 0.24) 0, transparent 22vmax, ' +
+    'rgba(183, 155, 255, 0.2) 25vmax, transparent 28vmax, transparent 33vmax, ' +
+    'rgba(169, 212, 245, 0.18) 36vmax, transparent 39vmax, transparent 45vmax, ' +
+    'rgba(183, 155, 255, 0.15) 49vmax, transparent 54vmax)',
+].join(', ');
+
+/**
+ * The choice screen's look (T-1966): a starry navy sky with rings of light behind a centred column.
  * The column stays clear of the corner buttons at every scroll position; small windows give the
  * left side back to the text.
  */
 export const ENDING_CHOICE_CSS = `
-.ending-choice { box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: safe center; padding: 1rem ${CORNER}; scrollbar-color: #7f9cf0 transparent; background-color: rgba(0, 0, 0, 0.75); background-image: ${starSkyCss(90, 1966)}, linear-gradient(rgba(28, 40, 92, 0.45), rgba(28, 40, 92, 0.45)); }
+.ending-choice { box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: safe center; padding: 1rem ${CORNER}; scrollbar-color: #7f9cf0 transparent; background-color: #0B0E2A; background-image: ${SKY}; background-origin: border-box; background-repeat: no-repeat; }
 .ending-choice > div { flex: 0 0 auto; width: 100%; max-width: 46em; }
 @media (max-width: 1023px) { .ending-choice { padding-left: 0.75rem; } }
 ${HC} .ending-choice { background: #000000; scrollbar-color: #ffffff transparent; }
