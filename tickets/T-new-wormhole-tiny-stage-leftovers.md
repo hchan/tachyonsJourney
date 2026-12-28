@@ -5,7 +5,7 @@ kind: bug
 status: draft
 chapter: ch12
 parent: T-1933
-priority: low
+priority: normal
 size: S
 model: sonnet
 depends: [T-2094]
@@ -22,6 +22,7 @@ Seen while measuring T-2094 in headless Chrome. T-2094 did not cause any of thes
 ## Acceptance
 - [ ] Pictures at 320x180 and 280x158: every story word can be read, and the sound caption covers none of Skip, Menu,
       the story words or the heart.
+- [ ] A test for the caption at its smallest letters, 12 px (300x169 with the largest text).
 
 ## Notes / DO NOT
 - `src/game/ui/SoundCaption.ts` is shared by every scene.
