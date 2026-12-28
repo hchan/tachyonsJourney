@@ -61,6 +61,12 @@ const CHAPTER_ORDER = [
   'ch04-escape-into-the-vacuum',
   'ch05-goldilocks-zone',
   'ch06-circle-of-life',
+  'ch07-a-planet-called-earth',
+  'ch08-dinosaurs-to-mammals',
+  'ch09-smartest-man',
+  'ch10-the-runaway-galaxies',
+  'ch11-war-within-the-universe',
+  'ch12-you-found-me',
 ];
 
 /** Page expression that writes a v1 save at a chapter step, or clears the save when null. */

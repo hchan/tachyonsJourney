@@ -87,11 +87,29 @@ test('seedMax builds a self-calling expression that sets textSize max', () => {
   assert.ok(e.includes("textSize: 'max'"));
 });
 
-test('seedMax adds the ch12 unlocks only through the ch12 branch', () => {
-  const e = seedMax('ch12-you-found-me', 0);
-  assert.ok(e.includes("s.chapterId === 'ch12-you-found-me'"));
-  assert.ok(e.includes('"ch11-war-within-the-universe"'));
-  assert.ok(e.includes('big-freeze'));
+/** Runs a seedMax expression against a fake localStorage and returns the save it leaves. */
+function savedBy(expression: string): Record<string, unknown> {
+  const items = new Map<string, string>();
+  new Function('localStorage', expression)({
+    setItem: (k: string, v: string) => items.set(k, v),
+    getItem: (k: string) => items.get(k) ?? null,
+  });
+  return JSON.parse(items.get('tachyons-journey.save')!) as Record<string, unknown>;
+}
+
+test('seedMax adds the ch12 unlocks only for ch12', () => {
+  const finished = savedBy(seedMax('ch12-you-found-me', 0));
+  assert.equal(finished.version, 2);
+  assert.deepEqual(finished.endingsFound, ['big-freeze']);
+  const earlier = savedBy(seedMax('ch11-war-within-the-universe', 0));
+  assert.equal(earlier.version, 1);
+  assert.equal(earlier.endingsFound, undefined);
+});
+
+test('the ch12 seed completes all eleven earlier chapters, chapter 9 among them', () => {
+  const done = savedBy(seedMax('ch12-you-found-me', 0)).completedChapters as string[];
+  assert.equal(done.length, 11);
+  assert.ok(done.includes('ch09-smartest-man'), done.join(', '));
 });
 
 const SCREEN = { left: -1e6, top: -1e6, right: 1e6, bottom: 1e6 };
