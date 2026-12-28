@@ -2,7 +2,7 @@
 id: T-2023
 title: At 480x270 with huge text, Keep going covers the start of the barcode game's nanometres label
 kind: bug
-status: ready
+status: done
 chapter: ch04
 parent: T-1933
 priority: low
