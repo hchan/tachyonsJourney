@@ -46,6 +46,8 @@ vi.mock('../../three/stages/PlanetStage', () => ({
 import { newSave } from '../../core/contracts';
 import { contrastRatio } from '../../core/contrast';
 import { SAVE_KEY } from '../../core/save';
+import { applySettings } from '../ui/applySettings';
+import { bodyFontStack, plainDisplayFontStack } from '../ui/fonts';
 import { CAPTION_CLEAR } from '../ui/SoundCaption';
 import { CONTEXT_LOSS_FALLBACK_MS } from './storyStage';
 
@@ -81,6 +83,9 @@ class FakeEl {
   attrs: Record<string, string> = {};
   setAttribute(k: string, v: string): void {
     this.attrs[k] = v;
+  }
+  removeAttribute(k: string): void {
+    delete this.attrs[k];
   }
   replaceChildren(...c: FakeEl[]): void {
     this.children = c;
@@ -2284,6 +2289,9 @@ describe('TitleScene real lazy Credits focus', () => {
     setAttribute(k: string, v: string): void {
       this.attrs[k] = v;
     }
+    removeAttribute(k: string): void {
+      delete this.attrs[k];
+    }
     replaceChildren(...c: FocusEl[]): void {
       this.children = c;
     }
@@ -2732,9 +2740,6 @@ describe('a press beside a Title dialog (T-2083)', () => {
     override removeEventListener(n: string, f?: () => void): void {
       if (n === 'pointerdown' && f) this.presses.delete(f);
     }
-    removeAttribute(k: string): void {
-      delete this.attrs[k];
-    }
     querySelector(): object | null {
       return this.dialogOpen ? {} : null;
     }
@@ -2818,5 +2823,152 @@ describe('a press beside a Title dialog (T-2083)', () => {
       expect(box.presses.size).toBe(0);
     }
     vi.unstubAllGlobals();
+  });
+});
+
+describe('the title name follows Plain font (T-2088)', () => {
+  const base = newSave().settings;
+  /** The page root as applySettings writes it, and as displayFontStack reads it. */
+  const page = () => {
+    const attrs: Record<string, string> = {};
+    const props = new Map<string, string>();
+    return {
+      props,
+      style: {
+        fontSize: '',
+        setProperty: (k: string, v: string) => void props.set(k, v),
+        removeProperty: (k: string) => void props.delete(k),
+      },
+      setAttribute: (k: string, v: string) => void (attrs[k] = v),
+      getAttribute: (k: string) => attrs[k] ?? null,
+    };
+  };
+
+  it.each([false, true])('both ways without a rebuild, built with the setting %s', (saved) => {
+    const root = page();
+    const set = (plainFont: boolean): void =>
+      applySettings(root as unknown as HTMLElement, { ...base, plainFont }, false);
+    vi.stubGlobal('document', { documentElement: root });
+    try {
+      set(saved);
+      const { heading } = buildTitleDom(fakeDoc, {
+        showContinue: false,
+        onNewGame: vi.fn(),
+        onContinue: vi.fn(),
+      });
+      /** What a browser draws: the variable on the root, else the fallback beside it. */
+      const drawn = (): string => {
+        const font = heading.style['fontFamily'] ?? '';
+        const live = /^var\((--[\w-]+), (.*)\)$/.exec(font);
+        return live ? (root.props.get(live[1]!) ?? live[2]!) : font;
+      };
+      for (const plainFont of [saved, !saved, saved]) {
+        set(plainFont);
+        expect(drawn()).toBe(plainFont ? plainDisplayFontStack() : bodyFontStack());
+      }
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+});
+
+describe('title teardown when a step throws (T-2088)', () => {
+  /** The game box, counting its shield's press listener. */
+  class Box extends FakeEl {
+    readonly presses = new Set<unknown>();
+    override addEventListener(n: string, f: () => void): void {
+      if (n === 'pointerdown') this.presses.add(f);
+    }
+    override removeEventListener(n: string, f?: () => void): void {
+      if (n === 'pointerdown') this.presses.delete(f);
+    }
+  }
+  /** A document that keeps what listens on it. */
+  const page = () => {
+    const listeners = new Set<unknown>();
+    const doc = {
+      createElement: (t: string) => (t === 'canvas' ? { getContext: () => null } : new FakeEl(t)),
+      body: new FakeEl('body'),
+      addEventListener: (_n: string, f: unknown) => void listeners.add(f),
+      removeEventListener: (_n: string, f: unknown) => void listeners.delete(f),
+    };
+    return { doc, listeners };
+  };
+  const expectCleared = (box: Box, listeners: Set<unknown>): void => {
+    expect(box.attrs['data-dialog-shield']).toBeUndefined();
+    expect(box.presses.size).toBe(0);
+    expect(listeners.size).toBe(0);
+    expect((box.children[0] as FakeEl).removed).toBe(true);
+  };
+
+  it('dispose lifts the shield and takes the title away when closing the dialog throws', () => {
+    const box = new Box('div');
+    const { doc, listeners } = page();
+    const ctl = createTitleController({
+      doc: doc as unknown as Document,
+      host: box as unknown as HTMLElement,
+      director: () => undefined,
+      storage: undefined,
+      osPrefersReduced: () => false,
+      panels: {
+        credits: () => ({
+          close: () => {
+            throw new Error('close failed');
+          },
+        }),
+      } as unknown as NonNullable<Parameters<typeof createTitleController>[0]['panels']>,
+    });
+    const credits = ctl.dom.buttons.find((b) => b.textContent === 'Credits');
+    (credits as unknown as FakeEl).listeners.get('click')?.();
+    expect(() => ctl.dispose()).toThrow('close failed');
+    expectCleared(box, listeners);
+  });
+
+  it('the scene still disposes the title when the unmount throws', () => {
+    const box = new Box('div');
+    const { doc, listeners } = page();
+    vi.stubGlobal('document', doc);
+    vi.stubGlobal('window', {
+      matchMedia: () => ({
+        matches: false,
+        addEventListener: () => {},
+        removeEventListener: () => {},
+      }),
+      localStorage: { getItem: () => null },
+    });
+    try {
+      let shutdown: (() => void) | undefined;
+      const scene = new TitleScene() as unknown as Record<string, unknown> & {
+        init(): void;
+        create(): void;
+      };
+      const pulse = { remove: vi.fn() };
+      Object.assign(scene, {
+        game: { canvas: { parentElement: box } },
+        registry: { get: () => undefined, events: new CtxEmitter() },
+        tweens: { addCounter: () => pulse },
+        scale: { width: 100, height: 100 },
+        cameras: { main: { setBackgroundColor: () => {} } },
+        add: { graphics: () => ({ fillStyle() {}, fillCircle() {}, destroy() {} }) },
+        events: {
+          once: (_e: string, f: () => void, c: unknown) => (shutdown = f.bind(c)),
+          off: () => {},
+        },
+      });
+      scene.init();
+      scene.create();
+      expect(box.attrs['data-dialog-shield']).toBe('');
+      scene['stage'] = {};
+      scene['host'] = {
+        unmount: () => {
+          throw new Error('unmount failed');
+        },
+      };
+      expect(() => shutdown?.()).toThrow('unmount failed');
+      expectCleared(box, listeners);
+      expect(pulse.remove).toHaveBeenCalledOnce();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });

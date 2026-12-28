@@ -45,7 +45,7 @@
         height: 100dvh;
         overscroll-behavior: none;
       }
-      /* A dialog covers only part of the page. While a mini-game is up and a dialog is open, this clear sheet lies over everything else in the game box, under the dialog, so no press beside it does anything (src/game/ui/modalOpen.ts, T-2077). Direct children only: the opening card sits deeper and keeps its buttons. */
+      /* A dialog covers only part of the page. While a mini-game or the Title is up and a dialog is open, this clear sheet lies over everything else in the game box, under the dialog, so no press beside it does anything (src/game/ui/modalOpen.ts, T-2077, T-2083). Direct children only: the opening card sits deeper and keeps its buttons. */
       #game[data-dialog-shield]:has(> [aria-modal="true"]:not([hidden]))::after {
         content: "";
         position: fixed;

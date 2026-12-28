@@ -13,7 +13,7 @@ import type { TitleSceneData } from '../Director';
 import type { ChapterSelectOptions } from '../ui/ChapterSelectPanel';
 import type { openFactBookPanel } from '../ui/FactBookPanel';
 import { openConfirm } from '../ui/ConfirmDialog';
-import { displayFontStack } from '../ui/fonts';
+import { displayFontCss } from '../ui/fonts';
 import { shieldDialogs } from '../ui/modalOpen';
 import { CAPTION_CLEAR } from '../ui/SoundCaption';
 import { watchOsReducedMotion } from '../ui/applySettings';
@@ -241,7 +241,7 @@ export function buildTitleDom(doc: Document, handlers: TitleHandlers): TitleDom 
   heading.textContent = TITLE_TEXT;
   Object.assign(heading.style, {
     color: '#ffe14d',
-    fontFamily: displayFontStack(),
+    fontFamily: displayFontCss(), // follows Plain font while the Title is up
     fontSize: `calc(${TITLE_FONT_PX}px * var(--ui-scale,1))`,
     margin: '0',
   });
@@ -875,9 +875,8 @@ export function createTitleController(deps: TitleControllerDeps): TitleControlle
   };
   doc.addEventListener?.('keydown', dropMovedEnter, true);
   // Beside an open dialog a press must not reach the Title's buttons (T-2083). The dialogs mount on
-  // `host` itself, which is what the sheet needs. Some unit tests' stand-in boxes cannot take an
-  // attribute back, so those are left alone.
-  const unshield = shieldDialogs(typeof host.removeAttribute === 'function' ? host : undefined);
+  // `host` itself, which is what the sheet needs.
+  const unshield = shieldDialogs(host);
   const dom = buildTitleDom(doc, handlers());
   (deps.uiRoot ?? host).appendChild(dom.root);
   // The title opens at its top, so the name shows. In a very small window with large text the
@@ -904,12 +903,16 @@ export function createTitleController(deps: TitleControllerDeps): TitleControlle
       return b !== undefined;
     },
     dispose() {
-      closeOpen();
-      unshield();
-      doc.removeEventListener?.('keydown', dropMovedEnter, true);
-      dom.root.removeEventListener('keydown', revealFocused);
-      dom.dispose();
-      dom.root.remove();
+      // A dialog that fails to close must not leave the shield or the Title behind.
+      try {
+        closeOpen();
+      } finally {
+        unshield();
+        doc.removeEventListener?.('keydown', dropMovedEnter, true);
+        dom.root.removeEventListener('keydown', revealFocused);
+        dom.dispose();
+        dom.root.remove();
+      }
     },
   };
 }
@@ -1220,15 +1223,19 @@ export class TitleScene extends Phaser.Scene {
     this.stopContextWatch();
     this.removeStars();
     // SHUTDOWN also unmounts through the host's own hook; DESTROY has none, so unmount here
-    // (safe to repeat: it hides the canvas and disposes the stage once).
-    if (this.stage) this.host?.unmount(this.stage);
-    this.stage = undefined;
-    this.host = undefined;
-    this.pulse?.remove();
-    this.pulse = undefined;
-    if (this.controller) this.controller.dom.status.textContent = '';
-    this.controller?.dispose();
-    this.controller = undefined;
-    this.heading = undefined;
+    // (safe to repeat: it hides the canvas and disposes the stage once). The Title's DOM goes
+    // even if that throws.
+    try {
+      if (this.stage) this.host?.unmount(this.stage);
+    } finally {
+      this.stage = undefined;
+      this.host = undefined;
+      this.pulse?.remove();
+      this.pulse = undefined;
+      if (this.controller) this.controller.dom.status.textContent = '';
+      this.controller?.dispose();
+      this.controller = undefined;
+      this.heading = undefined;
+    }
   }
 }

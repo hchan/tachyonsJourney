@@ -113,6 +113,7 @@ class FakeEl {
   id = '';
   className = '';
   setAttribute(): void {}
+  removeAttribute(): void {}
   append(...c: FakeEl[]): void {
     for (const n of c) this.appendChild(n);
   }
