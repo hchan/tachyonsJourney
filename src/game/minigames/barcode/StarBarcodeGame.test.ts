@@ -537,6 +537,85 @@ describe('StarBarcodeGame', () => {
     expect(pad.style['paddingRight']).toBe(padding);
   });
 
+  /**
+   * The row as a browser wraps it in a window `width` px wide, with the Privacy link at its bottom
+   * right. The label widths are those Chrome drew at 480x270, each button with a 2px border.
+   */
+  // Label widths and the Privacy link's distance from the right edge, as measured at 480x270.
+  const layRow = (width: number, inset = 61): { pad: FakeNode; rows: () => number } => {
+    const linkLeft = width - inset;
+    Object.assign(document, {
+      getElementById: () => ({
+        getBoundingClientRect: () => ({ left: linkLeft, right: width - 8, top: 218, bottom: 262 }),
+      }),
+    });
+    const pad = elementButton('hydrogen')!.parentElement!;
+    pad.getBoundingClientRect = () => ({ left: 0, top: 210, width, height: 48, right: width });
+    const side = (b: FakeNode): number => parseFloat(b.style['margin']?.split(' ').at(-1) ?? '4');
+    const need = (): number =>
+      pad.children.reduce(
+        (sum, b, i) =>
+          sum +
+          [77.6, 59.2, 63.4, 66.7, 42.5][i]! +
+          4 +
+          2 * parseFloat(b.style['paddingLeft'] || '16') +
+          2 * side(b),
+        0,
+      );
+    const room = (): number => width - parseFloat(pad.style['paddingRight'] || '0');
+    pad.children.forEach((b, i) => {
+      Object.defineProperty(b, 'offsetTop', { get: () => (need() > room() && i === 4 ? 1 : 0) });
+      b.getBoundingClientRect = () => ({
+        left: (room() - need()) / 2,
+        right: (room() + need()) / 2,
+        top: 214,
+        bottom: 258,
+        width: 60,
+        height: 44,
+      });
+    });
+    return { pad, rows: () => (need() > room() ? 2 : 1) };
+  };
+  const fitAt = (width: number, inset?: number): ReturnType<typeof layRow> => {
+    stubFrames();
+    start();
+    const row = layRow(width, inset);
+    scaleBus().emit('resize');
+    flushFrames();
+    return row;
+  };
+
+  it.each([
+    ['with the usual text size', 61, '65px'],
+    ['with the largest text, where the Privacy link is wider', 90.6, '95px'],
+  ])('keeps the buttons in one row at 480x270 %s', (_, inset, keptClear) => {
+    const { pad, rows } = fitAt(480, inset);
+    expect(rows()).toBe(1);
+    expect(pad.style['paddingRight']).toBe(keptClear);
+    // The block's least height and the buttons, with their margins, fit under the strips.
+    const controls = byAttr('data-barcode-text').parentElement!;
+    const room = px(/max-height:([^;]+);/.exec(cssOf(controls))![1]!, 480, 270);
+    const font = px(
+      /font:(.*?) sans-serif;/.exec(cssOf(byAttr('data-barcode-ui')))![1]!,
+      480,
+      270,
+    );
+    const margin = parseFloat(pad.children[0]!.style['margin']!.split(' ')[0]!);
+    expect(3 * font + 44 + 2 * margin).toBeLessThanOrEqual(room);
+  });
+
+  it.each([
+    ['where the row fits as it is', 640],
+    ['where no tighter row fits either', 300],
+  ])('leaves the buttons their usual sides and margin %s', (_, width) => {
+    const { pad } = fitAt(width);
+    for (const b of pad.children) {
+      expect(b.style['paddingLeft']).toBe('16px');
+      expect(b.style['paddingRight']).toBe('16px');
+      expect(b.style['margin']).toBe('4px');
+    }
+  });
+
   it('makes buttons smaller in a small window, but never under 44px', () => {
     start();
     const css = cssOf(elementButton('hydrogen'));
