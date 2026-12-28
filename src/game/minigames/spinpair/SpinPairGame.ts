@@ -528,6 +528,8 @@ export class SpinPairGame extends MiniGameScene {
       pad.style.paddingRight = `${Math.ceil(reach - fit.side)}px`;
       if (this.buttons.every((b) => b.offsetTop === this.buttons[0]!.offsetTop)) return;
     }
+    // No fit keeps one row: a second would end below the window, so the link gets no room.
+    pad.style.paddingRight = '';
   }
 
   /** Whether the words, spread across the stage, would start above the foot of a middle ring. */

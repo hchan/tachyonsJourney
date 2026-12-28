@@ -973,6 +973,16 @@ describe('SpinPairGame ring clear of the words', () => {
     expect(row.buttons.map((b) => b.style['minWidth'])).toEqual(Array(4).fill('44px'));
   });
 
+  // At 320x180 no fit keeps one row beside the link, and the fourth button would leave the window.
+  it('gives up the room for the link where no fit keeps the buttons on one row', () => {
+    open('max');
+    const row = layButtons(320);
+    refit();
+    expect(row.rows()).toBe(1);
+    expect(row.pad.style['paddingRight']).toBe('');
+    expect(row.buttons.map((b) => b.style['minWidth'])).toEqual(Array(4).fill('44px'));
+  });
+
   it('gives the buttons the whole width back once the link is out of their way', () => {
     open('max');
     layButtons(440);
