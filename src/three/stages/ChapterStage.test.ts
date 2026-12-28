@@ -131,18 +131,22 @@ describe('ChapterStage.highlightSpeaker', () => {
     stage.dispose();
   });
 
-  it('lights garry-green for the speaker garry, and nobody for shared speakers', () => {
+  it('lights garry-green for the speaker garry, and both for harry-and-helen not joined', () => {
     const art = { backdrop: 'sky-a', props: [], cast: ['harry', 'helen', 'garry-green'] } as ChapterArt;
     const stage = new ChapterStage(THREE, art);
     stage.highlightSpeaker('garry');
     run(stage);
     expect(glowOf(stage, 'cast-garry-green')).toBe(1);
     expect(glowOf(stage, 'cast-harry')).toBe(0);
-    for (const shared of ['harry-and-helen', 'girl-tachyon']) {
-      stage.highlightSpeaker(shared);
-      run(stage);
-      for (const n of ['cast-harry', 'cast-helen', 'cast-garry-green']) expect(glowOf(stage, n)).toBe(0);
-    }
+    const glows = () =>
+      ['cast-harry', 'cast-helen', 'cast-garry-green'].map((n) => glowOf(stage, n));
+    stage.highlightSpeaker('harry-and-helen');
+    run(stage);
+    expect(glows()).toEqual([1, 1, 0]);
+    // Tera is not on this stage.
+    stage.highlightSpeaker('girl-tachyon');
+    run(stage);
+    expect(glows()).toEqual([0, 0, 0]);
     stage.dispose();
   });
 });
@@ -250,6 +254,231 @@ describe('ChapterStage joined pair', () => {
       expect(mem.live).toBe(0);
       expect(sharedCastGeometryRefs()).toBe(0);
     }
+  });
+});
+
+describe('ChapterStage leaving friend', () => {
+  const donum: StagedArt = { backdrop: 'planet', props: [], cast: ['tachyon', 'garry-green'] };
+  const mesh = (stage: ChapterStage, id: string): THREE.Mesh =>
+    stage.scene.getObjectByName(`cast-${id}`) as THREE.Mesh;
+  const material = (stage: ChapterStage, id: string): THREE.ShaderMaterial =>
+    mesh(stage, id).material as THREE.ShaderMaterial;
+  const at = (stage: ChapterStage, id: string): { x: number; r: number } => {
+    stage.scene.updateMatrixWorld(true);
+    return {
+      x: mesh(stage, id).getWorldPosition(new THREE.Vector3()).x,
+      r: mesh(stage, id).getWorldScale(new THREE.Vector3()).x,
+    };
+  };
+  const shown = (stage: ChapterStage, id: string): boolean => {
+    let o: THREE.Object3D | null = mesh(stage, id);
+    while (o && o.visible) o = o.parent;
+    return o === null;
+  };
+  /** How solid the orb is drawn: 1 until it starts to fade. */
+  const alpha = (stage: ChapterStage, id: string): number => {
+    const m = material(stage, id);
+    return m.blending === THREE.CustomBlending ? m.blendAlpha : 1;
+  };
+  /** Frames of 20 ms from `from` for `ms`; `each` looks at every one. Returns the end time. */
+  const run = (stage: ChapterStage, from: number, ms: number, each?: () => void): number => {
+    for (let t = from + 20; t <= from + ms; t += 20) {
+      stage.update(t);
+      each?.();
+    }
+    return from + ms;
+  };
+
+  it('fades him out, then moves the one who stays to where he would stand alone', () => {
+    const alone = new ChapterStage(THREE, { ...donum, cast: ['tachyon'] });
+    const stage = new ChapterStage(THREE, donum);
+    stage.update(0);
+    const before = at(stage, 'tachyon');
+    stage.leave('garry-green');
+    const t = run(stage, 0, 500);
+    expect(shown(stage, 'garry-green')).toBe(true);
+    expect(alpha(stage, 'garry-green')).toBeGreaterThan(0);
+    expect(alpha(stage, 'garry-green')).toBeLessThan(1);
+    expect(material(stage, 'garry-green').transparent).toBe(true);
+    expect(at(stage, 'tachyon').x).toBeCloseTo(before.x, 6);
+    run(stage, t, 3000);
+    expect(shown(stage, 'garry-green')).toBe(false);
+    expect(shown(stage, 'tachyon')).toBe(true);
+    expect(at(stage, 'tachyon').x).toBeCloseTo(at(alone, 'tachyon').x, 6);
+    expect(at(stage, 'tachyon').r).toBeCloseTo(at(alone, 'tachyon').r, 6);
+    alone.dispose();
+    stage.dispose();
+  });
+
+  it.each([
+    ['garry-green', ['tachyon', 'garry-green']],
+    ['tachyon', ['tachyon', 'harry', 'helen']],
+    ['harry', ['tachyon', 'harry', 'helen']],
+    ['molly', ['tachyon', 'tera', 'harry', 'helen', 'molly']],
+  ])('%s leaving %j makes no overlap and no jump', (who, cast) => {
+    const stage = new ChapterStage(THREE, { ...donum, cast });
+    const smaller = new ChapterStage(THREE, { ...donum, cast: cast.filter((c) => c !== who) });
+    stage.update(0);
+    stage.leave(who);
+    let last = cast.map((id) => at(stage, id).x);
+    run(stage, 0, 4000, () => {
+      const seen = cast.filter((id) => shown(stage, id)).map((id) => at(stage, id));
+      seen.forEach((a, i) => {
+        const b = seen[i + 1];
+        if (b) expect(b.x - a.x).toBeGreaterThan(a.r + b.r);
+      });
+      const now = cast.map((id) => at(stage, id).x);
+      now.forEach((x, i) => expect(Math.abs(x - last[i]!)).toBeLessThan(0.15));
+      last = now;
+    });
+    for (const id of cast.filter((c) => c !== who)) {
+      expect(at(stage, id).x).toBeCloseTo(at(smaller, id).x, 6);
+      expect(at(stage, id).r).toBeCloseTo(at(smaller, id).r, 6);
+    }
+    stage.dispose();
+    smaller.dispose();
+  });
+
+  it('leaves at once, before any frame, for a stage that arrives late', () => {
+    for (const reducedMotion of [false, true]) {
+      const stage = new ChapterStage(THREE, donum, { reducedMotion });
+      stage.leave('garry-green', true);
+      expect(shown(stage, 'garry-green')).toBe(false);
+      expect(at(stage, 'tachyon').x).toBeCloseTo(0, 6);
+      run(stage, 0, 2000);
+      expect(shown(stage, 'garry-green')).toBe(false);
+      expect(at(stage, 'tachyon').x).toBeCloseTo(0, 6);
+      stage.dispose();
+    }
+  });
+
+  it('under reduced motion only fades, shortly, and nobody moves', () => {
+    const stage = new ChapterStage(THREE, donum, { reducedMotion: true });
+    stage.update(0);
+    const before = at(stage, 'tachyon');
+    stage.leave('garry-green');
+    const t = run(stage, 0, 100);
+    expect(alpha(stage, 'garry-green')).toBeGreaterThan(0);
+    expect(alpha(stage, 'garry-green')).toBeLessThan(1);
+    run(stage, t, 3000, () => expect(at(stage, 'tachyon')).toEqual(before));
+    expect(shown(stage, 'garry-green')).toBe(false);
+    stage.dispose();
+    const quick = new ChapterStage(THREE, donum, { reducedMotion: true });
+    quick.update(0);
+    quick.leave('garry-green');
+    run(quick, 0, 400);
+    expect(shown(quick, 'garry-green')).toBe(false);
+    quick.dispose();
+  });
+
+  it('holds still when reduced motion turns on mid-way, and goes on from there when off', () => {
+    const stage = new ChapterStage(THREE, donum);
+    stage.update(0);
+    const start = at(stage, 'tachyon').x;
+    stage.leave('garry-green');
+    let t = run(stage, 0, 1500);
+    const held = at(stage, 'tachyon').x;
+    expect(held).toBeGreaterThan(start);
+    expect(held).toBeLessThan(0);
+    stage.setReducedMotion(true);
+    t = run(stage, t, 1000);
+    expect(at(stage, 'tachyon').x).toBeCloseTo(held, 6);
+    stage.setReducedMotion(false);
+    stage.update(t + 20);
+    expect(Math.abs(at(stage, 'tachyon').x - held)).toBeLessThan(0.15);
+    run(stage, t + 20, 2000);
+    expect(at(stage, 'tachyon').x).toBeCloseTo(0, 6);
+    stage.dispose();
+  });
+
+  it('a friend who has gone is not lit and no longer blinks; those who stay still light up', () => {
+    const stage = new ChapterStage(THREE, donum);
+    stage.highlightSpeaker('garry');
+    let t = run(stage, 0, 400);
+    expect(material(stage, 'garry-green').uniforms['uGlow']!.value).toBe(1);
+    stage.leave('garry-green');
+    stage.highlightSpeaker('garry');
+    t = run(stage, t, 3000);
+    const uniforms = material(stage, 'garry-green').uniforms;
+    expect(uniforms['uGlow']!.value).toBe(0);
+    const still = [uniforms['uOpen']!.value, mesh(stage, 'garry-green').position.y];
+    run(stage, t, 5000, () => {
+      expect([uniforms['uOpen']!.value, mesh(stage, 'garry-green').position.y]).toEqual(still);
+    });
+    stage.highlightSpeaker('tachyon');
+    run(stage, t + 5000, 400);
+    expect(material(stage, 'tachyon').uniforms['uGlow']!.value).toBe(1);
+    stage.dispose();
+  });
+
+  it("changes nothing on the other orbs' materials", () => {
+    const stage = new ChapterStage(THREE, donum);
+    stage.update(0);
+    stage.leave('garry-green');
+    run(stage, 0, 500);
+    expect(material(stage, 'tachyon').transparent).toBe(false);
+    expect(material(stage, 'tachyon').blending).toBe(THREE.NormalBlending);
+    stage.dispose();
+    const next = new ChapterStage(THREE, donum);
+    next.update(0);
+    expect(shown(next, 'garry-green')).toBe(true);
+    expect(alpha(next, 'garry-green')).toBe(1);
+    expect(material(next, 'garry-green').transparent).toBe(false);
+    next.dispose();
+  });
+
+  it('frees everything when disposed in the middle of the fade, over two restarts', () => {
+    for (let cycle = 0; cycle < 2; cycle++) {
+      const stage = new ChapterStage(THREE, donum);
+      const mem = countMemory(stage);
+      stage.update(0);
+      stage.leave('garry-green');
+      run(stage, 0, 400);
+      stage.dispose();
+      expect(mem.live).toBe(0);
+      expect(sharedCastGeometryRefs()).toBe(0);
+      stage.leave('tachyon');
+      stage.update(900);
+    }
+  });
+
+  it('ignores someone not on stage, and a second call for the same one', () => {
+    const stage = new ChapterStage(THREE, donum);
+    stage.update(0);
+    stage.leave('molly');
+    stage.leave('garry-green');
+    const t = run(stage, 0, 500);
+    const faded = alpha(stage, 'garry-green');
+    stage.leave('garry-green');
+    stage.update(t);
+    expect(alpha(stage, 'garry-green')).toBe(faded);
+    expect(shown(stage, 'tachyon')).toBe(true);
+    stage.dispose();
+  });
+
+  it('keeps Tachyon alone clear of the planet and whole on screen', () => {
+    const stage = new ChapterStage(THREE, donum);
+    stage.leave('garry-green', true);
+    stage.resize(1280, 720);
+    stage.camera.updateMatrixWorld();
+    stage.scene.updateMatrixWorld(true);
+    let planetLeft = Infinity;
+    stage.slots[0]!.root.traverse((o) => {
+      const sphere = o as THREE.Mesh;
+      if (!(sphere.geometry instanceof THREE.SphereGeometry)) return;
+      const position = sphere.geometry.getAttribute('position');
+      for (let i = 0; i < position.count; i++) {
+        const v = new THREE.Vector3().fromBufferAttribute(position, i);
+        v.applyMatrix4(sphere.matrixWorld).project(stage.camera);
+        planetLeft = Math.min(planetLeft, v.x);
+      }
+    });
+    const { x, r } = at(stage, 'tachyon');
+    const edge = new THREE.Vector3(x + r * SPEAK_SCALE, 0, 0).project(stage.camera).x;
+    expect(Number.isFinite(planetLeft)).toBe(true);
+    // Sixteen pixels of sky at least.
+    expect(((planetLeft - edge) / 2) * 1280).toBeGreaterThan(16);
+    stage.dispose();
   });
 });
 

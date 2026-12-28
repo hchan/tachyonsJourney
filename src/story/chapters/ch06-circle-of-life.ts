@@ -29,7 +29,8 @@ export const ch06: Chapter = {
   beats: [
     {
       id: 'ch06.donum',
-      art: { props: [] },
+      // Garry has given his light to the plants by the line that says he is gone.
+      art: { props: [], leaves: { 'garry-green': 'ch06.donum.3' } },
       lines: [
         {
           id: 'ch06.donum.1',

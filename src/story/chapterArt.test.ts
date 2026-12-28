@@ -83,6 +83,13 @@ describe('beatArt', () => {
     expect(beatArt(art, undefined)).not.toHaveProperty('moods');
   });
 
+  it('keeps who leaves for its own beat only', () => {
+    const leaves = { harry: 'x.2' };
+    expect(beatArt(art, { leaves })).toEqual({ ...art, leaves });
+    expect(beatArt(art, {})).not.toHaveProperty('leaves');
+    expect(beatArt(art, undefined)).not.toHaveProperty('leaves');
+  });
+
   it('leaves the chapter art unchanged', () => {
     const before = structuredClone(art);
     beatArt(art, { backdrop: 'wormhole', props: [], cast: [] });
@@ -132,6 +139,23 @@ describe('story beat art', () => {
       expect(art.cast).toContain(who);
       expect(['sad']).toContain(mood);
     }
+  });
+
+  it.each(BEATS)('%s lets only its own cast leave, at one of its own lines', (_id, beat, art) => {
+    const ids = beat.lines.map((l) => l.id);
+    for (const [who, at] of Object.entries(art.leaves ?? {})) {
+      expect(art.cast).toContain(who);
+      expect(ids).toContain(at);
+      // A pair pressed together cannot be split, and someone gone says nothing.
+      expect(art.joined ?? []).not.toContain(who);
+      const after = beat.lines.slice(ids.indexOf(at));
+      expect(after.filter((l) => castFor(l.speaker).includes(who))).toEqual([]);
+    }
+  });
+
+  it('takes Garry off the stage when Donum says he has gone, and nobody else anywhere', () => {
+    const leaving = BEATS.filter(([, , art]) => art.leaves).map(([id, , art]) => [id, art.leaves]);
+    expect(leaving).toEqual([['ch06.donum', { 'garry-green': 'ch06.donum.3' }]]);
   });
 
   it('shows Tachyon sad in the beats where he is alone and low, and in no other', () => {

@@ -33,6 +33,9 @@ export class StoryScene extends Phaser.Scene {
   private veil?: Phaser.GameObjects.Rectangle;
   /** The current line's speaker, kept so a stage that mounts late still highlights it. */
   private speaker: string | null = null;
+  /** This beat's friends who leave (cast id to line id), and those whose line has started. */
+  private leaves: Readonly<Record<string, string>> = {};
+  private readonly gone = new Set<string>();
 
   constructor() {
     super(SceneKey.Story);
@@ -48,6 +51,7 @@ export class StoryScene extends Phaser.Scene {
     this.unwatchContext = undefined;
     this.stage = undefined;
     this.speaker = null;
+    this.gone.clear();
     this.alive = true;
     const gen = ++this.generation;
     const reduced = this.readReducedMotion();
@@ -65,7 +69,7 @@ export class StoryScene extends Phaser.Scene {
       if (!this.alive || gen !== this.generation) return;
       this.box = new DialogueBox(parent, {
         reducedMotion: this.readReducedMotion(),
-        onLine: (line) => this.speak(line.speaker),
+        onLine: (line) => this.speak(line),
         onDone: () => this.finish(data),
       });
       this.box.show(lines);
@@ -124,6 +128,8 @@ export class StoryScene extends Phaser.Scene {
     const isCurrent = (): boolean => this.alive && gen === this.generation;
     const beatId = data.step.kind === 'story' ? data.step.beatId : undefined;
     const art = beatArt(data.chapter.art, data.chapter.beats?.find((b) => b.id === beatId)?.art);
+    // Set before the first await, so the first line already sees it.
+    this.leaves = art?.leaves ?? {};
     let stage: Awaited<ReturnType<typeof mountStoryStage>>;
     try {
       stage = await mountStoryStage({
@@ -140,6 +146,8 @@ export class StoryScene extends Phaser.Scene {
     if (!isCurrent()) return;
     if (stage) {
       this.stage = stage;
+      // Whoever left while the stage was still loading is simply not there.
+      for (const who of this.gone) stage.leave(who, true);
       stage.highlightSpeaker(this.speaker);
       this.watchContext();
       return;
@@ -215,8 +223,16 @@ export class StoryScene extends Phaser.Scene {
     }
   }
 
-  /** The line's speaker glows on stage; the narrator and off-stage speakers light nobody. */
-  private speak(speaker: string | null): void {
+  /**
+   * A line has started: whoever leaves at it goes, and its speaker glows on stage (the narrator
+   * and off-stage speakers light nobody).
+   */
+  private speak({ id, speaker }: { readonly id: string; readonly speaker: string | null }): void {
+    for (const [who, at] of Object.entries(this.leaves)) {
+      if (at !== id) continue;
+      this.gone.add(who);
+      this.stage?.leave(who);
+    }
     this.speaker = speaker === null ? null : speaker.toLowerCase();
     this.stage?.highlightSpeaker(this.speaker);
   }
@@ -247,6 +263,7 @@ export class StoryScene extends Phaser.Scene {
     this.generation++;
     this.stage?.highlightSpeaker(null);
     this.speaker = null;
+    this.gone.clear();
     this.stage = undefined;
     this.unwatchContext?.();
     this.unwatchContext = undefined;

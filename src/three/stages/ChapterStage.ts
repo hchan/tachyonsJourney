@@ -54,6 +54,11 @@ const JOINED_GLOW_SIZE = [7, 5] as const;
 const JOINED_GLOW_OPACITY = 0.8;
 const JOINED_GLOW_RGB = [255, 176, 92] as const;
 const JOINED_GLOW_PIXELS = 64;
+/** A friend who leaves fades for this long (the second under reduced motion)... */
+const LEAVE_FADE_MS = 1000;
+const LEAVE_FADE_REDUCED_MS = 300;
+/** ...and then those who stay glide to their new places, never under reduced motion. */
+const LEAVE_MOVE_MS = 1000;
 /** Speakers who are a cast member under another name. */
 const SPEAKER_CAST: Readonly<Record<string, string>> = { 'girl-tachyon': 'tera' };
 
@@ -77,6 +82,46 @@ function rowSpacing(count: number, width: number, max: number): number {
   return Math.min(max, width / Math.max(count - 1, 1));
 }
 
+/** The cast row: every orb's scale, and the x of each member in a centred row. */
+function castRow(
+  cast: readonly string[],
+  joined: StagedArt['joined'],
+): { readonly scale: number; readonly xs: readonly number[] } {
+  const spacing = rowSpacing(cast.length, CAST_ROW_WIDTH, CAST_MAX_SPACING);
+  const scale = Math.min(CAST_MAX_SCALE, spacing * CAST_SCALE_PER_SPACING);
+  // A joined pair stands closer than other neighbours; the row stays centred.
+  const offsets = [0];
+  for (let i = 1; i < cast.length; i++) {
+    const pair = cast[i - 1] === joined?.[0] && cast[i] === joined?.[1];
+    offsets.push(offsets[i - 1]! + (pair ? scale * JOINED_GAP : spacing));
+  }
+  return { scale, xs: offsets.map((o) => o - offsets[offsets.length - 1]! / 2) };
+}
+
+/** Eases a share of the way, 0 to 1, in and out. */
+function ease(t: number): number {
+  return t * t * (3 - 2 * t);
+}
+
+/** One cast member's place in the row, and how far gone. */
+interface Friend {
+  readonly id: string;
+  readonly slot: ArtSlot;
+  leaving: boolean;
+  /** 0 to 1, when the slot is hidden. */
+  faded: number;
+}
+
+/** Those who stay, on their way to the smaller row. */
+interface Move {
+  progress: number;
+  readonly steps: readonly {
+    readonly root: THREE.Object3D;
+    readonly x: readonly [from: number, to: number];
+    readonly scale: readonly [from: number, to: number];
+  }[];
+}
+
 export class ChapterStage extends ThreeStage {
   readonly camera: THREE.PerspectiveCamera;
   readonly slots: readonly ArtSlot[];
@@ -90,10 +135,25 @@ export class ChapterStage extends ThreeStage {
   private readonly orbs: CastOrb[] = [];
   private readonly joined: StagedArt['joined'];
   private backdrop: THREE.Object3D | null = null;
+  private readonly friends: Friend[] = [];
+  private move: Move | null = null;
+  private joinedGlow: THREE.Object3D | null = null;
+  /** The orb scale the row was built with; a later row scales the slots against it. */
+  private readonly builtScale: number;
+  /*
+   * Fading blends by a constant, so it works on any material, the cast shader included (which
+   * writes alpha 1 and has no opacity).
+   */
+  private readonly fadeBlend: Pick<THREE.Material, 'blending' | 'blendSrc' | 'blendDst'>;
 
   constructor(three: ThreeModule, art: StagedArt | undefined, options: ChapterStageOptions = {}) {
     super(three);
     this.joined = art?.joined;
+    this.fadeBlend = {
+      blending: three.CustomBlending,
+      blendSrc: three.ConstantAlphaFactor,
+      blendDst: three.OneMinusConstantAlphaFactor,
+    };
     this.turnsPerMinute = options.turnsPerMinute ?? 1;
     this.reducedMotion = options.reducedMotion ?? false;
     this.camera = new three.PerspectiveCamera(40, 16 / 9, 0.1, 200);
@@ -121,6 +181,7 @@ export class ChapterStage extends ThreeStage {
       this.scene.add(slot.root);
       if (spins) this.spinning.push(slot.root);
       slots.push(slot);
+      return slot;
     };
 
     add(art?.backdrop ?? 'backdrop-none', 0, 0, false, (t) => {
@@ -130,15 +191,8 @@ export class ChapterStage extends ThreeStage {
 
     const props = art?.props ?? [];
     const cast = art?.cast ?? [];
-    const spacing = rowSpacing(cast.length, CAST_ROW_WIDTH, CAST_MAX_SPACING);
-    const scale = Math.min(CAST_MAX_SCALE, spacing * CAST_SCALE_PER_SPACING);
-    // A joined pair stands closer than other neighbours; the row stays centred.
-    const offsets = [0];
-    for (let i = 1; i < cast.length; i++) {
-      const pair = cast[i - 1] === this.joined?.[0] && cast[i] === this.joined?.[1];
-      offsets.push(offsets[i - 1]! + (pair ? scale * JOINED_GAP : spacing));
-    }
-    const xs = offsets.map((o) => o - offsets[offsets.length - 1]! / 2);
+    const { scale, xs } = castRow(cast, this.joined);
+    this.builtScale = scale;
 
     const hanging = props.filter((p) => p.slot !== 'ground').length;
     const propSpacing = rowSpacing(hanging, PROP_ROW_WIDTH, PROP_MAX_SPACING);
@@ -160,10 +214,11 @@ export class ChapterStage extends ThreeStage {
     });
     cast.forEach((id, i) => {
       const x = xs[i]!;
+      let slot: ArtSlot;
       if ((CAST_IDS as readonly string[]).includes(id)) {
         // The orb shares ref-counted geometry, so only orb.dispose() may free it (once).
         let orb: CastOrb | null = null;
-        add(
+        slot = add(
           id,
           x,
           CAST_Y,
@@ -178,8 +233,9 @@ export class ChapterStage extends ThreeStage {
           () => orb?.dispose(),
         );
       } else {
-        add(id, x, CAST_Y, false, (t) => this.stand(t, scale, 0xffcc88));
+        slot = add(id, x, CAST_Y, false, (t) => this.stand(t, scale, 0xffcc88));
       }
+      this.friends.push({ id, slot, leaving: false, faded: 0 });
     });
     this.slots = slots;
     this.joinPair(three, cast, xs, scale);
@@ -226,6 +282,7 @@ export class ChapterStage extends ThreeStage {
     glow.name = 'joined-glow';
     glow.position.set((xs[left]! + xs[right]!) / 2, CAST_Y, -scale - 0.1);
     this.scene.add(glow);
+    this.joinedGlow = glow;
   }
 
   /** Procedural stand-in for a prop or cast member. The slot adopts its resources. */
@@ -244,8 +301,9 @@ export class ChapterStage extends ThreeStage {
   /**
    * The orb with this cast id speaks. StoryScene passes lowercased ids. With no exact match, the
    * single orb whose id starts with `<id>-` speaks (`garry` lights `garry-green`), and
-   * `girl-tachyon` lights `tera`. A joined pair speaking together (`harry-and-helen`) lights
-   * both. Null, the narrator, an off-stage id or another shared speaker quiets all.
+   * `girl-tachyon` lights `tera`. Two speaking together (`harry-and-helen`) light both,
+   * joined or not. Null, the narrator, an off-stage id, a friend who has left or another shared
+   * speaker quiets all.
    */
   highlightSpeaker(id: string | null): void {
     const targets = this.speakers(id);
@@ -254,11 +312,88 @@ export class ChapterStage extends ThreeStage {
 
   private speakers(id: string | null): readonly string[] {
     if (id === null) return [];
-    if (this.joined && id === this.joined.join('-and-')) return this.joined;
+    const here: readonly string[] = this.orbs
+      .map((o) => o.id)
+      .filter((o) => !this.friends.some((f) => f.id === o && f.leaving));
+    const pair = id.split('-and-');
+    if (pair.length === 2) return pair.every((p) => here.includes(p)) ? pair : [];
     const name = SPEAKER_CAST[id] ?? id;
-    if (this.orbs.some((o) => o.id === name)) return [name];
-    const matches = this.orbs.filter((o) => o.id.startsWith(`${name}-`));
-    return matches.length === 1 ? [matches[0]!.id] : [];
+    if (here.includes(name)) return [name];
+    const matches = here.filter((o) => o.startsWith(`${name}-`));
+    return matches.length === 1 ? matches : [];
+  }
+
+  /**
+   * The friend with this cast id leaves: a gentle fade, then those who stay glide to where they
+   * would stand without them. Under reduced motion only a short fade, and nobody moves. `atOnce`
+   * is for a stage that arrives after the leaving line: the friend was simply never there.
+   */
+  leave(id: string, atOnce = false): void {
+    const friend = this.friends.find((f) => f.id === id);
+    if (this.isDisposed || !friend || friend.leaving) return;
+    friend.leaving = true;
+    this.orbs.find((o) => o.id === id)?.setSpeaking(false);
+    const stay = this.friends.filter((f) => !f.leaving);
+    const row = castRow(
+      stay.map((f) => f.id),
+      this.joined,
+    );
+    const scale = row.scale / this.builtScale;
+    this.move = {
+      progress: 0,
+      steps: stay.map(({ slot: { root } }, i) => ({
+        root,
+        x: [root.position.x, row.xs[i]!],
+        scale: [root.scale.x, scale],
+      })),
+    };
+    if (atOnce) {
+      friend.faded = 1;
+      friend.slot.root.visible = false;
+      this.advanceMove(1);
+    }
+  }
+
+  /** Fades whoever is leaving; once nobody is still fading, moves the rest. */
+  private advanceLeaving(stepMs: number): void {
+    const fadeMs = this.reducedMotion ? LEAVE_FADE_REDUCED_MS : LEAVE_FADE_MS;
+    let fading = false;
+    for (const friend of this.friends) {
+      if (!friend.leaving || friend.faded === 1) continue;
+      friend.faded = Math.min(1, friend.faded + stepMs / fadeMs);
+      if (friend.faded === 1) {
+        friend.slot.root.visible = false;
+        continue;
+      }
+      fading = true;
+      const blendAlpha = 1 - ease(friend.faded);
+      friend.slot.root.traverse((o) => {
+        const { material } = o as THREE.Mesh;
+        for (const m of [material ?? []].flat()) {
+          Object.assign(m, this.fadeBlend, { transparent: true, blendAlpha });
+        }
+      });
+    }
+    if (!fading && !this.reducedMotion) this.advanceMove(stepMs / LEAVE_MOVE_MS);
+  }
+
+  /** Takes a pending move this much further (1 is all of it). The joined glow follows its pair. */
+  private advanceMove(share: number): void {
+    const move = this.move;
+    if (!move) return;
+    move.progress = Math.min(1, move.progress + share);
+    const t = ease(move.progress);
+    for (const { root, x, scale } of move.steps) {
+      root.position.x = x[0] + (x[1] - x[0]) * t;
+      root.scale.setScalar(scale[0] + (scale[1] - scale[0]) * t);
+    }
+    if (move.progress === 1) this.move = null;
+    const pair = this.friends.filter((f) => this.joined?.includes(f.id));
+    if (this.joinedGlow && pair.length === 2) {
+      const [left, right] = pair.map((f) => f.slot.root) as [THREE.Group, THREE.Group];
+      this.joinedGlow.position.x = (left.position.x + right.position.x) / 2;
+      this.joinedGlow.scale.setScalar(left.scale.x);
+    }
   }
 
   setReducedMotion(reduced: boolean): void {
@@ -268,6 +403,9 @@ export class ChapterStage extends ThreeStage {
   override dispose(): void {
     // Drop the orbs first so a late update() cannot pose a freed orb.
     this.orbs.length = 0;
+    this.friends.length = 0;
+    this.move = null;
+    this.joinedGlow = null;
     super.dispose();
   }
 
@@ -284,9 +422,15 @@ export class ChapterStage extends ThreeStage {
     const fade = this.backdrop?.userData.update as
       ((elapsedSeconds: number, reducedMotion: boolean) => void) | undefined;
     fade?.(this.clockMs / 1000, this.reducedMotion);
-    for (const orb of this.orbs) orb.update(this.clockMs, this.reducedMotion);
+    for (const orb of this.orbs) {
+      // Someone who has gone neither bobs nor blinks.
+      if (this.friends.some((f) => f.id === orb.id && f.faded === 1)) continue;
+      orb.update(this.clockMs, this.reducedMotion);
+    }
     this.bobTogether();
     for (const slot of this.slots) slot.update(this.clockMs);
+    // After the slots, so a model that has only just arrived fades too.
+    this.advanceLeaving(step);
   }
 
   /** The orbs bob out of step; a joined pair moves as one, on the left one's bob. */
