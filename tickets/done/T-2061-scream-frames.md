@@ -2,7 +2,7 @@
 id: T-2061
 title: The screaming Tachyon is cut into the wrong frames
 kind: bug
-status: ready
+status: done
 chapter: ch01
 parent: T-1933
 priority: high

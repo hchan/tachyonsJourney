@@ -1,7 +1,7 @@
 /**
  * Typed manifest of the static assets under public/assets.
  * Paths are relative to the site base; every file needs a row in public/assets/LICENSES.md.
- * Frame sizes are measured from the PNG dimensions (strips are 400x400 frames).
+ * Frame sizes are measured from the PNG dimensions: each sheet is one row of frames.
  */
 
 export const IMAGE_KEYS = ['redBall', 'blueBall'] as const;
@@ -33,9 +33,9 @@ export const SPRITESHEETS: Record<SpritesheetKey, SpritesheetAsset> = {
   },
   tachyonScreaming: {
     path: 'assets/img/spritemap/tachyonScreaming.png',
-    frameWidth: 400,
-    frameHeight: 400,
-    frames: 12,
+    frameWidth: 600,
+    frameHeight: 800,
+    frames: 4,
   },
 };
 
