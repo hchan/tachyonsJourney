@@ -2,14 +2,14 @@
 id: T-2100
 title: The Title reports a panel that throws while opening to the console
 kind: bug
-status: draft
+status: ready
 chapter: none
 parent: none
 priority: low
 size: S
 model: sonnet
 depends: []
-files: [src/game/scenes/TitleScene.ts, src/game/scenes/TitleScene.test.ts]
+files: [src/game/scenes/TitleScene.ts, src/game/scenes/TitleScene.test.ts, src/game/scenes/TitleScene.lazyCredits.test.ts]
 ---
 
 ## Goal
