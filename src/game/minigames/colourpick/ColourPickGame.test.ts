@@ -499,9 +499,8 @@ describe('ColourPickGame line kept on screen at large text', () => {
   }
 
   /**
-   * Fake layout: upright buttons wrap to two rows, 226 tall, or 202 with the cramped padding (three
-   * rows, 347, while the group is still narrowed or closed up to miss the link). Sideways ones are
-   * one row, 44 tall.
+   * Fake layout: upright buttons wrap to two rows, 226 tall (three, 347, while the group is still
+   * narrowed or closed up to miss the link). Sideways ones are one row, 44 tall.
    */
   function twoRows(mission: number, frame: number) {
     const laid = placed(mission, frame);
@@ -513,8 +512,7 @@ describe('ColourPickGame line kept on screen at large text', () => {
       get: () => {
         if (sideways()) return 44;
         const { maxWidth, columnGap } = laid.grid.style;
-        if (maxWidth || columnGap === '8px') return 347;
-        return particles()[0]?.style.padding === '2px 8px' ? 202 : 226;
+        return maxWidth || columnGap === '8px' ? 347 : 226;
       },
     });
     return laid;
@@ -544,17 +542,14 @@ describe('ColourPickGame line kept on screen at large text', () => {
     expect(minHeights()).toEqual(Array(6).fill('72px'));
   });
 
-  it('keeps the buttons upright, tighter, when only the tighter rows fit (T-2092)', () => {
-    // 216 left under the line: the rows fit with the cramped padding (202), not with the usual (226).
+  it('turns the buttons sideways when their usual rows do not fit, however close (T-2092)', () => {
+    // 216 left under the line, 226 needed.
     twoRows(62, 350);
-    const paddings = (): unknown[] => particles().map((b) => b.style.padding);
     wrongPick();
-    expect(minHeights()).toEqual(Array(6).fill('72px'));
-    expect(paddings()).toEqual(Array(6).fill('2px 8px'));
+    expect(minHeights()).toEqual(Array(6).fill('44px'));
     // The same answer the next time.
     wrongPick();
-    expect(minHeights()).toEqual(Array(6).fill('72px'));
-    expect(paddings()).toEqual(Array(6).fill('2px 8px'));
+    expect(minHeights()).toEqual(Array(6).fill('44px'));
   });
 
   it('starts the scrolling box at the mission line, with the content where it was', () => {
