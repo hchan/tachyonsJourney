@@ -2,7 +2,7 @@
 id: T-2101
 title: The Menu stays usable when Feedback or the exit question fails to open
 kind: bug
-status: ready
+status: done
 chapter: none
 parent: none
 priority: low

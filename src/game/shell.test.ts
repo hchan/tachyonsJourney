@@ -654,6 +654,9 @@ describe('a panel that throws while it opens (T-2099)', () => {
     const error = new Error('open failed');
     const focus = vi.spyOn(FakeEl.prototype, 'focus').mockImplementation(function (this: FakeEl) {
       if (dialog(s, panel.title)?.contains(this)) throw error;
+      // As in a browser, nothing inside an inert dialog takes the focus.
+      const pause = dialog(s, 'pause-title');
+      if (pause?.attrs.inert !== undefined && pause.contains(this)) return;
       this.doc.activeElement = this;
     });
     const log = vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -682,6 +685,21 @@ describe('a panel that throws while it opens (T-2099)', () => {
     expect(dialog(s, 'pause-title')?.attrs.inert).toBe('');
     s.shell.destroy();
     expect(s.doc.count()).toBe(0);
+  });
+
+  it.each(PANELS)('$button: Tab and Escape work in the Menu afterwards', async (panel) => {
+    const { s, button, log } = broken(panel);
+    button.dispatch('click');
+    s.doc.activeElement = null;
+    await vi.waitFor(() => expect(log).toHaveBeenCalled(), WAIT);
+    s.btn('Exit to title').focus();
+    s.doc.dispatch('keydown', { key: 'Tab' });
+    expect(s.doc.activeElement).toBe(s.btn('Resume'));
+    s.doc.dispatch('keydown', { key: 'Tab', shiftKey: true });
+    expect(s.doc.activeElement).toBe(s.btn('Exit to title'));
+    s.doc.dispatch('keydown', { key: 'Escape' });
+    expect(dialog(s, 'pause-title')).toBeUndefined();
+    expect(s.director.resume).toHaveBeenCalledTimes(1);
   });
 
   it.each(PANELS)('$button: nothing happens if the Menu was closed first', async (panel) => {

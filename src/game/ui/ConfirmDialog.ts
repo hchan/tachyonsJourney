@@ -65,14 +65,19 @@ export function openConfirm(doc: Document, host: HTMLElement, opts: ConfirmOptio
   const no = button(opts.noLabel);
   const yes = button(opts.yesLabel);
 
+  // Takes the dialog off the page without moving the focus.
+  const remove = (): void => {
+    for (const c of cleanups) c();
+    cleanups.length = 0;
+    root.remove();
+  };
+
   const close = (): void => {
     if (closed) return;
     closed = true;
-    for (const c of cleanups) c();
-    cleanups.length = 0;
     const active = doc.activeElement;
     const ours = !active || active === doc.body || root.contains(active);
-    root.remove();
+    remove();
     // Restore focus only to a live opener, and only if focus is still ours.
     if (previous?.isConnected && ours) previous.focus?.();
   };
@@ -110,7 +115,13 @@ export function openConfirm(doc: Document, host: HTMLElement, opts: ConfirmOptio
     }
   });
 
-  host.appendChild(root);
-  no.focus();
+  // A throw here leaves the caller no handle to close with, so the dialog goes before the error does.
+  try {
+    host.appendChild(root);
+    no.focus();
+  } catch (error) {
+    remove();
+    throw error;
+  }
   return { root, close };
 }
