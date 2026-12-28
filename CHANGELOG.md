@@ -1736,3 +1736,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - If the Fact book fails to load from the pause menu, the menu no longer gets stuck, so you can carry on without reloading the page. (T-2080)
 - The game no longer downloads a script font it never showed; titles and speaker names look as before, and Credits no longer lists that font. (T-2065)
 - In small windows and with large text, the characters in the story now move up above the story box, so you can see their faces. (T-2086)
+- In the string game, Tachyon now holds still under a mouse held above or below the string instead of trembling. (T-2082)
