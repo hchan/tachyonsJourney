@@ -2,7 +2,7 @@
 id: T-2008
 title: In high contrast the redshift game loses the dashed border on marked cards
 kind: bug
-status: ready
+status: done
 chapter: ch10
 parent: T-1970
 priority: normal

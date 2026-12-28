@@ -49,6 +49,15 @@ const domLook = (plain: boolean) => {
   };
 };
 
+/**
+ * A mark is `important`, so that it also holds against the page's high-contrast border on every
+ * button, however that is switched. Writing any other border drops the `important` again.
+ */
+function setBorder(card: HTMLElement, border: string, marked: boolean): void {
+  card.style.border = border;
+  if (marked) card.style.setProperty?.('border', border, 'important');
+}
+
 /** Shapes as text, so the marker is readable and never only a colour. */
 const GLYPH: Record<Marker, string> = {
   circle: '●',
@@ -486,11 +495,9 @@ export class RedshiftGame extends MiniGameScene {
       const text = b.firstElementChild;
       if (text) text.textContent = this.cardText(g, i === this.selected);
       // A marked card is thick and dashed, so the cue is never colour alone.
-      b.style.border = this.marked.includes(i)
-        ? MARKED_BORDER
-        : i === this.selected
-          ? '4px solid #fff'
-          : '2px solid #888';
+      const marked = this.marked.includes(i);
+      const plain = i === this.selected ? '4px solid #fff' : '2px solid #888';
+      setBorder(b, marked ? MARKED_BORDER : plain, marked);
       const [tick, rest] = (b.children[1]?.children ?? []) as unknown as HTMLElement[];
       if (tick) tick.style.left = `${stripPos(g.observedNm) * 100}%`;
       if (rest) rest.style.left = `${stripPos(g.restNm) * 100}%`;
@@ -554,10 +561,10 @@ export class RedshiftGame extends MiniGameScene {
     const words = text.textContent;
     const border = card.style.border;
     text.textContent = this.cardText(galaxy, true);
-    card.style.border = MARKED_BORDER;
+    setBorder(card, MARKED_BORDER, true);
     const result = measure();
     text.textContent = words;
-    card.style.border = border;
+    setBorder(card, border, this.marked.includes(i));
     return result;
   }
 
