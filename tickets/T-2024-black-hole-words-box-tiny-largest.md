@@ -2,7 +2,7 @@
 id: T-2024
 title: Black hole game words have almost no room at 480 x 270 with the largest text
 kind: bug
-status: draft
+status: ready
 chapter: ch06
 parent: T-1933
 priority: normal
