@@ -1767,3 +1767,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - In the string game, the sound caption no longer lies over the progress line. (T-2105)
 - In small windows you can now read all of the force game's words with Page Down and Page Up, and one notch of the mouse wheel no longer jumps past lines. (T-2110)
 - In a very small window (480x270, normal text), steering Tachyon all the way up in the string game no longer covers the mission words. (T-2096)
+- The release dry run no longer reports a false memory leak when a later story scene has more on stage, or a false unreachable button from a fraction of a pixel. (T-2113)

@@ -349,14 +349,25 @@ interface Measured {
   scroll: ScrollInfo;
 }
 
+/**
+ * Page side (its source goes into measureExpr): whether a box is inside the window. Chrome snaps
+ * scroll offsets to whole pixels, so under 1 px past an edge is still wholly visible.
+ */
+export function insideWindow(box: Box, window: ViewportSize): boolean {
+  return (
+    box.left > -1 && box.top > -1 && box.right < window.width + 1 && box.bottom < window.height + 1
+  );
+}
+
 /** Measures the panel matching the selector; null when absent. Scrolls its buttons into view. */
-function measureExpr(selector: string): string {
+export function measureExpr(selector: string): string {
   return `(() => {
     const el = document.querySelector(${JSON.stringify(selector)});
     if (!el || !__qa.vis(el)) return null;
     const r = el.getBoundingClientRect();
     const box = { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
     const scroll = { buttonsReachable: true };
+    const insideWindow = ${insideWindow.toString()};
     for (const b of el.querySelectorAll('button')) {
       if (!__qa.vis(b)) continue;
       const before = [];
@@ -366,7 +377,7 @@ function measureExpr(selector: string): string {
       for (const [a, top] of before)
         if (a.scrollTop !== top && !/^(auto|scroll)$/.test(getComputedStyle(a).overflowY)) scroll.buttonsReachable = false;
       const q = b.getBoundingClientRect();
-      if (q.left < 0 || q.top < 0 || q.right > innerWidth || q.bottom > innerHeight) scroll.buttonsReachable = false;
+      if (!insideWindow(q, { width: innerWidth, height: innerHeight })) scroll.buttonsReachable = false;
     }
     return { box, scroll };
   })()`;

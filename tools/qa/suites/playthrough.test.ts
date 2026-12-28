@@ -36,22 +36,49 @@ test('fallbackClick clicks the first button in the game root when there is no re
   });
 });
 
-test("ChapterMemory does not call the next chapter's bigger backdrop a leak (T-0811)", () => {
+/** Feeds ChapterMemory one story-screen reading, counting how often it waits to settle. */
+function beats(m: ChapterMemory) {
+  const seen = { settled: 0 };
+  const at = (chapter: string, step: number, geometries: number, textures = 3) =>
+    m.read(
+      chapter,
+      step,
+      () => Promise.resolve({ geometries, textures }),
+      () => Promise.resolve(seen.settled++),
+    );
+  return { seen, at };
+}
+
+test('a new beat of the same chapter with more geometry is not growth (T-2113)', async () => {
   const m = new ChapterMemory();
-  m.enter('ch01', { geometries: 4, textures: 3 });
-  m.sample({ geometries: 4, textures: 3 });
+  const { seen, at } = beats(m);
+  await at('ch06', 1, 4);
+  await at('ch06', 1, 4);
+  assert.equal(await at('ch06', 3, 8), null);
+  await at('ch06', 3, 8);
   assert.equal(m.leak(), null);
-  // ch02 mounts with 5 geometries: a new baseline, not growth of ch01.
-  m.enter('ch02', { geometries: 5, textures: 3 });
-  assert.equal(m.leak(), null);
-  assert.equal(m.current, 'ch02');
+  assert.equal(seen.settled, 2, 'each beat settles once, before its baseline');
 });
 
-test('ChapterMemory still reports growth inside one chapter', () => {
+test("the next chapter's bigger backdrop is not a leak (T-0811)", async () => {
   const m = new ChapterMemory();
-  m.enter('ch03', { geometries: 4, textures: 3 });
-  m.sample({ geometries: 6, textures: 5 });
-  assert.equal(m.leak(), 'geometries 4 -> 6, textures 3 -> 5');
+  const { at } = beats(m);
+  await at('ch01', 1, 4);
+  assert.equal(await at('ch02', 1, 5), null);
+  assert.equal(m.leak(), null);
+});
+
+test('growth between two readings inside one beat is reported, naming the beat', async () => {
+  const m = new ChapterMemory();
+  const { at } = beats(m);
+  await at('ch03', 2, 4);
+  await at('ch03', 2, 6, 5);
+  const why = 'ch03 step 2: geometries 4 -> 6, textures 3 -> 5';
+  assert.equal(m.leak(), why);
+  // Leaving the beat hands the same report back, then the new beat starts clean.
+  assert.equal(await at('ch03', 4, 9), why);
+  assert.equal(m.leak(), null);
+  assert.equal(m.current, 'ch03 step 4');
 });
 
 test('the zone-push bot shoots by clicking the Shoot button, not by a focus-bound Space key', () => {

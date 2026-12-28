@@ -1,7 +1,8 @@
 // QA playthrough (T-0223), ported from the owner's pt.mjs.
 // Plays the game from Title to the ending in headless Chrome and reports bugs:
 //   - 20 Title enter/exit cycles must keep exactly one WebGL context and a flat memory baseline;
-//   - renderer.info.memory (geometries, textures) must return after leaving each chapter;
+//   - renderer.info.memory (geometries, textures) must not grow within a story beat, and Title
+//     after the ending must read the same as the first Title;
 //   - no pageerror, console.error or off-origin request; no screen stuck for 120 s.
 // Usage: node tools/qa/suites/playthrough.ts [--reduced] [--seed-save <chapterId>:<step>]
 //        [--cycles 20] [--max-ms 1200000] [--chrome <path>] [--out <dir>]
@@ -208,7 +209,7 @@ export async function runPlaythrough(
   }
 
   const chaptersSeen: string[] = [];
-  /** Per-chapter memory: only readings from the same chapter are comparable (T-0811). */
+  /** Per-beat memory: only readings from the same story beat are comparable (T-2113). */
   const chapterMemory = new ChapterMemory();
   let lastChapter: string | null = null;
   let lastSig = '';
@@ -216,12 +217,9 @@ export async function runPlaythrough(
   let mg: MgState = { key: '', clickedSkip: false, skipAt: 0, openedAt: 0 };
   const openingShots = new Set<string>();
   let ended = false;
-  // The reading must come from the chapter's own last story beat, never from the next
-  // chapter's first one: by then the new stage is mounted and its backdrop is not a leak.
-  const checkLeft = (left: string, where: string): void => {
-    const leak = chapterMemory.leak();
-    log(`left ${left} (${where}): ${leak ?? 'memory steady within the chapter'}`);
-    if (leak) bug(`memory grew while in ${left}: ${leak}`);
+  const checkLeft = (left: string, where: string, leak: string | null): void => {
+    log(`left ${left} (${where}): ${leak ?? 'memory steady within the beat'}`);
+    if (leak) bug(`memory grew while in ${leak}`);
   };
 
   while (Date.now() - t0 < opts.maxMs) {
@@ -244,7 +242,7 @@ export async function runPlaythrough(
     if (s.kind === 'ending') {
       await sleep(1500);
       await shot('ending');
-      if (lastChapter) checkLeft(lastChapter, 'ending');
+      if (chapterMemory.current) checkLeft(chapterMemory.current, 'ending', chapterMemory.leak());
       log('ending reached');
       ended = true;
       break;
@@ -257,15 +255,19 @@ export async function runPlaythrough(
       continue;
     }
     if (s.kind === 'story') {
+      const left = chapterMemory.current;
+      const leak = await chapterMemory.read(
+        ch,
+        s.save?.stepIndex,
+        () => memoryOf(cdp),
+        () => sleep(BEAT_SETTLE_MS),
+      );
+      if (left && left !== chapterMemory.current)
+        checkLeft(left, `now in ${chapterMemory.current}`, leak);
       if (ch !== lastChapter) {
-        if (lastChapter) checkLeft(lastChapter, `now in ${ch}`);
         chaptersSeen.push(ch);
         lastChapter = ch;
-        await sleep(1200);
-        chapterMemory.enter(ch, await memoryOf(cdp));
         await shot(`${ch}-first-beat`);
-      } else {
-        chapterMemory.sample(await memoryOf(cdp));
       }
       const box = await ev<{ x: number; y: number; hittable: boolean } | null>(
         cdp,
@@ -364,6 +366,9 @@ export async function runPlaythrough(
   log(`chapters seen: ${chaptersSeen.join(', ')}`);
   return problems;
 }
+
+/** A new beat waits this long before its baseline, so the old stage is not counted. */
+const BEAT_SETTLE_MS = 1200;
 
 /** Max wait for the opening card's 600 ms opacity fade-in to finish before its screenshot (T-1580). */
 export const OPENING_FADE_WAIT_MS = 1500;

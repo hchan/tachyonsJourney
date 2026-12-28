@@ -19,6 +19,7 @@ import {
   collectFor,
   knownTicket,
   layoutProblems,
+  measureExpr,
   measurePin,
   panelProblems,
   saveShot,
@@ -761,4 +762,40 @@ test('the small suite has its own two window sizes, and every game can be won in
 test('every known window size is one a suite runs', () => {
   const run = [...VIEWPORTS, ...SMALL_VIEWPORTS].map((v) => `${v.width}x${v.height}`);
   for (const k of KNOWN) if (k.size) assert.ok(run.includes(k.size), `${k.ticket}: ${k.size}`);
+});
+
+/** Runs the real page expression on a fake page with one button at the given edges. */
+function reachable(button: Box): boolean {
+  const rect = (b: Box) => () => b;
+  const b = { parentElement: null, scrollIntoView() {}, getBoundingClientRect: rect(button) };
+  const panel = {
+    getBoundingClientRect: rect({ left: 0, top: 0, right: 10, bottom: 10 }),
+    querySelectorAll: () => [b],
+  };
+  const run = new Function(
+    'document',
+    '__qa',
+    'innerWidth',
+    'innerHeight',
+    `return ${measureExpr('.panel')};`,
+  ) as (...a: unknown[]) => { scroll: { buttonsReachable: boolean } };
+  const doc = { querySelector: () => panel };
+  return run(doc, { vis: () => true }, VP.width, VP.height).scroll.buttonsReachable;
+}
+
+test('a button under 1 px past the window is reachable (T-2113)', () => {
+  const inside = { left: 10, top: 10, right: 600, bottom: 500 };
+  assert.equal(reachable(inside), true);
+  // Chrome snaps scroll offsets to whole pixels: ch12's third choice rests at 720.08 px.
+  assert.equal(reachable({ ...inside, bottom: 720.08 }), true);
+  assert.equal(reachable({ ...inside, right: 1280.08 }), true);
+  assert.equal(reachable({ ...inside, left: -0.08 }), true);
+  assert.equal(reachable({ ...inside, top: -0.08 }), true);
+});
+
+test('a button 1 px or more past the window, on any side, is not reachable', () => {
+  const inside = { left: 10, top: 10, right: 600, bottom: 500 };
+  for (const out of [{ left: -1 }, { top: -1 }, { right: 1281 }, { bottom: 721 }])
+    assert.equal(reachable({ ...inside, ...out }), false, JSON.stringify(out));
+  assert.equal(reachable({ ...inside, bottom: 760 }), false);
 });

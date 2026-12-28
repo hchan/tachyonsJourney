@@ -2,7 +2,7 @@
 id: T-2113
 title: Stop two false alarms in the playthrough memory check and the largest text check
 kind: bug
-status: ready
+status: done
 chapter: none
 parent: T-1933
 priority: high
