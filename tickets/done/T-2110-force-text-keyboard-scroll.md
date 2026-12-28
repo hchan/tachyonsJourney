@@ -2,7 +2,7 @@
 id: T-2110
 title: Force game text cannot be scrolled with the keyboard in small windows
 kind: bug
-status: ready
+status: done
 chapter: ch09
 parent: none
 priority: normal
