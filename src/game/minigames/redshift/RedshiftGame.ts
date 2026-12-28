@@ -976,11 +976,20 @@ export class RedshiftGame extends MiniGameScene {
   /** In a short window the cards do not sit at the design's slots: ask the cards themselves. */
   private cardAt(clientX: number, clientY: number): number {
     const boxes = this.cards.map((card) => card.getBoundingClientRect());
+    // Margins differ, so the cards of one line need not share a top. They do overlap in height,
+    // and no two lines do: a card that starts below a whole line starts the next one.
+    const lines: { bottom: number; slots: number[] }[] = [];
+    boxes.forEach((b, i) => {
+      const last = lines.at(-1);
+      if (last && b.top < last.bottom) {
+        last.slots.push(i);
+        last.bottom = Math.max(last.bottom, bottomOf(b));
+      } else lines.push({ bottom: bottomOf(b), slots: [i] });
+    });
     // The line under the pointer: the first that ends below it.
-    const line = (boxes.find((b) => clientY < bottomOf(b)) ?? boxes.at(-1))?.top;
-    const inLine = boxes.flatMap((b, i) => (b.top === line ? [i] : []));
-    const at = inLine.find((i) => clientX < boxes[i]!.left + boxes[i]!.width);
-    return at ?? inLine.at(-1) ?? 0;
+    const slots = (lines.find((l) => clientY < l.bottom) ?? lines.at(-1))?.slots ?? [];
+    const at = slots.find((i) => clientX < boxes[i]!.left + boxes[i]!.width);
+    return at ?? slots.at(-1) ?? 0;
   }
 
   private bindInput(): void {

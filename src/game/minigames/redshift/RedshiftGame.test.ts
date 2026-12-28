@@ -1014,6 +1014,51 @@ describe('RedshiftGame at a large text size', () => {
       expect(ids()[2]).toBe(first);
     });
 
+    it.each([
+      { name: 'the first card chosen', hc: false, selected: 0, marked: [] },
+      { name: 'a middle card chosen', hc: false, selected: 1, marked: [] },
+      { name: 'a card on the second line chosen', hc: false, selected: 3, marked: [] },
+      { name: 'marked cards in high contrast', hc: true, selected: 0, marked: [1, 3] },
+    ])('tells the lines apart when tops differ: $name', ({ hc, selected, marked }) => {
+      shortWindow();
+      finishRound1();
+      if (hc)
+        (h!.scene as unknown as { onHighContrastChange(on: boolean): void }).onHighContrastChange(
+          true,
+        );
+      // Round 2 as the grid draws it, three cards over two: cells of 126 by 190 px with 4 px
+      // between, each card inside its cell by its own margin.
+      cards().forEach((c, i) => {
+        c.getBoundingClientRect = () => {
+          const m = Number.parseInt(c.style.margin!);
+          const top = 192 + Math.floor(i / 3) * 194;
+          return box(top + m, 190 - 2 * m, (i % 3) * 130 + m, 126 - 2 * m);
+        };
+      });
+      place(parts().row, box(192, 384, 0, 390));
+      const start = [...priv().order];
+      /** Puts the cards back, drags one to a point and returns where its galaxy ended up. */
+      const dragTo = (from: number, x: number, y: number): number => {
+        Object.assign(priv(), { order: [...start], selected, marked: [...marked] });
+        resize();
+        pointer(cards()[from], 'pointerdown', (from % 3) * 130 + 63, from < 3 ? 287 : 481);
+        pointer(cards()[from], 'pointerup', x, y);
+        return ids().indexOf(start[from]!.id);
+      };
+      const slots = [0, 1, 2, 3, 4];
+      // The middle of every cell, from every card: a tap (the same cell) moves nothing.
+      for (const from of slots)
+        expect(
+          slots.map((to) => dragTo(from, (to % 3) * 130 + 63, to < 3 ? 287 : 481)),
+          `from ${from}`,
+        ).toEqual(slots);
+      expect(dragTo(0, 128, 287)).toBe(1); // between two cards: the next one
+      expect(dragTo(0, 63, 384)).toBe(3); // between the lines: the lower one
+      expect(dragTo(0, 193, 384)).toBe(4);
+      expect(dragTo(0, 389, 287)).toBe(2); // past the last card of the first line
+      expect(dragTo(0, 323, 481)).toBe(4); // and of the second
+    });
+
     it('drops a dragged card on the card under the pointer', () => {
       shortWindow();
       cards().forEach((c, i) => place(c, box(192, 190, i * 130, 126)));
