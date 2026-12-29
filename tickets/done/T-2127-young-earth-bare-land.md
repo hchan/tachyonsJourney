@@ -2,7 +2,7 @@
 id: T-2127
 title: Chapter 7's young Earth has bare rocky land, not green continents
 kind: bug
-status: ready
+status: done
 chapter: ch07
 parent: T-1933
 priority: normal

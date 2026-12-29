@@ -2151,7 +2151,7 @@ describe('ZoneBandGame pictures (T-1944)', () => {
   });
 
   it('paints a shaded planet, with land and one moon only for Earth', () => {
-    const LAND = 0x2e8b57;
+    const LAND = 0x736760;
     const MOON = 0xaaaaaa;
     const plain = filled((g) => paintPlanet(g, false), 'fillCircle');
     const earth = filled((g) => paintPlanet(g, true), 'fillCircle');
@@ -2162,6 +2162,29 @@ describe('ZoneBandGame pictures (T-1944)', () => {
     expect(plain.some((d) => d.c === LAND || d.c === MOON)).toBe(false);
     expect(earth.filter((d) => d.c === LAND).length).toBeGreaterThanOrEqual(2);
     expect(earth.filter((d) => d.c === MOON).length).toBe(1);
+  });
+
+  const greenish = (c: number): boolean => {
+    const [r, g, b] = [(c >> 16) & 0xff, (c >> 8) & 0xff, c & 0xff];
+    return g > r && g > b;
+  };
+
+  it('gives the young Earth bare rock and no green dot (T-2127)', () => {
+    const earth = filled((g) => paintPlanet(g, true), 'fillCircle');
+    expect(earth.filter((d) => greenish(d.c))).toEqual([]);
+    // Lighter patches of rock on top of the land.
+    expect(earth.filter((d) => d.c === 0x93867c).length).toBe(2);
+  });
+
+  it('gives the high contrast Earth the same bare rock (T-2127)', () => {
+    layered(push, true);
+    const scene = h.scene as unknown as Scene;
+    const drawn = filled((g) => {
+      scene.gfx = g;
+      scene.draw();
+    }, 'fillCircle');
+    expect(drawn.filter((d) => d.c === 0x736760).length).toBe(3);
+    expect(drawn.filter((d) => greenish(d.c))).toEqual([]);
   });
 
   it('paints a star with a soft glow, inside the canvas and the picture height', () => {

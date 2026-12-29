@@ -213,3 +213,57 @@ describe('propLooks', () => {
     expect(at()).toBeCloseTo(0);
   });
 });
+
+describe('the young earth (T-2127)', () => {
+  /** Every vertex of the planet: its colour (linear) and the direction it faces. */
+  function surface() {
+    const geo = meshesOf(buildPropLook(THREE, 'earth', 1))[0]!.geometry;
+    const pos = geo.getAttribute('position');
+    const col = geo.getAttribute('color');
+    return Array.from({ length: pos.count }, (_, i) => ({
+      r: col.getX(i),
+      g: col.getY(i),
+      b: col.getZ(i),
+      at: new THREE.Vector3().fromBufferAttribute(pos, i).normalize(),
+    }));
+  }
+  /** The vertex nearest a latitude and longitude in degrees; longitude 0 faces the camera. */
+  function colourAt(all: ReturnType<typeof surface>, lat: number, lon: number) {
+    const [a, b] = [THREE.MathUtils.degToRad(lat), THREE.MathUtils.degToRad(lon)];
+    const to = new THREE.Vector3(Math.cos(a) * Math.sin(b), Math.sin(a), Math.cos(a) * Math.cos(b));
+    return all.reduce((best, v) => (v.at.dot(to) > best.at.dot(to) ? v : best));
+  }
+
+  it('has no green anywhere: no plants yet', () => {
+    const green = surface().filter((v) => v.g > v.r + 0.005 && v.g > v.b + 0.005);
+    expect(green.length).toBe(0);
+  });
+
+  it('has no white polar caps', () => {
+    const white = surface().filter((v) => Math.min(v.r, v.g, v.b) > 0.86);
+    expect(white.length).toBe(0);
+  });
+
+  it('has brown-grey land with soft light and dark, and no tan deserts', () => {
+    const land = surface().filter((v) => v.r > v.b * 1.1);
+    expect(land.length).toBeGreaterThan(1000);
+    // Sand has far less blue for its red than grey-brown rock does.
+    expect(land.filter((v) => v.b < v.r * 0.45).length).toBe(0);
+    const reds = land.filter((v) => v.g < v.r * 0.85).map((v) => v.r);
+    const [lo, hi] = [Math.min(...reds), Math.max(...reds)];
+    expect(hi / lo).toBeGreaterThan(1.2);
+    expect(hi / lo).toBeLessThan(2.5);
+  });
+
+  it('keeps the land where it was, with sea between', () => {
+    const all = surface();
+    for (const [lat, lon] of [[6, 18], [22, 12], [56, 78], [-10, -55], [-25, 134], [45, -100]]) {
+      const v = colourAt(all, lat!, lon!);
+      expect(v.r, `${lat},${lon}`).toBeGreaterThan(v.b);
+    }
+    for (const [lat, lon] of [[0, -140], [-30, -15], [-35, 85], [30, -45]]) {
+      const v = colourAt(all, lat!, lon!);
+      expect(v.b, `${lat},${lon}`).toBeGreaterThan(v.r);
+    }
+  });
+});

@@ -1781,3 +1781,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - In chapter 5 and the trailer the Sun now stays solid and bright, with a soft glow that slowly breathes around it and no stars on its face; the Big Freeze ending still dims it. (T-2123)
 - Switching reduced motion on or off during an ending no longer makes the background jump: it stops where it is and later carries on from there. (T-2125)
 - The release checklist now records the clean dry run of 2026-12-28, made after the graphics work. (T-2126)
+- Chapter 7's young Earth now has bare rocky land instead of green continents (T-2127)
