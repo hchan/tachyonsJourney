@@ -2,7 +2,7 @@
 id: T-2112
 title: String game steering tests fail when run without the tests before them
 kind: bug
-status: draft
+status: ready
 chapter: ch12
 parent: none
 priority: low
