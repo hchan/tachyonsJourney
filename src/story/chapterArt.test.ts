@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { CHAPTERS } from './chapters';
 import { beatArt, type ChapterArt } from './types';
 
-const BACKDROPS = ['bigbang-glow', 'nebula', 'planet', 'galaxies', 'cosmic-web', 'star-core', 'star-system', 'sun-aside', 'lensing', 'redshift-field', 'wormhole'];
+const BACKDROPS = ['bigbang-glow', 'nebula', 'planet', 'galaxies', 'cosmic-web', 'star-core', 'star-system', 'sun-aside', 'lensing', 'redshift-field', 'wormhole', 'woodland'];
 const CAST = ['tachyon', 'tera', 'harry', 'helen', 'garry', 'garry-green', 'ingrid', 'molly'];
 const PROPS = [
   'white-dwarf',
@@ -193,7 +193,7 @@ describe('story beat art', () => {
     'ch06.escape': { backdrop: 'planet', cast: alone, props: ['black-hole'] },
     'ch07.intro': { backdrop: 'galaxies', cast: alone, props: ['earth'] },
     'ch07.settled': { backdrop: 'sun-aside', cast: alone, props: ['earth'] },
-    'ch08.home': { backdrop: 'planet', cast: ['molly', 'tachyon'], props: ['burrow', 'acorn-tree'] },
+    'ch08.home': { backdrop: 'woodland', cast: ['molly', 'tachyon'], props: ['burrow', 'acorn-tree'] },
     'ch11.intro': { backdrop: 'cosmic-web', cast: alone, props: [] },
     'ch11.quest': { backdrop: 'cosmic-web', cast: alone, props: ['distant-star', 'asteroid'] },
     'ch11.beyond': { backdrop: 'cosmic-web', cast: alone, props: ['distant-star'] },

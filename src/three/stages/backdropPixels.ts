@@ -472,6 +472,47 @@ export function galaxyPixels(seed: number, size: number): Uint8Array {
   });
 }
 
+/** The 'woodland' evening sky by share of the picture's height, down from its top. */
+const DUSK_RAMP = [
+  [0, [11, 14, 42]],
+  [0.08, [18, 21, 58]],
+  [0.17, [46, 40, 92]],
+  [0.25, [100, 68, 118]],
+  [0.31, [168, 100, 116]],
+  [0.37, [228, 158, 118]],
+  [1, [228, 158, 118]],
+] as const;
+
+/**
+ * The solid evening sky of the 'woodland' backdrop: the page colour at the top, so a window's bars
+ * join it, warming to the horizon, with thin clouds low down.
+ */
+export function duskSkyPixels(width: number, height: number): Uint8Array {
+  const w = Math.min(width, MAX_BACKDROP_TEXTURE);
+  const h = Math.min(height, MAX_BACKDROP_TEXTURE);
+  return paint(w, h, (px, py, out) => {
+    const u = px / (w - 1);
+    const v = 1 - py / (h - 1);
+    let k = 1;
+    while (k < DUSK_RAMP.length - 1 && DUSK_RAMP[k]![0] < v) k++;
+    const [lo, from] = DUSK_RAMP[k - 1]!;
+    const [hi, to] = DUSK_RAMP[k]!;
+    colour(out, from, to, (v - lo) / (hi - lo));
+    // The last of the sunset, over to one side.
+    const glow = bell(Math.hypot((u - 0.66) / 2.4, v - 0.35), 0.11);
+    colour(out, [out[0], out[1], out[2]], [250, 190, 126], 0.7 * glow);
+    // Long thin clouds, darker than the glow behind them.
+    const streak = smoothstep(0.55, 0.8, fbm(u * 5, v * 38, 41, 3)) * bell(v - 0.235, 0.05);
+    colour(out, [out[0], out[1], out[2]], [66, 46, 98], 0.75 * streak);
+    // Solid, and dithered in colour, so the slow evening shades show no bands.
+    const grain = hash2(px, py, 9002) - 0.5;
+    out[0] += grain;
+    out[1] += grain;
+    out[2] += grain;
+    out[3] = 1;
+  });
+}
+
 /** Direction the planet's light comes from: upper left, and a little towards the camera. */
 const SUN_DIR = [-0.68, 0.6, 0.42] as const;
 

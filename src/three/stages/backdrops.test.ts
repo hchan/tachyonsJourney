@@ -1,6 +1,10 @@
 import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
+import { CHAPTERS } from '../../story/chapters';
+import { beatArt } from '../../story/types';
+import { ChapterStage, type ClearBand } from './ChapterStage';
+import { duskSkyPixels } from './backdropPixels';
 import {
   BACKDROP_IDS,
   MAX_BACKDROP_TEXTURE,
@@ -722,5 +726,148 @@ describe('backdrops', () => {
       expect(alphas.at(-1)).toBe(0);
     }
     freeAll(g);
+  });
+});
+
+describe("woodland, the ground under Molly's home", () => {
+  const chapter = CHAPTERS.find((c) => c.id === 'ch08-dinosaurs-to-mammals')!;
+  const home = beatArt(chapter.art, chapter.beats.find((b) => b.id === 'ch08.home')!.art)!;
+
+  /** The free part of the picture as measured in the game, as in ChapterStage.test.ts. */
+  const BANDS: readonly (readonly [string, ClearBand])[] = [
+    ['1280x720', { top: 0.054, bottom: 574 / 720 }],
+    ['640x360', { top: 0.094, bottom: 229 / 360 }],
+    ['480x270', { top: 0.126, bottom: 122 / 270 }],
+    ['1280x720, largest text', { top: 0.111, bottom: 432 / 720 }],
+    ['640x360, largest text', { top: 0.18, bottom: 178 / 360 }],
+    ['480x270, largest text', { top: 0.256, bottom: 120 / 270 }],
+  ];
+
+  function build(band?: ClearBand): ChapterStage {
+    const stage = new ChapterStage(THREE, home);
+    if (band) stage.frame(band);
+    stage.camera.updateMatrixWorld();
+    stage.scene.updateMatrixWorld(true);
+    return stage;
+  }
+
+  /** Whether ground is drawn at this place on screen (x and y in -1..1, y up). */
+  function groundAt(stage: ChapterStage, x: number, y: number): boolean {
+    const ground: THREE.Object3D[] = [];
+    stage.slots[0]!.root.traverse((o) => {
+      if (o.name === 'ground') ground.push(o);
+    });
+    const ray = new THREE.Raycaster();
+    ray.setFromCamera(new THREE.Vector2(x, y), stage.camera);
+    return ray.intersectObjects(ground, false).length > 0;
+  }
+
+  it('is the backdrop of the last beat only', () => {
+    expect(BACKDROP_IDS).toContain('woodland');
+    expect(home.backdrop).toBe('woodland');
+    expect(chapter.art?.backdrop).toBe('planet');
+    expect(beatArt(chapter.art, chapter.beats[0]!.art)!.backdrop).toBe('planet');
+  });
+
+  it.each(BANDS)('%s: every foot is on the ground, lifted or not', (_, band) => {
+    const stage = build(band);
+    const floating: string[] = [];
+    stage.slots.slice(1).forEach((slot, i) => {
+      const box = new THREE.Box3().setFromObject(slot.root);
+      const middle = (box.min.x + box.max.x) / 2;
+      const quarter = (box.max.x - box.min.x) / 4;
+      for (const x of [middle - quarter, middle, middle + quarter]) {
+        // A little above the foot: the horizon is higher than the feet, not just level with them.
+        const at = new THREE.Vector3(x, box.min.y + 0.08, 0).project(stage.camera);
+        if (!groundAt(stage, at.x, at.y)) floating.push(`${i} at ${at.x}, ${at.y}`);
+      }
+    });
+    expect(floating).toEqual([]);
+    stage.dispose();
+  });
+
+  it('has sky above, and ground past both sides and the bottom', () => {
+    const stage = build();
+    for (const x of [-0.95, -0.5, 0, 0.5, 0.95]) expect(groundAt(stage, x, 0.65)).toBe(false);
+    for (const [x, y] of [
+      [-1.4, -0.4],
+      [1.4, -0.4],
+      [0, -1.4],
+      [-1.4, -1.4],
+      [1.4, -1.4],
+    ] as const)
+      expect(groundAt(stage, x, y), `${x}, ${y}`).toBe(true);
+    stage.dispose();
+  });
+
+  it('has a few stars, all of them in the sky', () => {
+    const stage = build();
+    const stars = stage.slots[0]!.root.getObjectByName('stars') as THREE.Points;
+    const position = stars.geometry.getAttribute('position');
+    expect(position.count).toBeGreaterThanOrEqual(8);
+    expect(position.count).toBeLessThanOrEqual(60);
+    for (let i = 0; i < position.count; i++) {
+      const at = new THREE.Vector3()
+        .fromBufferAttribute(position, i)
+        .applyMatrix4(stars.matrixWorld)
+        .project(stage.camera);
+      expect(groundAt(stage, at.x, at.y)).toBe(false);
+      expect(at.y).toBeGreaterThan(0.45);
+    }
+    stage.dispose();
+  });
+
+  it("keeps every hill 3 to 1 darker than Molly's body, all but a thin lit crest", () => {
+    // docs/art/STYLE-BIBLE.md asks for 3 to 1. When the stage lifts, any ridge can be behind her.
+    const molly = new THREE.Color(0x9c6b3c);
+    const luminance = (r: number, g: number, b: number): number =>
+      0.2126 * r + 0.7152 * g + 0.0722 * b;
+    const body = luminance(molly.r, molly.g, molly.b);
+
+    const g = buildBackdrop(THREE, 'woodland');
+    const ridges = g.children.filter((o): o is THREE.Mesh => o.name === 'ground');
+    expect(ridges).toHaveLength(4);
+    for (const [n, mesh] of ridges.entries()) {
+      // Vertex colours are held as linear light, which is what luminance is made from.
+      const position = mesh.geometry.getAttribute('position');
+      const colour = mesh.geometry.getAttribute('color');
+      // World units in one pixel of a 1280x720 picture, at this ridge's depth (camera at z 8).
+      const pixel = ((8 - position.getZ(0)) * Math.tan((20 * Math.PI) / 180)) / 360;
+      const column = (i: number): number => Math.round(position.getX(i) * 1000);
+      const crest = new Map<number, number>();
+      for (let i = 0; i < position.count; i++)
+        crest.set(column(i), Math.max(crest.get(column(i)) ?? -Infinity, position.getY(i)));
+      let worst = Infinity;
+      let lit = Infinity;
+      for (let i = 0; i < position.count; i++) {
+        const depth = (crest.get(column(i))! - position.getY(i)) / pixel;
+        if (depth < 0.5) continue;
+        lit = Math.min(lit, depth);
+        const under = luminance(colour.getX(i), colour.getY(i), colour.getZ(i));
+        worst = Math.min(worst, (body + 0.05) / (under + 0.05));
+      }
+      expect(lit, `lit band of ridge ${n}, in pixels`).toBeLessThan(8);
+      expect(worst, `ratio on ridge ${n}`).toBeGreaterThanOrEqual(3);
+    }
+  });
+
+  it('paints a solid dusk sky: page dark at the top, warm low down, never a strong red', () => {
+    const [w, h] = [64, 216];
+    const px = duskSkyPixels(w, h);
+    const at = (share: number): number[] => {
+      // Texture row 0 is the bottom; `share` is measured down from the top.
+      const i = (Math.round((1 - share) * (h - 1)) * w + w / 2) * 4;
+      return [...px.slice(i, i + 4)];
+    };
+    const top = at(0);
+    for (const [k, page] of [11, 14, 42].entries())
+      expect(Math.abs(top[k]! - page)).toBeLessThan(4);
+    const [r, g, b] = at(0.36);
+    expect(r!).toBeGreaterThan(b!);
+    expect(r! + g! + b!).toBeGreaterThan(top[0]! + top[1]! + top[2]! + 150);
+    for (let i = 0; i < px.length; i += 4) {
+      expect(px[i + 3]).toBeGreaterThanOrEqual(254);
+      expect(px[i]! > 170 && px[i + 1]! < 80 && px[i + 2]! < 80).toBe(false);
+    }
   });
 });
