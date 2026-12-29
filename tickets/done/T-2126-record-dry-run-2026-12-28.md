@@ -2,7 +2,7 @@
 id: T-2126
 title: Record the 2026-12-28 release dry run
 kind: docs
-status: ready
+status: done
 chapter: none
 parent: T-0090
 priority: normal

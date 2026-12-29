@@ -47,7 +47,7 @@ checks this. Epic: [T-0090](../tickets/T-0090-public-web-build.md).
 | 8 | DONE: accessibility and photosensitivity pass (Big Bang flashes at most 3 per second) | T-0044 (done) | none |
 | 9 | DONE: credits screen listing every shipped asset's author and licence | T-0059 (done) | none |
 | 10 | DONE: privacy note page (no data collected, local save only) | T-0097 (done) | D6 |
-| 11 | Release candidate dry run and owner go (open: the headless dry run passed on 2026-12-20, see "Dry run 2026-12-20"; T-0099 now waits only for the owner's go) | T-0099 | the owner's go |
+| 11 | Release candidate dry run and owner go (open: the headless dry run passed on 2026-12-20 and again on 2026-12-28, see "Dry run 2026-12-28"; T-0099 now waits only for the owner's go) | T-0099 | the owner's go |
 
 ### Nice to have (can ship without)
 
@@ -79,7 +79,7 @@ On 2026-12-01 the owner delegated these questions ("you decide"). All of D1 to D
 | D11 | Scope of the first build: all 12 chapters have a real mini-game (`src/game/scenes/minigameMap.ts` maps `ch10.game` and `ch10.redshift` to the Redshift scene, T-1358), and all 12 chapters are approved by the owner (chapter 10 on 2026-12-17, the other 11 on 2026-12-19; T-1663). Ship as an "early preview" now, or wait for more polish? | Early preview, labelled | DECIDED: ship an early preview, labelled, with all 12 chapters approved (when decided, chapter 10 was still a draft). |
 | D12 | Switch Settings > Pages > Source from the old `gh-pages` branch to GitHub Actions | Owner step, at release | Owner step, at release. Unchanged. |
 
-## Release steps (T-0099; run headless once, see the dry run below)
+## Release steps (T-0099; run headless twice, see the dry runs below)
 
 1. On a clean copy of local `master`: `corepack pnpm install --frozen-lockfile`, then
    `corepack pnpm gate` exits 0.
@@ -92,6 +92,37 @@ On 2026-12-01 the owner delegated these questions ("you decide"). All of D1 to D
    or skip.
 6. Owner says go; the owner asks for the push (`corepack pnpm ci:push-gate`), flips the
    Pages source (D12) and runs the Pages workflow.
+
+## Dry run 2026-12-28 (a231b2bd)
+
+Repeated after the graphics work (T-1933 and its follow-ups), on a fresh clone of local `master` at
+a231b2bd, on the laptop, with its own headless Chrome. Every command exited 0.
+
+| Step | Command | Exit | Finished, time taken |
+|---|---|---|---|
+| 1 | `corepack pnpm install --frozen-lockfile` | 0 | 18:12 |
+| 1 | `corepack pnpm gate` | 0 | 18:14, 157 s |
+| 2 | `VITE_BASE=/tachyonsJourney/ corepack pnpm build` | 0 | 18:14 |
+| 2 | `node tools/ci/release-assets.ts` | 0 | 18:14 |
+| 2 | `node tools/ci/release-todo.ts` | 0 | 18:14 |
+| 3 | `node tools/qa/run.ts smoke --local --base /tachyonsJourney/` ("smoke: ok") | 0 | 18:15, 13 s |
+| 5 | `node tools/qa/suites/playthrough.ts --cycles 2` (chapter 1 to 12, ending reached, Title memory equals the first reading) | 0 | 18:23, 471 s |
+| 5 | the same with `--reduced` (prefers-reduced-motion) | 0 | 18:29, 413 s |
+| extra | `node tools/qa/run.ts context-loss --local` (memory back to baseline) | 0 | 18:30, 7 s |
+| extra | `node tools/qa/run.ts matrix --local` | 0 | 18:30, 54 s |
+| extra | `node tools/qa/run.ts title --local` | 0 | 18:31, 51 s |
+| extra | `node tools/qa/run.ts trailer --local` | 0 | 18:32, 48 s |
+| extra | `node tools/qa/run.ts textmax --local` (no game failed) | 0 | 18:41, 509 s |
+
+Skipped: the picture comparison. `node tools/qa/run.ts visual --local` exits 0 and prints "visual: ok",
+but it skipped all four screens, because no reference pictures are committed for this platform. It
+proves nothing about how the game looks.
+
+Not run: step 4 (manual desktop Safari and Firefox, keyboard-only play), for the same reason as in the
+2026-12-20 run. Step 6 stays the owner's, and row 11 stays open.
+
+Landed after this run: T-2125 (an ending's backdrop holds still when reduced motion is switched on). It
+passed the landing check (typecheck, lint, tests), but the browser suites were not repeated.
 
 ## Dry run 2026-12-20 (7bfa2cd4)
 

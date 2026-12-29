@@ -1780,3 +1780,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - At the end of chapter 8, Molly's burrow and the oak now stand among soft hills and ferns under an evening sky, instead of floating in space beside a globe. (T-2120)
 - In chapter 5 and the trailer the Sun now stays solid and bright, with a soft glow that slowly breathes around it and no stars on its face; the Big Freeze ending still dims it. (T-2123)
 - Switching reduced motion on or off during an ending no longer makes the background jump: it stops where it is and later carries on from there. (T-2125)
+- The release checklist now records the clean dry run of 2026-12-28, made after the graphics work. (T-2126)
