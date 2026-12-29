@@ -25,7 +25,7 @@ Scope: characters, places and objects of Tachyon's Journey. Source: README.md qu
 ## Notes
 
 - Legacy art is reference only (see `legacy/BUILDING.md`); do not edit it. Legacy also has `blueBall.xcf` and `redBall.xcf` (generic balls, not cast).
-- Faces in the 3D scenes: closed eyes are soft downward curves. There is one mood, `sad` (a small downturned mouth and a slightly lowered lid, never crying), set by a story beat's `art.moods`. Tachyon is sad in the beats `ch02.alone` and `ch12.intro`.
+- Faces in the 3D scenes: closed eyes are soft downward curves. There is one mood, `sad` (a small downturned mouth and a slightly lowered lid, never crying), set by a story beat's `art.moods`. Tachyon is sad in the beats `ch01.apart`, `ch02.alone` and `ch12.intro`.
 - Harry's bow tie is dark blue `#2B3A67` with a white edge, both in the 3D scenes and in the 2D glyph in the mini-games.
 - Voice rule from README: short, warm, joking lines; the narrator explains science in plain words.
 - Any new art must have a row in `public/assets/LICENSES.md`.
