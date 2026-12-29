@@ -40,7 +40,7 @@ export const DEFAULT_PROP_LOOK: PropLook = { model: 'ball', color: 0x88aaff, acc
 
 export const PROP_LOOKS: Readonly<Record<string, PropLook>> = {
   acorn: { model: 'acorn', color: 0xc98a45, accent: 0x7a4e28 },
-  earth: { model: 'earth', color: 0x2f74dd, accent: 0x57b552 },
+  earth: { model: 'earth', color: 0x2f74dd, accent: 0xb9a99b },
   'cosmic-string': { model: 'string', color: 0xffd04d, accent: 0xfff6cf },
   rock: { model: 'rock', color: 0x9a98a6, accent: 0x6d6a7c },
   ring: { model: 'ring', color: 0xf2bd45, accent: 0x8fe4ff },
@@ -619,16 +619,14 @@ const LAND: readonly (readonly [number, number, number])[] = [
 const earth: Builder = (three, s, look) => {
   const r = 1.1 * s;
   const sea = new three.Color(look.color);
-  const green = new three.Color(look.accent);
-  const sand = new three.Color(0xd8bd73);
+  // A young Earth: bare rock, a little darker here and lighter there. No plants and no ice yet.
+  const dark = new three.Color(shift(three, look.accent, -0.22));
+  const light = new three.Color(shift(three, look.accent, 0.14));
   const white = new three.Color(0xf4f8ff);
   const land = LAND.map(([lat, lon, size]) => ({
     at: new three.Vector3(...direction(lat, lon)),
     size: (size * Math.PI) / 180,
   }));
-  const deserts = [direction(22, 12), direction(24, 48), direction(-25, 134)].map(
-    (d) => new three.Vector3(...d),
-  );
   const geo = new three.SphereGeometry(r, 128, 96);
   const d = new three.Vector3();
   paint(three, geo, (x, y, z) => {
@@ -636,13 +634,10 @@ const earth: Builder = (three, s, look) => {
     const rough = (noise(d.x * 7, d.y * 7, d.z * 7) - 0.5) * 0.14;
     let inside = -1;
     for (const l of land) inside = Math.max(inside, l.size - l.at.angleTo(d) + rough);
-    const c = sea.clone().lerp(green, smooth(-0.012, 0.012, inside));
-    if (inside > 0) {
-      const dry = Math.max(...deserts.map((p) => 0.22 - p.angleTo(d) + rough));
-      c.lerp(sand, smooth(-0.03, 0.05, dry));
-    }
-    // Ice at both poles, then a few soft clouds.
-    c.lerp(white, smooth(0.93, 0.95, Math.abs(d.y) + rough * 0.3));
+    const tone = noise(d.x * 4.5 + 2, d.y * 4.5, d.z * 4.5);
+    const rock = dark.clone().lerp(light, smooth(0.3, 0.7, tone));
+    const c = sea.clone().lerp(rock, smooth(-0.012, 0.012, inside));
+    // A few soft clouds.
     const cloud = noise(d.x * 3 + 9, d.y * 5.5, d.z * 3);
     return c.lerp(white, 0.6 * smooth(0.64, 0.86, cloud));
   });

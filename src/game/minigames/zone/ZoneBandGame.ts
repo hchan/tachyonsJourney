@@ -74,7 +74,9 @@ const STAR_REACH = 66;
 const INK = 0x10163a;
 /** The band is a piece of a ring round the star: how tightly its two sides curve. */
 const BAND_CURVE_R = 200;
-const LAND = 0x2e8b57;
+/** The young Earth's bare rock (no plants yet), and a lighter patch of it. */
+const LAND = 0x736760;
+const LAND_LIGHT = 0x93867c;
 const MOON = 0xaaaaaa;
 const TEAL = 0x2a9d8f;
 /** The band's near side, from its edge inwards, and its far side likewise. */
@@ -253,7 +255,7 @@ export function paintPlanet(g: Gfx, earth: boolean): void {
       [-6, 15, 4],
     ] as const)
       dot(x, y, r);
-    g.fillStyle(0x58b872, 1);
+    g.fillStyle(LAND_LIGHT, 1);
     dot(-10, -7, 4);
     dot(7, 3, 3);
   }
