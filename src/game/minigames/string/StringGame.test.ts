@@ -15,7 +15,7 @@ const { StringGame, stringY, BEAD_FRIENDS, TUG_PROMPT, TUG_LINES, TUG_SKIP_LABEL
 const { stringNoteId } = await import('../../../core/audio/stringNotes');
 const { uiFont } = await import('../../../core/uiScale');
 const { memoryBeads, beadCountText, beadText, beadLabel } = await import('./beads');
-const { STRING_MAX_DURATION_MS } = await import('../../../core/stringPath');
+const { STRING_MAX_DURATION_MS, DRIFT_HOME_PER_SECOND } = await import('../../../core/stringPath');
 
 const spec: MiniGameSpec = {
   id: 'ch12.game',
@@ -270,7 +270,8 @@ describe('StringGame', () => {
     };
     expect(progressAfter('gentle')).toBeGreaterThan(progressAfter('normal'));
 
-    h = createSceneHarness(StringGame, { init });
+    // A copy: the difficulty is written to below, and `init` is shared by the whole file.
+    h = createSceneHarness(StringGame, { init: { ...init } });
     h.create();
     skipOpening(h);
     const sc = h.scene as unknown as {
@@ -2646,8 +2647,9 @@ describe('StringGame friend sizes', () => {
       keyboard: unknown;
     };
     const keys = h!.scene.input.keyboard as unknown as { emit(e: string): void };
+    /** Long enough to drift all the way home from full steering, and one step over. */
     const wait = (): void => {
-      for (let t = 0; t < 1500; t += 100) h!.update(100);
+      for (let t = 0; t <= 1000 / DRIFT_HOME_PER_SECOND; t += 100) h!.update(100);
     };
     /** In game px: one CSS px, the block's top, and the string itself (the last friend's). */
     const css = screen.height / 720;
