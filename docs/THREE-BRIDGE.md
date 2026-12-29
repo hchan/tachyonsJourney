@@ -59,6 +59,7 @@ A beat's `art` may also name moods, such as `moods: { tachyon: 'sad' }`. Each id
 | `galaxies`       | Scattered galaxies                                               | 4, 7    |
 | `star-core`      | The inside of a star (below)                                     | 2, 3    |
 | `star-system`    | A star with its planets                                          | 5       |
+| `sun-aside`      | The Sun off to the upper right, with orbit rings round it        | 7       |
 | `cosmic-web`     | Faint threads and knots (above)                                  | 11      |
 | `lensing`        | A soft cluster with thin arcs of bent light (gravitational lens) | 9       |
 | `redshift-field` | Galaxies from near (blue-white, big) to far (warm, small, faint) | 10      |
