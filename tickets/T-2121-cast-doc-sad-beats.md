@@ -2,7 +2,7 @@
 id: T-2121
 title: CAST.md names ch01.apart among the sad beats
 kind: docs
-status: draft
+status: ready
 chapter: none
 parent: T-1933
 priority: low

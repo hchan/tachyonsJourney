@@ -8,7 +8,7 @@ parent: T-1933
 priority: normal
 size: M
 model: sonnet
-depends: [T-2118, T-2119]
+depends: [T-2118, T-2119, T-2122]
 files: [src/three/stages/backdrops.ts, src/three/stages/backdrops.test.ts, src/three/stages/backdropPixels.ts, src/story/chapters/ch08-dinosaurs-to-mammals.ts, src/story/chapterArt.test.ts, docs/THREE-BRIDGE.md]
 ---
 
