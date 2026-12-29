@@ -41,7 +41,6 @@ export const ch07: Chapter = {
     },
     {
       id: 'ch07.settled',
-      art: { backdrop: 'star-system' },
       lines: [
         {
           id: 'ch07.settled.1',
