@@ -2,7 +2,7 @@
 id: T-2118
 title: Two story scenes match their words (chapters 1 and 7)
 kind: art
-status: ready
+status: done
 chapter: none
 parent: T-1933
 priority: normal

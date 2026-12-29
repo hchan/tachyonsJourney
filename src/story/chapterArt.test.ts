@@ -161,6 +161,7 @@ describe('story beat art', () => {
   it('shows Tachyon sad in the beats where he is alone and low, and in no other', () => {
     const moods = BEATS.filter(([, , art]) => art.moods).map(([id, , art]) => [id, art.moods]);
     expect(moods).toEqual([
+      ['ch01.apart', { tachyon: 'sad' }],
       ['ch02.alone', { tachyon: 'sad' }],
       ['ch12.intro', { tachyon: 'sad' }],
     ]);
@@ -190,6 +191,8 @@ describe('story beat art', () => {
     'ch06.donum': { backdrop: 'planet', cast: ['tachyon', 'garry-green'], props: [] },
     'ch06.star': { backdrop: 'planet', cast: alone, props: ['white-dwarf', 'black-hole'] },
     'ch06.escape': { backdrop: 'planet', cast: alone, props: ['black-hole'] },
+    'ch07.intro': { backdrop: 'galaxies', cast: alone, props: ['earth'] },
+    'ch07.settled': { backdrop: 'galaxies', cast: alone, props: ['earth'] },
     'ch08.home': { backdrop: 'planet', cast: ['molly', 'tachyon'], props: ['burrow', 'acorn-tree'] },
     'ch11.intro': { backdrop: 'cosmic-web', cast: alone, props: [] },
     'ch11.quest': { backdrop: 'cosmic-web', cast: alone, props: ['distant-star', 'asteroid'] },
