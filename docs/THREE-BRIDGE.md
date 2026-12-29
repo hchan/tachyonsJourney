@@ -82,7 +82,7 @@ Any other id gets a generic star field.
 | `no-end`           | `nebula`      | Brightens from 50 percent          |
 | `phase-transition` | `cosmic-web`  | Slow fade                          |
 
-`EndingScene` uses it: it mounts an `EndingBackdropStage` (T-0714) that shows the pose for the chosen ending.
+`EndingScene` uses it: it mounts an `EndingBackdropStage` (T-0714) that shows the pose for the chosen ending. The stage counts only the time spent with motion on. An ending opened with reduced motion on stays at the starting pose; switching the setting on mid-run holds the backdrop where it is, and switching it off carries on from there.
 
 ## Using it from a scene
 

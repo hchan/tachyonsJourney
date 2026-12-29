@@ -802,4 +802,63 @@ describe('EndingBackdropStage', () => {
     expect(stage.scene.children[0]?.scale.x).toBe(a);
     stage.dispose();
   });
+
+  describe.each(['big-freeze', 'big-crunch'])('%s and the reduced motion setting', (id) => {
+    const poseOf = (stage: InstanceType<typeof EndingBackdropStage>) => ({
+      scale: stage.scene.children[0]?.scale.x,
+      opacities: opacities(stage),
+    });
+    /** The pose after `ms` of uninterrupted motion. */
+    const poseAfter = (ms: number) => {
+      const stage = new EndingBackdropStage(THREE, kit, id);
+      stage.update(0);
+      stage.update(ms);
+      const pose = poseOf(stage);
+      stage.dispose();
+      return pose;
+    };
+    /** A stage that has moved for 30 s, first updated at a clock time other than 0. */
+    const midway = () => {
+      const stage = new EndingBackdropStage(THREE, kit, id);
+      stage.update(1_000);
+      stage.update(31_000);
+      expect(poseOf(stage)).toEqual(poseAfter(30_000));
+      expect(poseOf(stage)).not.toEqual(poseAfter(0));
+      return stage;
+    };
+
+    it('stays exactly where it was when the setting is switched on', () => {
+      const stage = midway();
+      const held = poseOf(stage);
+      stage.reducedMotion = true;
+      stage.update(31_016);
+      expect(poseOf(stage)).toEqual(held);
+      stage.update(200_000);
+      expect(poseOf(stage)).toEqual(held);
+      stage.dispose();
+    });
+
+    it('carries on from the held pose when the setting is switched off', () => {
+      const stage = midway();
+      const held = poseOf(stage);
+      stage.reducedMotion = true;
+      stage.update(31_016);
+      stage.reducedMotion = false;
+      // A long gap (paused or covered canvas) before the first frame with motion back on.
+      stage.update(90_000);
+      expect(poseOf(stage)).toEqual(held);
+      stage.update(120_000);
+      expect(poseOf(stage)).toEqual(poseAfter(60_000));
+      stage.dispose();
+    });
+
+    it('shows the opening pose and never moves when opened with the setting on', () => {
+      const stage = new EndingBackdropStage(THREE, kit, id, true);
+      for (const ms of [1_000, 31_000, 200_000]) {
+        stage.update(ms);
+        expect(poseOf(stage)).toEqual(poseAfter(0));
+      }
+      stage.dispose();
+    });
+  });
 });

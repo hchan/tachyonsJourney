@@ -2,7 +2,7 @@
 id: T-2125
 title: An ending's backdrop holds still when reduced motion is switched on
 kind: bug
-status: ready
+status: done
 chapter: none
 parent: T-1933
 priority: normal

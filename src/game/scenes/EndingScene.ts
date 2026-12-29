@@ -226,13 +226,16 @@ export type EndingBackdropKit = Awaited<ReturnType<typeof loadEndingBackdropKit>
 
 /**
  * The ending's backdrop (T-0713 poses) on the shared back canvas. Everything it makes is
- * adopted by the stage, so `dispose()` frees it. Motion is a function of elapsed time.
+ * adopted by the stage, so `dispose()` frees it. Motion is a function of the time spent moving,
+ * so reduced motion holds the backdrop where it is and switching it off carries on from there.
  */
 export class EndingBackdropStage extends ThreeStage {
   readonly camera: THREE.PerspectiveCamera;
   private readonly group: THREE.Object3D;
   private readonly look: ReturnType<EndingBackdropKit[1]['endingBackdrop']>;
-  private startMs?: number;
+  private movingMs = 0;
+  /** The previous update, and whether the backdrop was free to move then. */
+  private last?: { readonly ms: number; readonly moving: boolean };
   reducedMotion: boolean;
 
   constructor(three: ThreeModule, kit: EndingBackdropKit, endingId: string, reducedMotion = false) {
@@ -250,8 +253,14 @@ export class EndingBackdropStage extends ThreeStage {
   }
 
   override update(timeMs: number): void {
-    this.startMs ??= timeMs;
-    const pose = this.look.pose((timeMs - this.startMs) / 1000, this.reducedMotion);
+    const moving = !this.reducedMotion;
+    // Count an interval only if motion was on at both ends: the one in which the setting changed
+    // can be long (no updates while the canvas is covered), and counting it would jump.
+    if (moving && this.last?.moving) this.movingMs += timeMs - this.last.ms;
+    this.last = { ms: timeMs, moving };
+    // Never the reduced pose: that is the opening one. With the setting on from the start no
+    // time is counted, so this is the opening pose anyway.
+    const pose = this.look.pose(this.movingMs / 1000);
     this.group.scale.setScalar(pose.scale);
     this.group.traverse((node) => {
       // Backdrop materials are single (never arrays); the first opacity seen is the base.
