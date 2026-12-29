@@ -1778,3 +1778,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The cast notes now list chapter 1's parting scene among the ones where Tachyon looks sad. (T-2121)
 - At the end of chapter 7, Earth now settles onto an orbit beside a glowing Sun, where far-off galaxies used to show. (T-2122)
 - At the end of chapter 8, Molly's burrow and the oak now stand among soft hills and ferns under an evening sky, instead of floating in space beside a globe. (T-2120)
+- In chapter 5 and the trailer the Sun now stays solid and bright, with a soft glow that slowly breathes around it and no stars on its face; the Big Freeze ending still dims it. (T-2123)

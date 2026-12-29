@@ -2,7 +2,7 @@
 id: T-2123
 title: A bright solid Sun in the star-system backdrop
 kind: art
-status: ready
+status: done
 chapter: ch05
 parent: T-1933
 priority: normal
