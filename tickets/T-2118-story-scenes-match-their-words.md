@@ -19,7 +19,7 @@ files: [src/story/chapters/ch01-she-said-yes.ts, src/story/chapters/ch07-a-plane
 
 ## Acceptance
 
-- [ ] `ch07.settled` uses the `star-system` backdrop, with the chapter's own Earth and Tachyon. `ch07.intro` is unchanged.
+- [ ] `ch07.settled` moved to its own ticket (2026-12-28): with `star-system` the Sun was hidden exactly behind Tachyon. Chapter 7 looks unchanged here.
 - [ ] `ch01.apart` gives Tachyon the `sad` mood. `ch01.bang` is unchanged.
 - [ ] The staging and mood tables in `chapterArt.test.ts` name both, and fail before the change.
 - [ ] Before and after pictures of both beats at 1280x720 and 640x360, and in high contrast.
