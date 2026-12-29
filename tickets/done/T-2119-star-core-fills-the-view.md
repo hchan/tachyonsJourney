@@ -2,7 +2,7 @@
 id: T-2119
 title: The inside of a star looks like the inside of a star
 kind: art
-status: ready
+status: done
 chapter: ch03-birth-of-gamma-ray
 parent: T-1933
 priority: normal

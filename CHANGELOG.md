@@ -1773,3 +1773,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The force game now shows the magnet it talks about, with a north pole and a south pole around the field arrows. (T-2116)
 - Tachyon now floats beside the Earth on the title screen, when the window has room for him. (T-2117)
 - Tachyon now looks sad after losing Tera at the end of chapter 1. (T-2118)
+- Inside a star, in chapter 3 and at the end of chapter 2's wedding, hot glowing gas now fills the whole view instead of a small faint ball in a starry sky. (T-2119)

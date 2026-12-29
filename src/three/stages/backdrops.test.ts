@@ -485,6 +485,148 @@ describe('backdrops', () => {
     freeAll(galaxies);
   });
 
+  describe('star-core is the inside of a star', () => {
+    /** Half the picture the chapter camera sees at `z`: at z = 8, 40 degrees high, 16:9. */
+    const halfView = (z: number): [number, number] => {
+      const y = (8 - z) * Math.tan(THREE.MathUtils.degToRad(20));
+      return [(y * 16) / 9, y];
+    };
+    const gas = (root: THREE.Object3D) => meshes(root).find((m) => !m.material.transparent)!;
+    /** The sRGB colour of the gas seen at (x, y) on screen, each -1..1, y up. */
+    const seen = (root: THREE.Object3D, x: number, y: number): [number, number, number] => {
+      const mesh = gas(root);
+      const { width: w, height: h } = (mesh.geometry as THREE.PlaneGeometry).parameters;
+      const { data, width, height } = mesh.material.map!.image as {
+        data: Uint8Array;
+        width: number;
+        height: number;
+      };
+      const [halfX, halfY] = halfView(mesh.position.z);
+      const u = (x * halfX - mesh.position.x) / w + 0.5;
+      const v = (y * halfY - mesh.position.y) / h + 0.5;
+      const i = (Math.round(v * (height - 1)) * width + Math.round(u * (width - 1))) * 4;
+      return [data[i]!, data[i + 1]!, data[i + 2]!];
+    };
+    /** Relative luminance, as the contrast rule counts it. */
+    const luminance = (rgb: readonly number[]): number => {
+      const [r, g, b] = rgb.map((c) => {
+        const s = c / 255;
+        return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+      });
+      return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+    };
+    /** Mean luminance of the gas over a box of the screen. */
+    const mean = (root: THREE.Object3D, x0: number, x1: number, y0: number, y1: number): number => {
+      let sum = 0;
+      for (let i = 0; i <= 40; i++)
+        for (let j = 0; j <= 40; j++)
+          sum += luminance(seen(root, x0 + ((x1 - x0) * i) / 40, y0 + ((y1 - y0) * j) / 40));
+      return sum / 41 ** 2;
+    };
+
+    it('has no night sky or star points', () => {
+      const g = buildBackdrop(THREE, 'star-core');
+      const points: THREE.Object3D[] = [];
+      g.traverse((o) => {
+        if ((o as THREE.Points).isPoints) points.push(o);
+      });
+      expect(points).toEqual([]);
+      freeAll(g);
+    });
+
+    it('fills the whole view with gas, with room to spare', () => {
+      const g = buildBackdrop(THREE, 'star-core');
+      const mesh = gas(g);
+      expect(mesh).toBeDefined();
+      expect(mesh.material.opacity).toBe(1);
+      const { width, height } = (mesh.geometry as THREE.PlaneGeometry).parameters;
+      const [halfX, halfY] = halfView(mesh.position.z);
+      expect(width / 2 - Math.abs(mesh.position.x)).toBeGreaterThan(halfX * 1.05);
+      expect(height / 2 - Math.abs(mesh.position.y)).toBeGreaterThan(halfY * 1.05);
+      const { data } = mesh.material.map!.image as { data: Uint8Array };
+      for (let i = 3; i < data.length; i += 4) expect(data[i]!).toBeGreaterThanOrEqual(254);
+      freeAll(g);
+    });
+
+    it('glows brightest above the middle and deepens towards the edges', () => {
+      const g = buildBackdrop(THREE, 'star-core');
+      const heart = mean(g, -0.12, 0.12, 0.3, 0.52);
+      expect(heart).toBeGreaterThan(0.6);
+      for (const x of [-0.98, 0.78])
+        for (const y of [-0.98, 0.78]) {
+          const corner = mean(g, x, x + 0.2, y, y + 0.2);
+          expect(corner).toBeLessThan(heart / 4);
+          // Still gas, not the dark of space.
+          expect(corner).toBeGreaterThan(luminance([11, 14, 42]) * 2);
+        }
+      // The blue-white heart: more blue than red there.
+      const [r, , b] = seen(g, 0, 0.4);
+      expect(b).toBeGreaterThan(r);
+      freeAll(g);
+    });
+
+    it('is deep enough behind the characters for them to stand out', () => {
+      const g = buildBackdrop(THREE, 'star-core');
+      // Where the two characters stand, above the dialogue box.
+      for (const x of [-0.25, 0.25]) {
+        const behind = mean(g, x - 0.12, x + 0.12, -0.45, 0.15);
+        const contrast = (hex: number) =>
+          (luminance([hex >> 16, (hex >> 8) & 255, hex & 255]) + 0.05) / (behind + 0.05);
+        expect(contrast(0xf4f32d)).toBeGreaterThan(4);
+        expect(contrast(0xa9d4f5)).toBeGreaterThan(3);
+        expect(contrast(0x8a4dff)).toBeGreaterThan(1.5);
+      }
+      freeAll(g);
+    });
+
+    it('churns in soft cells, with no hard edge and no saturated red', () => {
+      const g = buildBackdrop(THREE, 'star-core');
+      const { data, width, height } = gas(g).material.map!.image as {
+        data: Uint8Array;
+        width: number;
+        height: number;
+      };
+      let step = 0;
+      let red = 0;
+      for (let y = 0; y < height - 1; y++)
+        for (let x = 0; x < width - 1; x++) {
+          const i = (y * width + x) * 4;
+          for (let k = 0; k < 3; k++)
+            step = Math.max(
+              step,
+              Math.abs(data[i + k]! - data[i + 4 + k]!),
+              Math.abs(data[i + k]! - data[i + width * 4 + k]!),
+            );
+          const colour = new THREE.Color().setRGB(
+            data[i]! / 255,
+            data[i + 1]! / 255,
+            data[i + 2]! / 255,
+          );
+          const top = Math.max(colour.r, colour.g, colour.b);
+          const low = Math.min(colour.r, colour.g, colour.b);
+          const hsl = { h: 0, s: 0, l: 0 };
+          colour.getHSL(hsl, THREE.LinearSRGBColorSpace);
+          const hue = hsl.h * 360;
+          if ((hue >= 345 || hue <= 20) && top - low > 0.7 * top) red++;
+        }
+      expect(step).toBeLessThan(32);
+      expect(red).toBe(0);
+      // Cells: along a ring round the heart, the gas rises and falls many times.
+      const ring = Array.from({ length: 360 }, (_, k) => {
+        const a = (k * Math.PI) / 180;
+        return luminance(seen(g, Math.cos(a) * 0.55, 0.15 + Math.sin(a) * 0.65));
+      });
+      let turns = 0;
+      for (let k = 0; k < 360; k++) {
+        const rise = ring[k]! - ring[(k + 359) % 360]!;
+        const next = ring[(k + 1) % 360]! - ring[k]!;
+        if (rise > 0 !== next > 0) turns++;
+      }
+      expect(turns).toBeGreaterThan(12);
+      freeAll(g);
+    });
+  });
+
   it.each(['star-system', 'wormhole', 'lensing'])('%s rings have soft edges', (id) => {
     const g = buildBackdrop(THREE, id);
     const rings = meshes(g).filter((m) => m.geometry instanceof THREE.RingGeometry);
