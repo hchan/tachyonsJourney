@@ -41,6 +41,7 @@ export const ch07: Chapter = {
     },
     {
       id: 'ch07.settled',
+      art: { backdrop: 'sun-aside' },
       lines: [
         {
           id: 'ch07.settled.1',

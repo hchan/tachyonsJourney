@@ -2,7 +2,7 @@
 id: T-2122
 title: Show Earth settling beside a visible Sun at the end of chapter 7
 kind: art
-status: ready
+status: done
 chapter: ch07
 parent: T-1933
 priority: normal

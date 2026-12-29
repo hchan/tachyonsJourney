@@ -1776,3 +1776,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Inside a star, in chapter 3 and at the end of chapter 2's wedding, hot glowing gas now fills the whole view instead of a small faint ball in a starry sky. (T-2119)
 - The chapter 12 steering tests now pass when run on their own, because no test leaks its difficulty into the others. (T-2112)
 - The cast notes now list chapter 1's parting scene among the ones where Tachyon looks sad. (T-2121)
+- At the end of chapter 7, Earth now settles onto an orbit beside a glowing Sun, where far-off galaxies used to show. (T-2122)

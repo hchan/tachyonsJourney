@@ -87,8 +87,89 @@ describe('backdrops', () => {
     freeAll(g);
   });
 
+  it('sun-aside: the Sun stands to the upper right, with an orbit passing through Earth', () => {
+    const g = buildBackdrop(THREE, 'sun-aside');
+    expect(BACKDROP_IDS).toContain('sun-aside');
+    // The chapter camera: at z = 8, looking straight ahead, 16:9.
+    const camera = new THREE.PerspectiveCamera(40, 16 / 9, 0.1, 200);
+    camera.position.set(0, 0, 8);
+    camera.updateMatrixWorld();
+    g.updateMatrixWorld(true);
+    /** Pixels of a 1280x720 picture. */
+    const onScreen = (v: THREE.Vector3): THREE.Vector2 => {
+      v.project(camera);
+      return new THREE.Vector2((v.x + 1) * 640, (1 - v.y) * 360);
+    };
+    const sun = meshes(g).find((m) => m.geometry instanceof THREE.PlaneGeometry)!;
+    const at = onScreen(sun.getWorldPosition(new THREE.Vector3()));
+    // Clear of Tachyon (middle), the Menu button (top right) and the caption box (bottom).
+    expect(at.x).toBeGreaterThan(960);
+    expect(at.x).toBeLessThan(1120);
+    expect(at.y).toBeGreaterThan(180);
+    expect(at.y).toBeLessThan(320);
+    const rings = meshes(g).filter((m) => m.geometry instanceof THREE.RingGeometry);
+    expect(rings.length).toBeGreaterThanOrEqual(3);
+    for (const ring of rings)
+      expect(onScreen(ring.getWorldPosition(new THREE.Vector3())).distanceTo(at)).toBeLessThan(2);
+    /** How near the middle of any orbit band comes to a point of the picture. */
+    const gap = (x: number, y: number): number => {
+      const point = new THREE.Vector2(x, y);
+      return Math.min(
+        ...rings.flatMap((ring) => {
+          const { innerRadius, outerRadius } = (ring.geometry as THREE.RingGeometry).parameters;
+          const radius = (innerRadius + outerRadius) / 2;
+          return Array.from({ length: 1440 }, (_, i) => {
+            const a = (i * Math.PI) / 720;
+            const v = new THREE.Vector3(Math.cos(a) * radius, Math.sin(a) * radius, 0);
+            return onScreen(v.applyMatrix4(ring.matrixWorld)).distanceTo(point);
+          });
+        }),
+      );
+    };
+    expect(gap(640, 150)).toBeLessThan(10); // Earth in a wide window: above Tachyon
+    expect(gap(324, 350)).toBeLessThan(10); // and in a small one: beside him
+    freeAll(g);
+  });
+
+  it('sun-aside: the Sun stays solid with no star on its face, and its halo breathes', () => {
+    const g = buildBackdrop(THREE, 'sun-aside');
+    const [halo, sun] = meshes(g).filter((m) => m.geometry instanceof THREE.PlaneGeometry);
+    expect(sun!.position.toArray()).toEqual(halo!.position.toArray());
+    const update = g.userData.update as (t: number, reduced?: boolean) => void;
+    const glows = new Set<number>();
+    for (let t = 0; t < 10; t++) {
+      update(t);
+      // Faded, the disc would mix with the dark sky behind and turn a muddy grey.
+      expect(sun!.material.opacity).toBe(1);
+      glows.add(halo!.material.opacity);
+    }
+    expect(glows.size).toBeGreaterThan(1);
+    expect(g.getObjectByName('stars')!.renderOrder).toBeLessThan(sun!.renderOrder);
+    freeAll(g);
+  });
+
+  it('star-system keeps its Sun in the middle and its three bands', () => {
+    const g = buildBackdrop(THREE, 'star-system');
+    const sun = meshes(g).find((m) => m.geometry instanceof THREE.PlaneGeometry)!;
+    expect(sun.position.toArray()).toEqual([0, 0, -46]);
+    expect((sun.geometry as THREE.PlaneGeometry).parameters.width).toBe(26);
+    const rings = meshes(g).filter((m) => m.geometry instanceof THREE.RingGeometry);
+    expect(
+      rings.map((r) => {
+        const { innerRadius, outerRadius } = (r.geometry as THREE.RingGeometry).parameters;
+        return [(innerRadius + outerRadius) / 2, r.material.color.getHex(), r.material.opacity];
+      }),
+    ).toEqual([
+      [14.3, 0x9ec5ff, 0.55],
+      [20.4, 0xc8b8ff, 0.55],
+      [27.3, 0xffe2a8, 0.55],
+    ]);
+    for (const r of rings) expect(r.position.toArray()).toEqual([0, 0, -44]);
+    freeAll(g);
+  });
+
   it('ignores a non-finite elapsed time instead of poisoning its state', () => {
-    for (const id of ['star-system', 'cosmic-web']) {
+    for (const id of ['star-system', 'sun-aside', 'cosmic-web']) {
       const g = buildBackdrop(THREE, id as (typeof BACKDROP_IDS)[number]);
       const update = g.userData.update as (t: number, reduced?: boolean) => void;
       update(0);
@@ -110,7 +191,7 @@ describe('backdrops', () => {
   });
 
   it('toggling reduced motion mid-run does not snap rings, web or fade', () => {
-    for (const id of ['star-system', 'cosmic-web', 'lensing']) {
+    for (const id of ['star-system', 'sun-aside', 'cosmic-web', 'lensing']) {
       const g = buildBackdrop(THREE, id);
       const update = g.userData.update as (t: number, reduced?: boolean) => void;
       const rot: THREE.Object3D[] = [];
@@ -627,7 +708,7 @@ describe('backdrops', () => {
     });
   });
 
-  it.each(['star-system', 'wormhole', 'lensing'])('%s rings have soft edges', (id) => {
+  it.each(['star-system', 'sun-aside', 'wormhole', 'lensing'])('%s rings have soft edges', (id) => {
     const g = buildBackdrop(THREE, id);
     const rings = meshes(g).filter((m) => m.geometry instanceof THREE.RingGeometry);
     expect(rings.length).toBeGreaterThan(0);
