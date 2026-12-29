@@ -2,7 +2,7 @@
 id: T-2120
 title: Molly's home stands on the ground
 kind: art
-status: ready
+status: done
 chapter: ch08-dinosaurs-to-mammals
 parent: T-1933
 priority: normal

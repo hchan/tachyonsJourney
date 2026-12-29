@@ -14,6 +14,7 @@ import {
   bell,
   clusterPixels,
   dotPixels,
+  duskSkyPixels,
   galaxyPixels,
   glowPixels,
   hashId,
@@ -62,6 +63,7 @@ export const BACKDROP_IDS = [
   'lensing',
   'redshift-field',
   'wormhole',
+  'woodland',
 ] as const;
 
 /** Brightness cycles per second, at most (the flash limit is 3 per second; we stay far below). */
@@ -354,13 +356,24 @@ function softMaterial(three: ThreeModule, color: number, opacity: number): THREE
  * points share one size, so the vertex shader is told to scale it by `starSize`.
  */
 function starfield(three: ThreeModule, id: string): THREE.Points {
-  const hue = (hashId(id) % 360) / 360;
   const sizes = new Float32Array(STAR_COUNT);
   let next = 0;
   for (const { count, size } of STAR_MIX) sizes.fill(size, next, (next += count));
+  return starPoints(three, id, starPositions(id, STAR_COUNT), starColors(id, STAR_COUNT), sizes);
+}
+
+/** Round stars at the places, tinted by the id, each with its own colour and point size. */
+function starPoints(
+  three: ThreeModule,
+  id: string,
+  positions: Float32Array,
+  colors: Float32Array,
+  sizes: Float32Array,
+): THREE.Points {
+  const hue = (hashId(id) % 360) / 360;
   const geometry = new three.BufferGeometry();
-  geometry.setAttribute('position', new three.BufferAttribute(starPositions(id, STAR_COUNT), 3));
-  geometry.setAttribute('color', new three.BufferAttribute(starColors(id, STAR_COUNT), 3));
+  geometry.setAttribute('position', new three.BufferAttribute(positions, 3));
+  geometry.setAttribute('color', new three.BufferAttribute(colors, 3));
   geometry.setAttribute('starSize', new three.BufferAttribute(sizes, 1));
   const material = new three.PointsMaterial({
     map: roundTexture(three, starSpritePixels()),
@@ -383,9 +396,343 @@ function starfield(three: ThreeModule, id: string): THREE.Points {
   return stars;
 }
 
+/*
+ * The 'woodland' backdrop (T-2120): soft hills, ferns and low plants at dusk, round Molly's home.
+ * It is drawn as flat shapes and not as one picture, so it stays sharp. Places are given in the
+ * pixels of a 1280x720 picture. The far ridge is high enough that the feet of the cast and props
+ * are on the ground however far the stage lifts them for a tall text panel.
+ */
+/** Half the height the stage camera sees, per unit of distance (its fov is 40 degrees). */
+const VIEW = Math.tan((20 * Math.PI) / 180);
+const SKY_Z = -47;
+/** The farthest ridge; each nearer one stands HILL_STEP in front of the one behind. */
+const HILL_Z = -46.6;
+const HILL_STEP = 0.2;
+/** Towards the sides the ground sinks this far into the dusk, so it never looks sliced. */
+const EDGE_DUSK = 0.6;
+const DUSK = [11, 14, 42] as const;
+const WOODLAND_STARS = 18;
+const SPRIGS = 22;
+
+type Rgb = readonly [number, number, number];
+
+interface Hills {
+  /** Where the ground lies between the hills, down from the top of the picture. */
+  readonly base: number;
+  /** Each hill: where its top is across, how far it rises and how wide it is. */
+  readonly tops: readonly (readonly [number, number, number])[];
+  /** The crest, which catches the last light, the slope under it and the ground low down. */
+  readonly shades: readonly [Rgb, Rgb, Rgb];
+}
+
+/** Far to near. The oak of ch08.home stands on the middle hill of the second ridge. */
+const HILLS: readonly Hills[] = [
+  {
+    base: 264,
+    tops: [
+      [-250, 60, 220],
+      [90, 68, 170],
+      [430, 40, 140],
+      [990, 78, 190],
+      [1340, 60, 200],
+    ],
+    shades: [
+      [132, 104, 150],
+      [48, 36, 78],
+      [36, 30, 68],
+    ],
+  },
+  {
+    base: 318,
+    tops: [
+      [-300, 60, 260],
+      [110, 66, 200],
+      [640, 62, 180],
+      [1210, 74, 190],
+      [1600, 60, 260],
+    ],
+    shades: [
+      [96, 142, 138],
+      [22, 44, 68],
+      [19, 36, 60],
+    ],
+  },
+  {
+    base: 438,
+    tops: [
+      [-200, 50, 200],
+      [200, 40, 230],
+      [990, 62, 220],
+      [1500, 50, 200],
+    ],
+    shades: [
+      [82, 138, 112],
+      [19, 46, 50],
+      [16, 37, 46],
+    ],
+  },
+  {
+    base: 604,
+    tops: [
+      [40, 96, 210],
+      [1250, 110, 220],
+    ],
+    shades: [
+      [56, 110, 92],
+      [22, 48, 38],
+      [14, 32, 40],
+    ],
+  },
+];
+
+/** How far down the picture the ridge runs at `x`. */
+function ridge({ base, tops }: Hills, x: number): number {
+  return tops.reduce((y, [at, rise, wide]) => y - rise * bell(x - at, wide), base);
+}
+
+/** Flat coloured shapes gathered into one mesh. Corners go round anticlockwise, to face us. */
+function sketch(three: ThreeModule) {
+  const positions: number[] = [];
+  const colours: number[] = [];
+  const tint = new three.Color();
+
+  const point = (x: number, y: number, z: number, rgb: Rgb): void => {
+    const half = (EYE_Z - z) * VIEW;
+    positions.push((((x / 640 - 1) * 16) / 9) * half, (1 - y / 360) * half, z);
+    const k = EDGE_DUSK * smoothstep(430, 670, Math.abs(x - 640));
+    const [r, g, b] = rgb.map((c, i) => (c + (DUSK[i]! - c) * k) / 255) as [number, number, number];
+    tint.setRGB(r, g, b, three.SRGBColorSpace);
+    colours.push(tint.r, tint.g, tint.b);
+  };
+
+  /** An oval of half sizes (rx, ry), turned anticlockwise by `turn`; half a `sweep` is a dome. */
+  const oval = (
+    x: number,
+    y: number,
+    rx: number,
+    ry: number,
+    z: number,
+    rgb: Rgb,
+    turn = 0,
+    sweep = TAU,
+  ): void => {
+    const sides = 16;
+    const rim = (i: number): [number, number] => {
+      const dx = rx * Math.cos((i / sides) * sweep);
+      const dy = ry * Math.sin((i / sides) * sweep);
+      return [
+        x + dx * Math.cos(turn) - dy * Math.sin(turn),
+        y - dx * Math.sin(turn) - dy * Math.cos(turn),
+      ];
+    };
+    for (let i = 0; i < sides; i++) {
+      point(x, y, z, rgb);
+      point(...rim(i), z, rgb);
+      point(...rim(i + 1), z, rgb);
+    }
+  };
+
+  const mesh = (name: string, material: THREE.Material): THREE.Mesh => {
+    const geometry = new three.BufferGeometry();
+    geometry.setAttribute('position', new three.Float32BufferAttribute(positions, 3));
+    geometry.setAttribute('color', new three.Float32BufferAttribute(colours, 3));
+    const made = new three.Mesh(geometry, material);
+    made.name = name;
+    return made;
+  };
+
+  return { point, oval, mesh };
+}
+
+type Sketch = ReturnType<typeof sketch>;
+
+/** One ridge and all the ground below it, to well past the sides and the bottom of the picture. */
+function addRidge(
+  three: ThreeModule,
+  group: THREE.Group,
+  hills: Hills,
+  z: number,
+  material: THREE.Material,
+): void {
+  const { point, mesh } = sketch(three);
+  const [crest, slope, low] = hills.shades;
+  const rows = (x: number): readonly (readonly [number, Rgb])[] => {
+    const top = ridge(hills, x);
+    return [
+      [top, crest],
+      [top + 7, slope],
+      [top + 170, low],
+      [1100, low],
+    ];
+  };
+  for (let x = -640; x < 1920; x += 16) {
+    const left = rows(x);
+    const right = rows(x + 16);
+    for (let i = 0; i + 1 < left.length; i++) {
+      const [a, b] = [left[i]!, left[i + 1]!];
+      const [c, d] = [right[i]!, right[i + 1]!];
+      point(x, a[0], z, a[1]);
+      point(x, b[0], z, b[1]);
+      point(x + 16, d[0], z, d[1]);
+      point(x, a[0], z, a[1]);
+      point(x + 16, d[0], z, d[1]);
+      point(x + 16, c[0], z, c[1]);
+    }
+  }
+  group.add(mesh('ground', material));
+}
+
+/** A plant colour on these hills: `lift` of the way from the slope to the lit crest. */
+function leaf({ shades: [crest, slope] }: Hills, lift: number): Rgb {
+  return slope.map((c, i) => c + (crest[i]! - c) * lift) as unknown as Rgb;
+}
+
+/** A fern frond from (x, y): it sets off at `turn` (0 is right) and droops towards its tip. */
+function frond(
+  { oval }: Sketch,
+  x: number,
+  y: number,
+  turn: number,
+  length: number,
+  z: number,
+  rgb: Rgb,
+  leaflets = 8,
+): void {
+  const along = (t: number): [number, number] => [
+    x + Math.cos(turn) * length * t,
+    y - Math.sin(turn) * length * t + 0.5 * length * Math.abs(Math.cos(turn)) * t * t,
+  ];
+  for (let i = 0; i <= leaflets; i++) {
+    const t = i / (leaflets + 1);
+    const [px, py] = along(t);
+    const [qx, qy] = along(t + 1 / (leaflets + 1));
+    const heading = Math.atan2(py - qy, qx - px);
+    const step = Math.hypot(qx - px, qy - py);
+    oval((px + qx) / 2, (py + qy) / 2, step * 0.62, length * 0.022 * (1.4 - t), z, rgb, heading);
+    if (i === 0) continue;
+    const size = length * 0.14 * (1 - 0.6 * t);
+    for (const side of [1, -1]) {
+      const out = heading + side;
+      const cx = px + Math.cos(out) * size * 0.85;
+      const cy = py - Math.sin(out) * size * 0.85;
+      oval(cx, cy, size, size * 0.42, z, rgb, out);
+    }
+  }
+}
+
+/** A clump of fronds `size` long, growing from (x, y). */
+function fern(pen: Sketch, x: number, y: number, size: number, z: number, rgb: Rgb): void {
+  const lit = rgb.map((c) => c + 20) as unknown as Rgb;
+  const fronds = [
+    [2.75, 0.8],
+    [2.2, 1],
+    [0.95, 1],
+    [0.4, 0.82],
+    [1.75, 0.92],
+    [1.3, 0.8],
+  ] as const;
+  fronds.forEach(([turn, share], i) => {
+    frond(pen, x, y, turn, size * share, z + i * 0.004, i < 4 ? rgb : lit);
+  });
+}
+
+/** A leafy bush `r` across its middle mound, flat underneath, standing on the line y. */
+function shrub({ oval }: Sketch, x: number, y: number, r: number, z: number, rgb: Rgb): void {
+  const lit = rgb.map((c) => c + 18) as unknown as Rgb;
+  oval(x - r, y, r * 0.8, r * 0.75, z, rgb, 0, Math.PI);
+  oval(x + r * 0.95, y, r * 0.75, r * 0.65, z, rgb, 0, Math.PI);
+  oval(x, y, r, r * 1.2, z + 0.004, rgb, 0, Math.PI);
+  // Leaves standing out round the top, so that it is not taken for a cloud.
+  for (const turn of [0.5, 1.05, 1.6, 2.15, 2.7])
+    oval(x + Math.cos(turn) * r, y - Math.sin(turn) * r * 1.2, r * 0.38, r * 0.17, z, rgb, turn);
+  for (const [dx, dy, turn] of [
+    [-0.45, 0.65, 2.3],
+    [0.15, 0.85, 1.2],
+    [0.5, 0.4, 0.6],
+  ] as const)
+    oval(x + dx * r, y - dy * r, r * 0.34, r * 0.15, z + 0.008, lit, turn);
+}
+
+/** Ferns: across, down, frond length and the ridge they grow on. */
+const FERNS = [
+  [36, 566, 124, 3],
+  [1238, 560, 138, 3],
+  [150, 640, 90, 3],
+  [1110, 648, 98, 3],
+  [1130, 452, 70, 2],
+  [62, 430, 58, 2],
+] as const;
+
+/** Bushes: across, size and the ridge whose crest they stand on. */
+const SHRUBS = [
+  [52, 14, 0],
+  [1046, 12, 0],
+  [78, 22, 1],
+  [196, 15, 1],
+  [1118, 17, 1],
+  [1190, 24, 1],
+  [456, 12, 1],
+  [868, 15, 1],
+  [1040, 24, 2],
+  [30, 28, 2],
+] as const;
+
+function addWoodland(three: ThreeModule, group: THREE.Group, seed: number): void {
+  const sky = new three.Mesh(
+    new three.PlaneGeometry(80, 2 * (EYE_Z - SKY_Z) * VIEW),
+    new three.MeshBasicMaterial({ map: dataTexture(three, duskSkyPixels(384, 216), 384, 216) }),
+  );
+  sky.position.z = SKY_Z;
+  group.add(sky);
+
+  // A few stars, high up where the evening is darkest.
+  const rand = rng(seed);
+  const z = SKY_Z + 0.2;
+  const half = (EYE_Z - z) * VIEW;
+  const places = new Float32Array(WOODLAND_STARS * 3);
+  const colours = new Float32Array(WOODLAND_STARS * 3);
+  const sizes = new Float32Array(WOODLAND_STARS);
+  for (let i = 0; i < WOODLAND_STARS; i++) {
+    // One in each slice across, so they never bunch up.
+    const x = ((i + rand()) / WOODLAND_STARS) * 1280;
+    const y = 18 + rand() * 120;
+    places.set([(((x / 640 - 1) * 16) / 9) * half, (1 - y / 360) * half, z], i * 3);
+    colours.fill(0.45 + 0.55 * rand(), i * 3, i * 3 + 3);
+    sizes[i] = i % 5 === 2 ? 1.9 : 0.9 + 0.3 * rand();
+  }
+  const stars = starPoints(three, 'woodland', places, colours, sizes);
+  group.add(stars);
+
+  const material = new three.MeshBasicMaterial({ vertexColors: true });
+  HILLS.forEach((hills, i) => addRidge(three, group, hills, HILL_Z + i * HILL_STEP, material));
+
+  // Everything that grows stands just in front of its own ridge and behind the next.
+  const plants = sketch(three);
+  for (const [x, y, size, on] of FERNS)
+    fern(plants, x, y, size, HILL_Z + on * HILL_STEP + 0.05, leaf(HILLS[on]!, 0.45));
+  for (const [x, r, on] of SHRUBS) {
+    // The lowest crest under it, so that neither end hangs in the air on a slope.
+    const y = Math.max(...[-r, 0, r].map((dx) => ridge(HILLS[on]!, x + dx))) + 4;
+    shrub(plants, x, y, r, HILL_Z + on * HILL_STEP + 0.05, leaf(HILLS[on]!, 0.1));
+  }
+  // Tiny fern sprigs over the ground, two curled fronds each, smaller further off. Their
+  // leaflets are few and apart, so that they are not blobs, and no blade stands up like grass.
+  for (let i = 0; i < SPRIGS; i++) {
+    const on = 1 + (i % 3);
+    const x = ((i + rand()) / SPRIGS) * 1360 - 40;
+    const y = ridge(HILLS[on]!, x) + 30 + rand() * 90;
+    const size = 22 + on * 7;
+    const at = HILL_Z + on * HILL_STEP + 0.05;
+    frond(plants, x, y, 2.3, size, at, leaf(HILLS[on]!, 0.4), 5);
+    frond(plants, x, y, 0.75, size * 0.85, at, leaf(HILLS[on]!, 0.4), 5);
+  }
+  group.add(plants.mesh('plants', material));
+}
+
 /**
- * A backdrop for the id: a starfield (but not inside a star, where there is no sky), plus a
- * dedicated look for the ids in BACKDROP_IDS. Textures are at most 512 px, smoothly filtered,
+ * A backdrop for the id: a starfield (but not inside a star, where there is no sky, nor in the
+ * evening of 'woodland', which has its own), plus a dedicated look for the ids in BACKDROP_IDS.
+ * Textures are at most 512 px, smoothly filtered,
  * and owned by the materials, so the stage's resource collection frees them. The group's
  * `userData.update(elapsedSeconds)` applies a slow fade (held at full brightness when its second
  * argument, reducedMotion, is true); the stage may call it, and without it the look is simply
@@ -393,7 +740,8 @@ function starfield(three: ThreeModule, id: string): THREE.Points {
  */
 export function buildBackdrop(three: ThreeModule, id: string): THREE.Object3D {
   const group = new three.Group();
-  if (id !== 'star-core') group.add(starfield(three, id));
+  // Inside a star there is no sky; the evening has its own few stars, above its hills.
+  if (id !== 'star-core' && id !== 'woodland') group.add(starfield(three, id));
 
   const seed = hashId(id);
   const fading: { material: THREE.Material & { opacity: number }; base: number; period: number }[] =
@@ -713,6 +1061,8 @@ export function buildBackdrop(three: ThreeModule, id: string): THREE.Object3D {
     group.add(line);
     fading.push({ material: lineMat, base: lineMat.opacity, period: 7 });
     fade(glow, 7);
+  } else if (id === 'woodland') {
+    addWoodland(three, group, seed);
   }
 
   if (fading.length > 0 || rings.length > 0) {

@@ -49,6 +49,8 @@ A beat's `art` may also name moods, such as `moods: { tachyon: 'sad' }`. Each id
 
 `star-core` is the inside of a star, so it has no star field. A solid 16:9 plane of gas, bigger than the view, is painted once by `starCorePixels` (384x216): round cells that swirl round a blue-white heart over the characters' heads, warm white to gold near it, deep amber and violet-brown at the edges, and calmer and deeper where the characters stand. Only a small glow on the heart fades; with reduced motion it holds still.
 
+`woodland` is the ground under Molly's home, on the last beat of chapter 8 (`ch08.home`) only. A solid evening sky is painted once by `duskSkyPixels` (384x216), with a few stars of its own high up, so it has no star field. In front of it are four ridges of soft hills, then ferns, bushes and tiny fern sprigs: flat shapes with a colour at each corner, so they stay sharp at any size. Below a thin lit crest every hill is dark enough to stand 3 to 1 behind Molly's brown body (the Style Bible rule; a test checks the colours). The far ridge is high enough that the feet of the cast and props stay on the ground when `ChapterStage.frame` lifts them for a tall text panel, and the oak stands on a hill in the usual picture. The ground reaches past the sides and the bottom of the view and darkens towards the sides. Nothing in it moves.
+
 ### Backdrop ids
 
 | Id               | Look                                                             | Chapter |
@@ -64,6 +66,7 @@ A beat's `art` may also name moods, such as `moods: { tachyon: 'sad' }`. Each id
 | `lensing`        | A soft cluster with thin arcs of bent light (gravitational lens) | 9       |
 | `redshift-field` | Galaxies from near (blue-white, big) to far (warm, small, faint) | 10      |
 | `wormhole`       | A slow tunnel of arcs with one thin glowing string line          | 12      |
+| `woodland`       | Soft hills, ferns and low plants at dusk (below)                 | 8       |
 
 Any other id gets a generic star field.
 
