@@ -135,10 +135,20 @@ describe('backdrops', () => {
     freeAll(g);
   });
 
-  it('sun-aside: the Sun stays solid with no star on its face, and its halo breathes', () => {
-    const g = buildBackdrop(THREE, 'sun-aside');
-    const [halo, sun] = meshes(g).filter((m) => m.geometry instanceof THREE.PlaneGeometry);
+  it.each([
+    ['star-system', 24.375, 26],
+    ['sun-aside', 30, 32],
+  ])('%s: a solid Sun, no star on its face, and a halo breathing behind it', (id, wide, size) => {
+    const g = buildBackdrop(THREE, id);
+    const planes = meshes(g).filter((m) => m.geometry instanceof THREE.PlaneGeometry);
+    expect(planes.map((m) => (m.geometry as THREE.PlaneGeometry).parameters.width)).toEqual([
+      wide,
+      size,
+    ]);
+    const [halo, sun] = planes;
     expect(sun!.position.toArray()).toEqual(halo!.position.toArray());
+    // Both can still be dimmed by opacity, as the Big Freeze ending does.
+    for (const m of planes) expect(m.material.transparent).toBe(true);
     const update = g.userData.update as (t: number, reduced?: boolean) => void;
     const glows = new Set<number>();
     for (let t = 0; t < 10; t++) {
@@ -148,15 +158,18 @@ describe('backdrops', () => {
       glows.add(halo!.material.opacity);
     }
     expect(glows.size).toBeGreaterThan(1);
-    expect(g.getObjectByName('stars')!.renderOrder).toBeLessThan(sun!.renderOrder);
+    // Drawn stars, halo, Sun: at one depth and render order, three.js draws the older object first.
+    expect(g.getObjectByName('stars')!.renderOrder).toBeLessThan(halo!.renderOrder);
+    expect(halo!.renderOrder).toBe(sun!.renderOrder);
+    expect(halo!.id).toBeLessThan(sun!.id);
     freeAll(g);
   });
 
   it('star-system keeps its Sun in the middle and its three bands', () => {
     const g = buildBackdrop(THREE, 'star-system');
-    const sun = meshes(g).find((m) => m.geometry instanceof THREE.PlaneGeometry)!;
-    expect(sun.position.toArray()).toEqual([0, 0, -46]);
-    expect((sun.geometry as THREE.PlaneGeometry).parameters.width).toBe(26);
+    const [, sun] = meshes(g).filter((m) => m.geometry instanceof THREE.PlaneGeometry);
+    expect(sun!.position.toArray()).toEqual([0, 0, -46]);
+    expect((sun!.geometry as THREE.PlaneGeometry).parameters.width).toBe(26);
     const rings = meshes(g).filter((m) => m.geometry instanceof THREE.RingGeometry);
     expect(
       rings.map((r) => {

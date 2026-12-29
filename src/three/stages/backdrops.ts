@@ -102,6 +102,8 @@ const BILLBOARD_Z = -46;
 const ORBIT_Z = -44;
 /** A Sun is further back than its bands, so it moves out by this to stay at their centre on screen. */
 const SUN_OUT = (EYE_Z - BILLBOARD_Z) / (EYE_Z - ORBIT_Z);
+/** The width of the halo behind a Sun, as a share of the width of its picture. */
+const HALO_SHARE = 15 / 16;
 
 /** One orbit band: radius, colour, radians per second and opacity. */
 type Orbit = readonly [number, number, number, number];
@@ -753,15 +755,18 @@ export function buildBackdrop(three: ThreeModule, id: string): THREE.Object3D {
   const rings: { mesh: THREE.Mesh; speed: number }[] = [];
   let web: { group: THREE.Group; speed: number } | undefined;
 
-  /** A glowing Sun whose orbit bands are centred on (x, y). Returns the Sun's material. */
-  const sunAndOrbits = (
-    x: number,
-    y: number,
-    size: number,
-    orbits: readonly Orbit[],
-  ): THREE.MeshBasicMaterial => {
+  /**
+   * A solid Sun whose orbit bands are centred on (x, y). Faded, it would mix with the sky into a
+   * muddy grey, so a halo behind it breathes instead: made first, so drawn first at the same
+   * depth. The stars are drawn before both, so none sits on its face.
+   */
+  const sunAndOrbits = (x: number, y: number, size: number, orbits: readonly Orbit[]): void => {
+    const [across, down] = [x * SUN_OUT, y * SUN_OUT];
+    const halo = roundTexture(three, glowPixels(128, [255, 176, 82]));
+    fade(addBillboard(three, group, halo, across, down, size * HALO_SHARE, 0.45), 8);
     const map = roundTexture(three, sunPixels(seed, 256));
-    const sun = addBillboard(three, group, map, x * SUN_OUT, y * SUN_OUT, size, 1);
+    addBillboard(three, group, map, across, down, size, 1);
+    group.getObjectByName('stars')!.renderOrder = -1;
     for (const [radius, color, speed, opacity] of orbits) {
       const mesh = new three.Mesh(
         softRing(three, radius, 0.85, 160),
@@ -772,7 +777,6 @@ export function buildBackdrop(three: ThreeModule, id: string): THREE.Object3D {
       group.add(mesh);
       rings.push({ mesh, speed });
     }
-    return sun;
   };
 
   if (id === 'bigbang-glow') {
@@ -861,15 +865,9 @@ export function buildBackdrop(three: ThreeModule, id: string): THREE.Object3D {
     const heart = roundTexture(three, glowPixels(128, [222, 238, 255]));
     fade(addBillboard(three, group, heart, 0, 45 * STAR_HEART_Y, 30, 0.45, 22), 8);
   } else if (id === 'star-system') {
-    fade(sunAndOrbits(0, 0, 26, STAR_SYSTEM_ORBITS), 7);
+    sunAndOrbits(0, 0, 26, STAR_SYSTEM_ORBITS);
   } else if (id === 'sun-aside') {
-    // Faded, the Sun would mix with the sky into a muddy grey. So it stays solid and a halo
-    // behind it breathes instead. The stars are drawn first, so none sits on its face.
-    const [x, y] = SUN_ASIDE;
-    const halo = roundTexture(three, glowPixels(128, [255, 176, 82]));
-    fade(addBillboard(three, group, halo, x * SUN_OUT, y * SUN_OUT, 30, 0.45), 8);
-    sunAndOrbits(x, y, 32, SUN_ASIDE_ORBITS);
-    group.getObjectByName('stars')!.renderOrder = -1;
+    sunAndOrbits(...SUN_ASIDE, 32, SUN_ASIDE_ORBITS);
   } else if (id === 'cosmic-web') {
     // Faint threads joining knots: each knot links to its two nearest neighbours.
     const rand = rng(seed);
