@@ -2,7 +2,7 @@
 id: T-2124
 title: Molly's head stands clear of the dusk sky in small windows
 kind: art
-status: draft
+status: dropped
 chapter: ch08-dinosaurs-to-mammals
 parent: T-1933
 priority: low
@@ -26,3 +26,7 @@ measured ratio falls to about 1.2 to 2.4 to 1. `docs/art/STYLE-BIBLE.md` asks fo
 ## Notes / DO NOT
 
 - Also seen at 1280x720: her shaded side is about 2.6 to 1 against the hills (the lit body is 3.1 or more).
+
+## Dropped
+
+2026-12-31: Only in the smallest windows. At 1280x720 her lit body is 3.1 to 1 or more against the hills. Accepted, to keep the warm evening sky.

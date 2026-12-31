@@ -2,7 +2,7 @@
 id: T-2111
 title: Tachyon steered fully up passes under the string game's sound caption
 kind: bug
-status: draft
+status: dropped
 chapter: ch12
 parent: T-1933
 priority: low
@@ -36,3 +36,7 @@ and he does not reach it.
 ## Notes / DO NOT
 
 - The caption is shared by every game and shows only briefly, on a sound cue. Decide whether this matters first.
+
+## Dropped
+
+2026-12-31: The caption is brief and he passes under only part of it, only when steered fully up. The caption is shared by every game. Accepted.

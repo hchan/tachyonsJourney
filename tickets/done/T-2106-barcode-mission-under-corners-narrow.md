@@ -2,7 +2,7 @@
 id: T-2106
 title: Star barcode mission may sit under Hint and Menu on very narrow windows with largest text
 kind: bug
-status: draft
+status: dropped
 chapter: ch04
 parent: none
 priority: low
@@ -27,3 +27,7 @@ may cover mission words. This was calculated from the CSS, not pictured.
 ## Notes / DO NOT
 
 - Do not shrink the Hint or Menu buttons under 44px.
+
+## Dropped
+
+2026-12-31: Only for windows under about 388px wide with the largest text, and calculated, never seen. Too small a gain for more special-case layout.
